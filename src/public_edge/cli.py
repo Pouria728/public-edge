@@ -10,6 +10,7 @@ from public_edge import __version__
 from public_edge.config import get_settings
 from public_edge.db.session import init_db, make_engine, session_scope
 from public_edge.ingest import sec_form345
+from public_edge.signals import clusters, quality
 
 app = typer.Typer(help="Public Edge command-line tools.", no_args_is_help=True)
 RAW_DIR = Path("data/raw/sec")
@@ -72,6 +73,18 @@ def sec_ingest(
             f"{path.name}: +{stats.filings_added} filings, "
             f"+{stats.transactions_added} transactions, {stats.filings_skipped} already loaded"
         )
+
+
+@app.command("build-signals")
+def build_signals() -> None:
+    """Run data-quality checks, then detect cluster buys. Safe to re-run."""
+    engine = make_engine()
+    init_db(engine)
+    flagged = quality.run_quality_checks(engine)
+    for flag, n in sorted(flagged.items()):
+        typer.echo(f"flagged {n:>8} transactions: {flag}")
+    n_signals = clusters.build_cluster_signals(engine)
+    typer.echo(f"cluster-buy signals: {n_signals}")
 
 
 if __name__ == "__main__":

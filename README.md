@@ -21,12 +21,38 @@ becomes public could actually have profited.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Project foundation: schema (multi-market), Docker, tests, CI | ✅ |
-| 2 | US insider trades: SEC Form 3/4/5 data sets (2006 →) + daily filings | ⏳ |
-| 3 | Signals: cluster buying, filtering of pre-planned (10b5-1) trades | |
+| 2 | US insider trades: SEC Form 3/4/5 data sets (2006 →) | ✅ |
+| 3 | Data-quality checks + cluster-buy signals | ✅ |
 | 4 | Backtest: returns after the **public filing date**, buys vs sells, cluster vs single, small vs large caps | |
 | 5 | API (FastAPI) + dashboard (React), live deployment | |
 | 6 | Spain (CNMV): managers' transactions, short positions, fund holdings | |
 | 7 | AI layer: plain-language summaries with source links, MCP server, weekly brief | |
+
+## What the data shows so far
+
+From 20 years of SEC filings (Q1 2006 to Q3 2026):
+
+| | |
+|---|---|
+| Filings loaded | 3,312,697 |
+| Transactions | 7,353,707 |
+| Open-market purchases by insiders | 867,331 |
+| Companies / insiders | 17,807 / 210,576 |
+| Cluster-buy signals (3+ insiders, 30 days) | 11,959 |
+
+**Raw filings are noisy. Three examples found while building this:**
+
+- **Fake clusters.** 160,556 "purchases" were made by 5+ insiders of the same company on the
+  same day at the same price: employee stock plans, not decisions. In Sept 2026 one large chip
+  maker shows 31 executives "buying" about $4,000 each. Without this filter it would look like
+  the strongest signal of the quarter.
+- **Typing errors in official data.** 1,961 transactions are worth more than $5 billion each,
+  and 3,308 have a price 20x away from the company's normal price that year. One 2006 filing
+  reports a price of $935,000 per share: the total value was typed in the price column.
+- **Planned sales.** In Q3 2026, about half of all filings with sales were made under
+  pre-arranged 10b5-1 plans, which say nothing about the insider's view.
+- **The public sees it late.** On average a cluster becomes fully public **14 days** after the
+  first insider bought. Every backtest here starts from the public date.
 
 ## Design decisions
 
@@ -52,7 +78,12 @@ pip install -e ".[dev]"
 cp .env.example .env               # Windows: copy .env.example .env
 public-edge init-db
 
-# 4. Run tests
+# 4. Load SEC data and build signals
+public-edge sec-download --end 2026q3   # ~83 zip files, ~400 MB
+public-edge sec-ingest                  # ~20 minutes, idempotent
+public-edge build-signals               # quality checks + cluster buys, ~20 seconds
+
+# 5. Run tests
 pytest
 ```
 

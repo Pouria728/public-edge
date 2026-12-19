@@ -148,6 +148,40 @@ class Transaction(Base):
         return self.shares * self.price
 
 
+class TransactionFlag(Base):
+    """A data-quality problem found in a transaction. Flagged rows are kept but never used
+    for signals, so every exclusion is visible and explainable."""
+
+    __tablename__ = "transaction_flags"
+
+    transaction_id: Mapped[int] = mapped_column(
+        ForeignKey("transactions.id", ondelete="CASCADE"), primary_key=True
+    )
+    flag: Mapped[str] = mapped_column(String(32), primary_key=True)
+    detail: Mapped[str | None] = mapped_column(String(255))
+
+
+class Signal(Base):
+    """A detected event, e.g. several insiders buying the same stock within a few weeks."""
+
+    __tablename__ = "signals"
+    __table_args__ = (Index("ix_signal_kind_date", "kind", "signal_date"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    market: Mapped[Market] = mapped_column(Enum(Market, native_enum=False, length=8))
+    kind: Mapped[str] = mapped_column(String(32))  # e.g. "cluster_buy"
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    first_trade_date: Mapped[date] = mapped_column(Date)
+    last_trade_date: Mapped[date] = mapped_column(Date)
+    # The day the signal became visible to the public: the backtest starts here.
+    signal_date: Mapped[date] = mapped_column(Date)
+    n_insiders: Mapped[int] = mapped_column()
+    total_value: Mapped[Decimal] = mapped_column(Numeric(20, 2))
+    includes_ceo_or_cfo: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    company: Mapped[Company] = relationship()
+
+
 class DailyPrice(Base):
     __tablename__ = "daily_prices"
 
