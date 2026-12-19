@@ -25,7 +25,7 @@ import pandas as pd
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-from public_edge.ingest.stooq_prices import BENCHMARK_EXTERNAL_ID
+from public_edge.ingest.stooq_prices import BENCHMARK_EXTERNAL_ID, SMALLCAP_EXTERNAL_ID
 
 HORIZONS = {"1m": 21, "3m": 63, "6m": 126, "12m": 252}
 MAX_ENTRY_GAP_DAYS = 7  # entry must be within a week of the signal (else the ticker wasn't trading)
@@ -39,6 +39,7 @@ class EventResult:
     entry_date: object = None
     stock_return: float | None = None
     bench_return: float | None = None
+    smallcap_return: float | None = None
 
     @property
     def excess(self) -> float | None:
@@ -52,6 +53,7 @@ def evaluate_signal(
     signal_date,
     prices: pd.Series | None,
     bench: pd.Series,
+    smallcap: pd.Series | None = None,
 ) -> list[EventResult]:
     """prices / bench: close prices indexed by date (ascending)."""
     if prices is None or prices.empty:
@@ -74,6 +76,11 @@ def evaluate_signal(
             out.append(EventResult(signal_id, name, "ended_early", entry_date))
             continue
         exit_price = after[after.index <= exit_date].iloc[-1]
+        small_ret = None
+        if smallcap is not None:
+            sc = smallcap[(smallcap.index >= entry_date) & (smallcap.index <= exit_date)]
+            if len(sc) > 1 and sc.index[-1] == exit_date:
+                small_ret = float(sc.iloc[-1] / sc.iloc[0] - 1)
         out.append(
             EventResult(
                 signal_id,
@@ -82,6 +89,7 @@ def evaluate_signal(
                 entry_date,
                 stock_return=float(exit_price / entry - 1),
                 bench_return=float(bench_after.iloc[n] / bench_after.iloc[0] - 1),
+                smallcap_return=small_ret,
             )
         )
     return out
@@ -102,14 +110,18 @@ def run_event_study(engine: Engine, kind: str = "cluster_buy") -> pd.DataFrame:
             text(
                 "SELECT p.company_id, p.day, CAST(p.close AS FLOAT) AS close FROM daily_prices p"
                 " WHERE p.company_id IN (SELECT company_id FROM signals WHERE kind = :kind)"
-                " OR p.company_id IN (SELECT id FROM companies WHERE external_id = :bench)"
+                " OR p.company_id IN (SELECT id FROM companies WHERE external_id IN (:b1, :b2))"
             ),
             conn,
-            params={"kind": kind, "bench": BENCHMARK_EXTERNAL_ID},
+            params={"kind": kind, "b1": BENCHMARK_EXTERNAL_ID, "b2": SMALLCAP_EXTERNAL_ID},
         )
-        bench_id = conn.scalar(
-            text("SELECT id FROM companies WHERE external_id = :b"), {"b": BENCHMARK_EXTERNAL_ID}
+        ids = dict(
+            conn.execute(
+                text("SELECT external_id, id FROM companies WHERE external_id IN (:b1, :b2)"),
+                {"b1": BENCHMARK_EXTERNAL_ID, "b2": SMALLCAP_EXTERNAL_ID},
+            ).all()
         )
+        bench_id, small_id = ids.get(BENCHMARK_EXTERNAL_ID), ids.get(SMALLCAP_EXTERNAL_ID)
 
     prices["day"] = pd.to_datetime(prices["day"]).dt.date
     by_company = {
@@ -120,11 +132,13 @@ def run_event_study(engine: Engine, kind: str = "cluster_buy") -> pd.DataFrame:
         raise RuntimeError(
             "Benchmark prices (SPY) are missing: run `public-edge prices-load` first"
         )
+    smallcap = by_company.get(small_id)
 
     signals["signal_date"] = pd.to_datetime(signals["signal_date"]).dt.date
     results = []
     for row in signals.itertuples(index=False):
-        for r in evaluate_signal(row.id, row.signal_date, by_company.get(row.company_id), bench):
+        company_prices = by_company.get(row.company_id)
+        for r in evaluate_signal(row.id, row.signal_date, company_prices, bench, smallcap):
             results.append(
                 {
                     "signal_id": r.signal_id,
@@ -134,6 +148,11 @@ def run_event_study(engine: Engine, kind: str = "cluster_buy") -> pd.DataFrame:
                     "stock_return": r.stock_return,
                     "bench_return": r.bench_return,
                     "excess": r.excess,
+                    "smallcap_excess": (
+                        r.stock_return - r.smallcap_return
+                        if r.stock_return is not None and r.smallcap_return is not None
+                        else None
+                    ),
                     "signal_year": row.signal_date.year,
                     "n_insiders": row.n_insiders,
                     "total_value": float(row.total_value),
@@ -162,6 +181,11 @@ def summarize(results: pd.DataFrame, by: str | None = None) -> pd.DataFrame:
                 # of the average comes from a few huge winners (or price-data errors).
                 "winsorized_mean": float(np.mean(np.clip(x, *np.quantile(x, [0.01, 0.99])))),
                 "hit_rate": float(np.mean(x > 0)),
+                "median_vs_smallcap": (
+                    float(g["smallcap_excess"].median())
+                    if "smallcap_excess" in g and g["smallcap_excess"].notna().any()
+                    else math.nan
+                ),
                 "t_stat": float(np.mean(x) / (sd / math.sqrt(n))) if n > 1 and sd > 0 else math.nan,
             }
         )

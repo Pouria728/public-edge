@@ -117,6 +117,7 @@ def test_end_to_end_backtest(engine, tmp_path):
         zip_path,
         {
             "spy": [100.0 * (1.0004**i) for i in range(400)],
+            "iwm": [50.0 * (1.0002**i) for i in range(400)],
             "good": [10.0 * (1.001**i) for i in range(400)],
         },
     )
@@ -139,9 +140,9 @@ def test_end_to_end_backtest(engine, tmp_path):
             )
 
     stats = load_prices(engine, zip_path, since=date(2019, 1, 1))
-    assert stats["matched"] == 2  # GOOD + SPY; GONE is not in the file
+    assert stats["matched"] == 3  # GOOD + SPY + IWM; GONE is not in the file
     with session_scope(engine) as s:
-        assert s.scalar(select(func.count()).select_from(DailyPrice)) == 800
+        assert s.scalar(select(func.count()).select_from(DailyPrice)) == 1200
 
     results = run_event_study(engine)
     assert len(results) == 2 * len(HORIZONS)
@@ -149,6 +150,7 @@ def test_end_to_end_backtest(engine, tmp_path):
     assert ("12m", "ok") in by.index and ("12m", "no_prices") in by.index
     good_12m = results[(results.horizon == "12m") & (results.status == "ok")].iloc[0]
     assert good_12m["excess"] > 0  # GOOD grew faster than SPY
+    assert good_12m["smallcap_excess"] > good_12m["excess"]  # IWM grew slower than SPY here
 
     report = write_report(results, tmp_path / "report.md", "Test report")
     text = report.read_text()
@@ -157,4 +159,4 @@ def test_end_to_end_backtest(engine, tmp_path):
     # loading again replaces instead of duplicating
     load_prices(engine, zip_path, since=date(2019, 1, 1))
     with session_scope(engine) as s:
-        assert s.scalar(select(func.count()).select_from(DailyPrice)) == 800
+        assert s.scalar(select(func.count()).select_from(DailyPrice)) == 1200

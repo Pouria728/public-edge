@@ -27,6 +27,14 @@ log = logging.getLogger(__name__)
 
 BENCHMARK_TICKER = "SPY"
 BENCHMARK_EXTERNAL_ID = "INDEX:SPY"
+# Second benchmark: most insider-signal companies are small, so they are also compared
+# with a small-company index, to separate "small stocks did badly" from "the signal failed".
+SMALLCAP_TICKER = "IWM"
+SMALLCAP_EXTERNAL_ID = "INDEX:IWM"
+BENCHMARKS = {
+    BENCHMARK_EXTERNAL_ID: (BENCHMARK_TICKER, "SPDR S&P 500 ETF (benchmark)"),
+    SMALLCAP_EXTERNAL_ID: (SMALLCAP_TICKER, "iShares Russell 2000 ETF (small-cap benchmark)"),
+}
 
 
 def normalize_ticker(ticker: str) -> str:
@@ -63,33 +71,29 @@ def load_prices(
     since: date = date(2005, 1, 1),
     market: Market = Market.US,
 ) -> dict[str, int]:
-    """Load prices for every company that has at least one signal, plus the SPY benchmark.
+    """Load prices for every company that has at least one signal, plus the benchmarks.
 
     Replaces previously loaded prices for those companies, so it is safe to re-run.
     """
+    bench_ids = {}
     with engine.begin() as conn:
-        bench_id = conn.scalar(
-            select(Company.id).where(
-                Company.market == market, Company.external_id == BENCHMARK_EXTERNAL_ID
+        for ext_id, (ticker, name) in BENCHMARKS.items():
+            cid = conn.scalar(
+                select(Company.id).where(Company.market == market, Company.external_id == ext_id)
             )
-        )
-        if bench_id is None:
-            bench_id = conn.execute(
-                insert(Company).returning(Company.id),
-                {
-                    "market": market,
-                    "external_id": BENCHMARK_EXTERNAL_ID,
-                    "ticker": BENCHMARK_TICKER,
-                    "name": "SPDR S&P 500 ETF (benchmark)",
-                },
-            ).scalar_one()
+            if cid is None:
+                cid = conn.execute(
+                    insert(Company).returning(Company.id),
+                    {"market": market, "external_id": ext_id, "ticker": ticker, "name": name},
+                ).scalar_one()
+            bench_ids[cid] = ticker
         rows = conn.execute(
             select(Company.id, Company.ticker)
             .where(Company.market == market, Company.ticker.is_not(None))
             .where(Company.id.in_(select(Signal.company_id).distinct()))
         ).all()
 
-    wanted = [(cid, normalize_ticker(t)) for cid, t in rows] + [(bench_id, BENCHMARK_TICKER)]
+    wanted = [(cid, normalize_ticker(t)) for cid, t in rows] + list(bench_ids.items())
     stats = {"companies": len(wanted), "matched": 0, "rows": 0}
     with zipfile.ZipFile(zip_path) as zf:
         files = index_zip(zf)

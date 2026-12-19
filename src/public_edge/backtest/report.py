@@ -26,6 +26,10 @@ def _pct(x: float) -> str:
     return f"{x * 100:+.2f}%"
 
 
+def _pct_or_na(x: float) -> str:
+    return "n/a" if x != x else _pct(x)
+
+
 def _table(df: pd.DataFrame, label_cols: list[str]) -> str:
     head = [
         *label_cols,
@@ -34,6 +38,7 @@ def _table(df: pd.DataFrame, label_cols: list[str]) -> str:
         "mean w/o extremes",
         "median excess",
         "beats S&P 500",
+        "median vs small caps",
         "t-stat",
     ]
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
@@ -44,6 +49,9 @@ def _table(df: pd.DataFrame, label_cols: list[str]) -> str:
             _pct(d["winsorized_mean"]),
             _pct(d["median_excess"]),
             f"{d['hit_rate'] * 100:.1f}%",
+            "n/a"
+            if d["median_vs_smallcap"] != d["median_vs_smallcap"]
+            else _pct(d["median_vs_smallcap"]),
             f"{d['t_stat']:.2f}",
         ]
         lines.append("| " + " | ".join(cells) + " |")
@@ -74,7 +82,9 @@ def write_report(results: pd.DataFrame, path: Path, title: str) -> Path:
         "",
         "**Rule:** buy at the close of the first trading day after the signal became public, "
         "hold for N trading days. **Excess return** = stock return minus the S&P 500 (SPY) "
-        "return over exactly the same days. No trading costs are included.",
+        "return over exactly the same days. 'Median vs small caps' repeats the comparison against "
+        "the Russell 2000 (IWM), because most of these companies are small. "
+        "No trading costs are included.",
         "",
         "## Main result",
         "",

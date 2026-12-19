@@ -49,6 +49,19 @@ Buying at the close of the first trading day after a cluster became public and h
 - This matches recent research finding that most of the gain happens *before* the public
   can act. For an ordinary investor, "insiders are buying" is not, by itself, an edge today.
 
+### Can a smarter filter rescue the signal?
+
+[Filter study](reports/signal_filters_us.md): 111 groups (company size, prior price move,
+amount bought, filing speed, CEO/CFO involvement, and pairs of these) were tested. Each was
+chosen on **2006-2018** data and then checked on **2019-2026** data it had never seen.
+
+- **No single filter survived.** Every group's typical signal lost to the S&P 500 in 2019-2026.
+- **Not a small-cap effect.** Compared with the Russell 2000 small-company index instead,
+  the 2019-2026 typical signal still lost about 8%.
+- **The one lead:** insiders buying after their stock had already fallen more than 20% vs the
+  market (without the CEO/CFO) beat the market in both periods, but only just (+0.9% median
+  in 2019-2026), and 1 survivor out of 111 tests is about what chance alone produces.
+
 ## What the data shows so far
 
 From 20 years of SEC filings (Q1 2006 to Q3 2026):

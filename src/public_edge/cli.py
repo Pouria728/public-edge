@@ -7,7 +7,7 @@ import typer
 from sqlalchemy import inspect
 
 from public_edge import __version__
-from public_edge.backtest import event_study, report
+from public_edge.backtest import event_study, filters, report
 from public_edge.config import get_settings
 from public_edge.db.session import init_db, make_engine, session_scope
 from public_edge.ingest import sec_form345, stooq_prices
@@ -114,6 +114,16 @@ def backtest(
     path = report.write_report(results, out, "Backtest: insider cluster buys, US (2006-2026)")
     typer.echo(event_study.summarize(results).to_string(index=False))
     typer.echo(f"report written to {path}")
+
+
+@app.command("filter-study")
+def filter_study(
+    out: Path = typer.Option(Path("reports/signal_filters_us.md"), help="Report path"),
+) -> None:
+    """Which kinds of cluster buys still beat the market? Discovery vs holdout periods."""
+    df = filters.run_filter_study(make_engine())
+    path = filters.write_filter_report(df, out)
+    typer.echo(f"{len(df):,} measured signals; report written to {path}")
 
 
 if __name__ == "__main__":
