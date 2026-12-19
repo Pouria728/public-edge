@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: public_edge
+      POSTGRES_PASSWORD: public_edge
+      POSTGRES_DB: public_edge
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U public_edge"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PE_DATABASE_URL: postgresql+psycopg://public_edge:public_edge@db:5432/public_edge
+    command: ["public-edge", "init-db"]
+
+volumes:
+  pgdata:
