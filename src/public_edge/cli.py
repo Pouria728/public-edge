@@ -126,5 +126,24 @@ def filter_study(
     typer.echo(f"{len(df):,} measured signals; report written to {path}")
 
 
+@app.command("export-site")
+def export_site(
+    out: Path = typer.Option(Path("web/public/data"), help="Where the dashboard reads its data"),
+) -> None:
+    """Write the dashboard's JSON files (public SEC data + aggregated results only)."""
+    from public_edge.export import export_site_data
+
+    stats = export_site_data(make_engine(), out)
+    typer.echo(f"exported {stats['signals']:,} signals to {out}")
+
+
+@app.command()
+def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
+    """Run the HTTP API (docs at /docs)."""
+    import uvicorn
+
+    uvicorn.run("public_edge.api.app:create_app", factory=True, host=host, port=port)
+
+
 if __name__ == "__main__":
     app()

@@ -3,6 +3,8 @@
 > The same public data professional investors watch, in language anyone can read,
 > with honest evidence of whether it actually works.
 
+**Live dashboard: https://pouria728.github.io/public-edge/**
+
 Company insiders, large funds and short sellers must disclose what they do with their money.
 These filings are **public and free**, but they are scattered across regulator websites, buried in
 XML and PDF files, and hard to interpret. Professionals read them; most ordinary investors never do.
@@ -24,7 +26,7 @@ becomes public could actually have profited.
 | 2 | US insider trades: SEC Form 3/4/5 data sets (2006 →) | ✅ |
 | 3 | Data-quality checks + cluster-buy signals | ✅ |
 | 4 | Backtest: returns after the **public filing date** vs the S&P 500 | ✅ |
-| 5 | API (FastAPI) + dashboard (React), live deployment | |
+| 5 | API (FastAPI) + dashboard (React), live on GitHub Pages | ✅ |
 | 6 | Spain (CNMV): managers' transactions, short positions, fund holdings | |
 | 7 | AI layer: plain-language summaries with source links, MCP server, weekly brief | |
 
@@ -119,6 +121,12 @@ public-edge build-signals               # quality checks + cluster buys, ~20 sec
 # prices: download the U.S. daily ASCII zip from https://stooq.com/db/h/ (personal use only)
 public-edge prices-load --source data/raw/prices/stooq_d_us_txt.zip
 public-edge backtest                    # writes reports/backtest_cluster_buy_us.md
+public-edge filter-study                # writes reports/signal_filters_us.md
+public-edge export-site                 # JSON for the dashboard (public data + aggregates only)
+public-edge serve                       # API at http://127.0.0.1:8000/docs
+
+# 6. Dashboard (React + TypeScript + Recharts)
+cd web && npm install && npm run dev
 
 # 5. Run tests
 pytest
