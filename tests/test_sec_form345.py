@@ -90,3 +90,12 @@ def test_loaded_values(engine, parsed):
         ).one()
         assert bmi.company.ticker == "BMI"
         assert bmi.source_url.startswith("https://www.sec.gov/Archives/edgar/data/")
+
+
+def test_download_skips_existing_file(tmp_path):
+    from public_edge.ingest.sec_form345 import download_quarter
+
+    existing = tmp_path / "2026q3_form345.zip"
+    existing.write_bytes(b"PK already here")
+    # No network call happens: the file is already present.
+    assert download_quarter("2026q3", tmp_path, "test agent") == existing

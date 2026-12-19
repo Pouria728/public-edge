@@ -50,6 +50,9 @@ def sec_download(
             sec_form345.download_quarter(quarter, dest, user_agent)
         except FileNotFoundError as exc:
             typer.echo(f"skip {quarter}: {exc}", err=True)
+        except sec_form345.SecBlockedError as exc:
+            typer.echo(f"Stopped at {quarter}: {exc}", err=True)
+            raise typer.Exit(1) from exc
 
 
 @app.command("sec-ingest")

@@ -78,7 +78,9 @@ def _split_quarter(text: str) -> tuple[int, int]:
 # --------------------------------------------------------------------------- download
 
 
-def download_quarter(quarter: str, dest_dir: Path, user_agent: str, pause_s: float = 1.0) -> Path:
+def download_quarter(
+    quarter: str, dest_dir: Path, user_agent: str, pause_s: float = 1.0, retries: int = 3
+) -> Path:
     """Download one quarter's zip into dest_dir (skipped if already there)."""
     dest_dir.mkdir(parents=True, exist_ok=True)
     target = dest_dir / f"{quarter}_form345.zip"
@@ -86,23 +88,49 @@ def download_quarter(quarter: str, dest_dir: Path, user_agent: str, pause_s: flo
         log.info("%s already downloaded", target.name)
         return target
 
-    last_error: Exception | None = None
+    # The SEC blocks automated requests that do not declare who they are.
+    # https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data
+    headers = {"User-Agent": user_agent, "Accept-Encoding": "identity", "Accept": "*/*"}
     for base in _BASE_URLS:
         url = f"{base}/{quarter}_form345.zip"
-        request = urllib.request.Request(url, headers={"User-Agent": user_agent})
-        try:
-            with urllib.request.urlopen(request, timeout=120) as resp:
-                data = resp.read()
-        except urllib.error.HTTPError as exc:  # 404 on one path: try the other
-            last_error = exc
+        data = _fetch(url, headers, retries)
+        if data is None:  # 404 on this path: try the other one
             continue
         tmp = target.with_suffix(".part")
         tmp.write_bytes(data)
         tmp.replace(target)
         log.info("Downloaded %s (%.1f MB)", target.name, len(data) / 1e6)
-        time.sleep(pause_s)  # be polite: the SEC limits automated traffic
+        time.sleep(pause_s)  # be polite: the SEC allows at most 10 requests per second
         return target
-    raise FileNotFoundError(f"Quarter {quarter} not found on SEC servers: {last_error}")
+    raise FileNotFoundError(f"Quarter {quarter} is not published on SEC servers")
+
+
+class SecBlockedError(RuntimeError):
+    """The SEC refused the request (rate limit or missing identification)."""
+
+
+def _fetch(url: str, headers: dict[str, str], retries: int) -> bytes | None:
+    for attempt in range(1, retries + 1):
+        request = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=180) as resp:
+                data = resp.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return None
+            if exc.code in {403, 429} and attempt < retries:
+                wait = 30 * attempt
+                log.warning("SEC refused %s (HTTP %s); waiting %ss", url, exc.code, wait)
+                time.sleep(wait)
+                continue
+            raise SecBlockedError(
+                f"SEC refused {url} (HTTP {exc.code}). Check PE_SEC_USER_AGENT contains a name "
+                "and email, and if you use a VPN, turn it off: the SEC often blocks VPN addresses."
+            ) from exc
+        if not data.startswith(b"PK"):  # an HTML error page instead of a zip
+            raise SecBlockedError(f"SEC returned a web page instead of a zip for {url}")
+        return data
+    return None
 
 
 # --------------------------------------------------------------------------- parse
