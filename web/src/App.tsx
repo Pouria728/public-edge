@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { Overview, SignalRow } from "./types";
+import type { Overview, RadarData, SignalRow } from "./types";
+import Radar from "./pages/Radar";
 import Findings from "./pages/Findings";
 import Signals from "./pages/Signals";
 import Filters from "./pages/Filters";
@@ -7,11 +8,10 @@ import DataQuality from "./pages/DataQuality";
 import Method from "./pages/Method";
 
 const TABS = [
-  { id: "findings", label: "Findings" },
+  { id: "radar", label: "Radar" },
+  { id: "research", label: "Research" },
   { id: "signals", label: "Signals" },
-  { id: "filters", label: "Can filters help?" },
-  { id: "quality", label: "Data quality" },
-  { id: "method", label: "Method" },
+  { id: "how", label: "How it works" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -20,7 +20,7 @@ const base = import.meta.env.BASE_URL;
 function useHashTab(): [TabId, (t: TabId) => void] {
   const read = () => {
     const h = window.location.hash.replace("#", "");
-    return (TABS.some((t) => t.id === h) ? h : "findings") as TabId;
+    return (TABS.some((t) => t.id === h) ? h : "radar") as TabId;
   };
   const [tab, setTab] = useState<TabId>(read);
   useEffect(() => {
@@ -34,6 +34,7 @@ function useHashTab(): [TabId, (t: TabId) => void] {
 export default function App() {
   const [tab, setTab] = useHashTab();
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [radar, setRadar] = useState<RadarData | null>(null);
   const [signals, setSignals] = useState<SignalRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,6 +43,10 @@ export default function App() {
       .then((r) => r.json())
       .then(setOverview)
       .catch(() => setError("Could not load the data."));
+    fetch(`${base}data/radar.json`)
+      .then((r) => r.json())
+      .then(setRadar)
+      .catch(() => setError("Could not load the radar."));
   }, []);
   useEffect(() => {
     if (tab === "signals" && !signals) {
@@ -62,8 +67,8 @@ export default function App() {
           <div>
             <h1>Public Edge</h1>
             <p className="tagline">
-              The public data professionals watch, in plain language, with honest evidence of
-              whether it works.
+              Signals most people ignore, watched for you. When something unusual happens,
+              you see it here, in plain words.
             </p>
           </div>
         </div>
@@ -82,12 +87,21 @@ export default function App() {
 
       <main>
         {error && <p className="error">{error}</p>}
-        {!overview && !error && <p className="muted">Loading…</p>}
-        {overview && tab === "findings" && <Findings data={overview} />}
+        {(!overview || !radar) && !error && <p className="muted">Loading…</p>}
+        {radar && tab === "radar" && <Radar data={radar} />}
+        {overview && tab === "research" && (
+          <>
+            <Findings data={overview} />
+            <Filters data={overview} />
+          </>
+        )}
         {overview && tab === "signals" && <Signals rows={signals} />}
-        {overview && tab === "filters" && <Filters data={overview} />}
-        {overview && tab === "quality" && <DataQuality data={overview} />}
-        {overview && tab === "method" && <Method data={overview} />}
+        {overview && tab === "how" && (
+          <>
+            <Method data={overview} />
+            <DataQuality data={overview} />
+          </>
+        )}
       </main>
 
       <footer>

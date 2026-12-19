@@ -30,6 +30,18 @@ becomes public could actually have profited.
 | 6 | Spain (CNMV): managers' transactions, short positions, fund holdings | |
 | 7 | AI layer: plain-language summaries with source links, MCP server, weekly brief | |
 
+## The radar
+
+The dashboard's home page is an **insider radar**: each month, what share of company
+executives and directors who traded their own stock were *buyers*, compared with the
+previous 5 years. When the share jumps far above normal (2+ standard deviations), the radar
+lights up.
+
+Since 2009 it lit up 9 times (March 2009, March 2020, April 2025, ...). The S&P 500 was
+higher 12 months later **every time**, by +27% on average, versus +12% after an ordinary
+month. Nine alerts is a small sample, so this is shown as a historical pattern, not a
+forecast.
+
 ## Headline result
 
 > **Following insider cluster buys looked profitable on average, but the typical signal lost

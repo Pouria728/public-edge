@@ -65,3 +65,38 @@ export type SignalRow = {
   total_value: number;
   includes_ceo_or_cfo: boolean;
 };
+
+export type RadarData = {
+  generated: string;
+  thresholds: { unusual: number; extreme: number };
+  window_months: number;
+  latest: {
+    month: string;
+    status: string;
+    direction: string;
+    z: number;
+    buyer_share: number;
+    baseline: number;
+    buyers: number;
+    sellers: number;
+  };
+  series: {
+    month: string;
+    buyers: number;
+    sellers: number;
+    buyer_share: number;
+    baseline: number | null;
+    z: number | null;
+    status: string;
+  }[];
+  alerts: {
+    month: string;
+    status: string;
+    direction: string;
+    z: number;
+    buyer_share: number;
+    spx_6m: number | null;
+    spx_12m: number | null;
+  }[];
+  base_rates: { mean_6m: number; share_up_6m: number; mean_12m: number; share_up_12m: number };
+};

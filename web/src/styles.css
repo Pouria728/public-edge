@@ -142,3 +142,44 @@ footer p { margin: 4px 0; }
   .hero h2 { font-size: 24px; }
   .count { margin-left: 0; }
 }
+
+/* ---------- radar */
+.radar-hero {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 26px;
+  border-top: 6px solid #c9c5ba;
+}
+.radar-hero.st-unusual { border-top-color: #e0a100; }
+.radar-hero.st-extreme { border-top-color: var(--neg); }
+.radar-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.radar-top .eyebrow { margin: 0; }
+.radar-hero h2 {
+  font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: 34px;
+  line-height: 1.2; margin: 12px 0; letter-spacing: -0.01em; max-width: 860px;
+}
+.pill { padding: 5px 12px; border-radius: 99px; font-weight: 650; font-size: 14px; background: #efede7; white-space: nowrap; }
+.pill.st-unusual { background: #fdf1cf; }
+.pill.st-extreme { background: var(--neg-bg); }
+.gauge { margin-top: 18px; position: relative; max-width: 760px; }
+.gauge-zones { display: flex; height: 12px; border-radius: 99px; overflow: hidden; }
+.gauge-zones span { display: block; }
+.z-sell { flex: 2; background: #e8c9c2; }
+.z-normal { flex: 4; background: #e4e2dc; }
+.z-unusual { flex: 1; background: #f3d98b; }
+.z-extreme { flex: 3; background: #e7a08f; }
+.gauge-needle {
+  position: absolute; top: -5px; width: 4px; height: 22px; background: var(--ink);
+  border-radius: 2px; transform: translateX(-50%);
+}
+.gauge-labels { display: grid; grid-template-columns: 2fr 4fr 1fr 3fr; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.gauge-labels span { white-space: nowrap; }
+.gauge-labels .right { text-align: right; }
+.kpis.three { grid-template-columns: repeat(3, 1fr); }
+.alerts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.alert { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.alert-month { font-weight: 650; }
+.alert-status { color: var(--muted); font-size: 14px; }
+.alert-after { font-size: 14px; margin-top: 6px; }
+@media (max-width: 760px) {
+  .alerts { grid-template-columns: 1fr 1fr; }
+  .radar-hero h2 { font-size: 26px; }
+}

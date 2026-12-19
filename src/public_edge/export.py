@@ -20,6 +20,8 @@ from sqlalchemy.engine import Engine
 
 from public_edge import __version__
 from public_edge.backtest import event_study, filters
+from public_edge.ingest.stooq_prices import BENCHMARK_EXTERNAL_ID
+from public_edge.signals import radar as radar_mod
 
 
 def _clean(obj):
@@ -135,4 +137,44 @@ def export_site_data(engine: Engine, out_dir: Path) -> dict[str, int]:
             ]
         ].to_dict("records"),
     )
+    _write(out_dir / "radar.json", build_radar(engine))
     return {"signals": len(signals), "years": len(per_year)}
+
+
+def build_radar(engine: Engine) -> dict:
+    """Monthly market-wide insider buyer share, its anomaly status, and past alerts with the
+    S&P 500's following 6/12-month moves (index-level aggregates only)."""
+    radar = radar_mod.radar_from_counts(radar_mod.monthly_counts(engine))
+    with engine.connect() as conn:
+        spx = pd.read_sql(
+            text(
+                "SELECT p.day, CAST(p.close AS FLOAT) AS close FROM daily_prices p"
+                " JOIN companies c ON c.id = p.company_id WHERE c.external_id = :b ORDER BY p.day"
+            ),
+            conn,
+            params={"b": BENCHMARK_EXTERNAL_ID},
+        )
+    spx["month"] = spx["day"].astype(str).str[:7]
+    month_close = spx.groupby("month")["close"].last()
+    alerts = radar_mod.alerts_with_outcomes(radar, month_close)
+    latest = radar.dropna(subset=["z"]).iloc[-1]
+    return {
+        "generated": date.today(),
+        "thresholds": {"unusual": radar_mod.UNUSUAL, "extreme": radar_mod.EXTREME},
+        "window_months": radar_mod.WINDOW,
+        "latest": {
+            "month": latest["month"],
+            "status": latest["status"],
+            "direction": latest["direction"],
+            "z": float(latest["z"]),
+            "buyer_share": float(latest["buyer_share"]),
+            "baseline": float(latest["baseline"]),
+            "buyers": int(latest["buyers"]),
+            "sellers": int(latest["sellers"]),
+        },
+        "series": radar[
+            ["month", "buyers", "sellers", "buyer_share", "baseline", "z", "status"]
+        ].to_dict("records"),
+        "alerts": [a.__dict__ for a in alerts],
+        "base_rates": radar_mod.base_rates(month_close),
+    }
