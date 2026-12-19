@@ -7,9 +7,10 @@ import typer
 from sqlalchemy import inspect
 
 from public_edge import __version__
+from public_edge.backtest import event_study, report
 from public_edge.config import get_settings
 from public_edge.db.session import init_db, make_engine, session_scope
-from public_edge.ingest import sec_form345
+from public_edge.ingest import sec_form345, stooq_prices
 from public_edge.signals import clusters, quality
 
 app = typer.Typer(help="Public Edge command-line tools.", no_args_is_help=True)
@@ -85,6 +86,34 @@ def build_signals() -> None:
         typer.echo(f"flagged {n:>8} transactions: {flag}")
     n_signals = clusters.build_cluster_signals(engine)
     typer.echo(f"cluster-buy signals: {n_signals}")
+
+
+@app.command("prices-load")
+def prices_load(
+    source: Path = typer.Option(
+        Path("data/raw/prices/stooq_d_us_txt.zip"), help="Stooq U.S. daily ASCII zip"
+    ),
+) -> None:
+    """Load daily prices for companies with signals, plus the SPY benchmark."""
+    engine = make_engine()
+    init_db(engine)
+    stats = stooq_prices.load_prices(engine, source)
+    typer.echo(
+        f"prices: {stats['matched']:,} of {stats['companies']:,} companies matched, "
+        f"{stats['rows']:,} daily rows"
+    )
+
+
+@app.command()
+def backtest(
+    out: Path = typer.Option(Path("reports/backtest_cluster_buy_us.md"), help="Report path"),
+) -> None:
+    """Event study of cluster-buy signals vs the S&P 500. Writes a Markdown report."""
+    engine = make_engine()
+    results = event_study.run_event_study(engine)
+    path = report.write_report(results, out, "Backtest: insider cluster buys, US (2006-2026)")
+    typer.echo(event_study.summarize(results).to_string(index=False))
+    typer.echo(f"report written to {path}")
 
 
 if __name__ == "__main__":

@@ -23,10 +23,31 @@ becomes public could actually have profited.
 | 1 | Project foundation: schema (multi-market), Docker, tests, CI | ✅ |
 | 2 | US insider trades: SEC Form 3/4/5 data sets (2006 →) | ✅ |
 | 3 | Data-quality checks + cluster-buy signals | ✅ |
-| 4 | Backtest: returns after the **public filing date**, buys vs sells, cluster vs single, small vs large caps | |
+| 4 | Backtest: returns after the **public filing date** vs the S&P 500 | ✅ |
 | 5 | API (FastAPI) + dashboard (React), live deployment | |
 | 6 | Spain (CNMV): managers' transactions, short positions, fund holdings | |
 | 7 | AI layer: plain-language summaries with source links, MCP server, weekly brief | |
+
+## Headline result
+
+> **Following insider cluster buys looked profitable on average, but the typical signal lost
+> to the S&P 500, and in 2021-2026 the edge disappeared.**
+
+Buying at the close of the first trading day after a cluster became public and holding
+12 months ([full report](reports/backtest_cluster_buy_us.md)):
+
+| Period | Signals measured | Mean excess vs S&P 500 | Median excess | Signals that beat S&P 500 |
+|---|---|---|---|---|
+| 2006-2026 | 5,549 | +11.2% | -3.9% | 45% |
+| 2006-2010 | 1,002 | +30.4% | +3.2% | 53% |
+| 2021-2026 | 1,853 | -1.8% | -13.8% | 37% |
+
+- The average is driven by a few extreme winners: capping the top and bottom 1% of results
+  cuts the 12-month average from +11.2% to +7.4%.
+- Only 46% of signals could be measured: the free price source lacks most delisted
+  companies, which usually biases results **upwards**. The real numbers are probably worse.
+- This matches recent research finding that most of the gain happens *before* the public
+  can act. For an ordinary investor, "insiders are buying" is not, by itself, an edge today.
 
 ## What the data shows so far
 
@@ -82,6 +103,9 @@ public-edge init-db
 public-edge sec-download --end 2026q3   # ~83 zip files, ~400 MB
 public-edge sec-ingest                  # ~20 minutes, idempotent
 public-edge build-signals               # quality checks + cluster buys, ~20 seconds
+# prices: download the U.S. daily ASCII zip from https://stooq.com/db/h/ (personal use only)
+public-edge prices-load --source data/raw/prices/stooq_d_us_txt.zip
+public-edge backtest                    # writes reports/backtest_cluster_buy_us.md
 
 # 5. Run tests
 pytest
@@ -92,6 +116,7 @@ pytest
 | Source | Data | Access |
 |---|---|---|
 | SEC EDGAR | Insider transactions (Forms 3, 4, 5) | Quarterly data sets + EDGAR API |
+| Stooq | Daily adjusted prices, U.S. stocks and ETFs | Free bulk file, personal use only (not redistributed here) |
 | CNMV (Spain) | Managers' transactions, net short positions, fund portfolios | Public registers and download files |
 
 All data comes from official public sources. The regulators do not guarantee its accuracy and
