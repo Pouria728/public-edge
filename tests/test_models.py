@@ -11,7 +11,15 @@ import pytest
 from sqlalchemy import inspect, select
 from sqlalchemy.exc import IntegrityError
 
-from public_edge.db.models import Company, Direction, Filing, Insider, Market, Transaction
+from public_edge.db.models import (
+    Company,
+    Direction,
+    Filing,
+    FilingOwner,
+    Insider,
+    Market,
+    Transaction,
+)
 from public_edge.db.session import init_db, make_engine, session_scope
 
 TEST_DB_URL = os.environ.get("PE_TEST_DATABASE_URL", "sqlite+pysqlite:///:memory:")
@@ -36,11 +44,9 @@ def _sample_filing(market: Market = Market.US, accession: str = "0001-26-000001"
         form_type="4",
         filed_at=date(2026, 12, 1),
         company=company,
-        insider=insider,
-        is_officer=True,
-        officer_title="CFO",
         is_planned_trade=False,
     )
+    filing.owners.append(FilingOwner(insider=insider, is_officer=True, officer_title="CFO"))
     filing.transactions.append(
         Transaction(
             trade_date=date(2026, 11, 28),
@@ -55,7 +61,14 @@ def _sample_filing(market: Market = Market.US, accession: str = "0001-26-000001"
 
 def test_all_tables_created(engine):
     tables = set(inspect(engine).get_table_names())
-    assert {"companies", "insiders", "filings", "transactions", "daily_prices"} <= tables
+    assert {
+        "companies",
+        "insiders",
+        "filings",
+        "filing_owners",
+        "transactions",
+        "daily_prices",
+    } <= tables
 
 
 def test_filing_round_trip_and_value(engine):
@@ -67,6 +80,7 @@ def test_filing_round_trip_and_value(engine):
         assert tx.direction is Direction.BUY
         assert tx.value == Decimal("150250.00")
         assert tx.filing.company.ticker == "AAPL"
+        assert tx.filing.owners[0].officer_title == "CFO"
 
 
 def test_same_accession_number_rejected_within_a_market(engine):
@@ -81,7 +95,6 @@ def test_same_accession_number_rejected_within_a_market(engine):
                 form_type="4",
                 filed_at=date(2026, 12, 2),
                 company_id=first.company_id,
-                insider_id=first.insider_id,
             )
         )
 

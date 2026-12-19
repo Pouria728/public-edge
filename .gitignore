@@ -8,3 +8,5 @@ venv/
 .ruff_cache/
 data/raw/
 *.zip
+!tests/fixtures/*.zip
+data/*.db

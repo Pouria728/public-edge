@@ -84,14 +84,9 @@ class Filing(Base):
     # When the information became PUBLIC. Every backtest starts from this moment,
     # never from the trade date: that is the honest "what could an ordinary person do" view.
     filed_at: Mapped[date] = mapped_column(Date, index=True)
-    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
-    insider_id: Mapped[int] = mapped_column(ForeignKey("insiders.id"))
-    # Role of the insider at filing time.
-    is_director: Mapped[bool] = mapped_column(Boolean, default=False)
-    is_officer: Mapped[bool] = mapped_column(Boolean, default=False)
-    is_ten_percent_owner: Mapped[bool] = mapped_column(Boolean, default=False)
-    officer_title: Mapped[str | None] = mapped_column(String(255))
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
     # True when the trade was made under a pre-arranged plan (SEC Rule 10b5-1): not a signal.
+    # None when the filing does not say.
     is_planned_trade: Mapped[bool | None] = mapped_column(Boolean)
     source_url: Mapped[str | None] = mapped_column(String(512))
     ingested_at: Mapped[datetime] = mapped_column(
@@ -99,10 +94,35 @@ class Filing(Base):
     )
 
     company: Mapped[Company] = relationship(back_populates="filings")
-    insider: Mapped[Insider] = relationship()
+    owners: Mapped[list[FilingOwner]] = relationship(
+        back_populates="filing", cascade="all, delete-orphan"
+    )
     transactions: Mapped[list[Transaction]] = relationship(
         back_populates="filing", cascade="all, delete-orphan"
     )
+
+
+class FilingOwner(Base):
+    """A reporting person on a filing, with their role at that time.
+
+    One filing can have several owners (e.g. a fund and its general partner filing jointly).
+    For signal detection a joint filing counts once.
+    """
+
+    __tablename__ = "filing_owners"
+
+    filing_id: Mapped[int] = mapped_column(
+        ForeignKey("filings.id", ondelete="CASCADE"), primary_key=True
+    )
+    insider_id: Mapped[int] = mapped_column(ForeignKey("insiders.id"), primary_key=True)
+    is_director: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_officer: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_ten_percent_owner: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_other: Mapped[bool] = mapped_column(Boolean, default=False)
+    officer_title: Mapped[str | None] = mapped_column(String(255))
+
+    filing: Mapped[Filing] = relationship(back_populates="owners")
+    insider: Mapped[Insider] = relationship()
 
 
 class Transaction(Base):
