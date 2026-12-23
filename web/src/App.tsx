@@ -13,6 +13,7 @@ import FeedPanel from "./panels/FeedPanel";
 import HowWeKnow from "./panels/HowWeKnow";
 import Inspector from "./panels/Inspector";
 import LayerRail, { SourceList } from "./panels/LayerRail";
+import { useCompanies } from "./panels/Company";
 import Timeline from "./panels/Timeline";
 import { Ticker } from "./panels/TradingView";
 
@@ -71,11 +72,17 @@ function Search() {
       out.push({ id: `port:${p.id}`, label: `Port of ${p.name}`, description: `${p.country}, ${count(p.ships / 365)} ships a day`, leftSection: <Glyph layer="ports" />, onClick: () => select(`port:${p.id}`) });
     return out;
   }, [all, q.world.data, q.ports.data, q.insider.data, select]);
-  const symbol = query.trim().toUpperCase();
-  const extra = /^[A-Z]{1,5}$/.test(symbol) && !actions.some((a) => a.label?.includes(`(${symbol})`))
-    ? [{ id: `stock:${symbol}`, label: `Share price of ${symbol}`, description: "TradingView", keywords: symbol, onClick: () => select(`stock:${symbol}`) }] : [];
+  const text = query.trim().toLowerCase();
+  const companies = useCompanies(text.length > 0).data?.companies;
+  const found = useMemo(() => {
+    if (!companies || !text) return [];
+    const hits = Object.entries(companies).filter(([t, c]) => t.toLowerCase() === text || (text.length > 1 && c[0].toLowerCase().includes(text)));
+    const rank = ([t, c]: (typeof hits)[number]) => (t.toLowerCase() === text ? 0 : c[0].toLowerCase().startsWith(text) ? 1 : 2);
+    return hits.sort((x, y) => rank(x) - rank(y) || x[1][0].length - y[1][0].length).slice(0, 5)
+      .map(([t, c]) => ({ id: `stock:${t}`, label: `${c[0]} (${t})`, description: "Company: insiders, large investors, price and books", leftSection: <Glyph layer="insider" />, onClick: () => select(`stock:${t}`) }));
+  }, [companies, text, select]);
   return (
-    <Spotlight actions={[...actions, ...extra]} query={query} onQueryChange={setQuery} limit={9} shortcut="mod + K" tagsToIgnore={[]} nothingFound="Nothing by that name"
+    <Spotlight actions={[...found, ...actions]} query={query} onQueryChange={setQuery} limit={9} shortcut="mod + K" tagsToIgnore={[]} nothingFound="Nothing by that name"
       searchProps={{ leftSection: <IconSearch size={16} />, placeholder: "Country, company, person, strait or port" }} />
   );
 }
@@ -137,7 +144,7 @@ function Shell() {
       )}
       <Search />
       <Modal opened={about} onClose={() => setAbout(false)} title="How it works" size="lg">
-        <p className="lead">Public Edge reads open data that professionals follow and most people never see. It compares each thing with its own past, and turns orange only when something is out of the ordinary.</p>
+        <p className="lead">Public Edge reads open data that professionals follow and most people never see. It compares each thing with its own past, turns orange only when something is out of the ordinary, and then follows it through the other sources: ships, goods, money and companies.</p>
         {q.insider.data && <HowWeKnow feed={q.insider.data} />}
       </Modal>
     </div>

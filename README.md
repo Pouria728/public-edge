@@ -22,6 +22,13 @@ deposits, interest rates), what **big investors** do, and which free **lessons**
 each linked to its original. **Ideas** lists companies and markets where several signs meet, with
 the questions to ask next. It is a starting point for research, not advice.
 
+What sets it apart is that the sources are joined. **Today in one minute** sums up all of them in a
+few sentences. **Follow the chain** takes one event through the others: which ships are missing,
+whether they took another route, what they usually carry, whether funds moved in those goods,
+whether a storm is near. **On file** gathers insider purchases, large investors' holdings, price
+and accounts for any of about 12,000 US companies. The chain shows what moved together, not what
+caused what.
+
 Around them: market prices and company accounts (TradingView), interest rates (US Treasury), economic figures (via FRED, St. Louis Fed), country figures (World Bank), city lights and yesterday's
 satellite picture (NASA GIBS). Everything opens in the same side panel, links to its original
 source, and lists what else is happening nearby. The date slider moves the whole screen back up to

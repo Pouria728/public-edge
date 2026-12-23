@@ -88,5 +88,6 @@ export type Investor = {
   total: number;
   positions: number;
   top: { name: string; value: number; share: number }[];
+  held: [name: string, value: number][];
   moves: { name: string; kind: "new" | "sold out" | "more" | "less"; value: number; change: number | null }[];
 };

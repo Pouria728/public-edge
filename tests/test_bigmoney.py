@@ -85,6 +85,7 @@ def test_a_known_quarter_is_not_downloaded_again(tmp_path, monkeypatch):
     data = bm.update(path, edgar, date(2026, 12, 23))
     fund = data["investors"][0]
     assert (fund["period"], fund["positions"], fund["total"]) == ("2026-09-30", 3, 2120)
+    assert [v for _, v in fund["held"]] == [1100, 720, 300]
     asked = len(edgar.asked)
     assert bm.update(path, edgar, date(2026, 12, 24)) == data
     assert len(edgar.asked) == asked

@@ -1,0 +1,52 @@
+import { useMemo } from "react";
+import { CopyButton } from "@mantine/core";
+import { brief } from "../core/brief";
+import type { Chain } from "../core/chain";
+import { day } from "../core/format";
+import { useStore } from "../core/store";
+import { usePicture } from "../core/useWorld";
+import { Section } from "./parts";
+
+export function Brief() {
+  const { q, states, bets, passages, signals, asOf } = usePicture();
+  const { select, back } = useStore();
+  const feed = q.insider.data;
+  // Insider, rate and economy figures only exist for today, so an earlier date leaves them out.
+  const lines = useMemo(() => brief(back ? undefined : feed, states, bets, signals), [feed, states, bets, signals, back]);
+  const figures = useMemo(
+    () => passages.reduce((n, p) => n + p.days.length * 3, 0) + (q.bets.data ?? []).reduce((n, m) => n + m.weeks.length * 3, 0) + (feed ? feed.yields.length * 4 + feed.economy.reduce((n, g) => n + g.history.length, 0) + feed.alerts.length : 0) + signals.length + (q.ports.data?.length ?? 0),
+    [passages, q.bets.data, q.ports.data, feed, signals],
+  );
+  if (!lines.length) return <p className="empty">Reading the sources</p>;
+  return (
+    <section className="brief">
+      <header>
+        <h2>{back ? day(asOf) : "Today"} in one minute</h2>
+        <CopyButton value={`Public Edge, ${day(asOf)}\n${lines.map((l) => `${l.topic}: ${l.text}`).join("\n")}`}>
+          {({ copied, copy }) => <button className="link" onClick={copy}>{copied ? "Copied" : "Copy"}</button>}
+        </CopyButton>
+      </header>
+      {lines.map((l) => (l.id ? (
+        <button key={l.topic} onClick={() => select(l.id)}><b>{l.topic}</b><span>{l.text}</span></button>
+      ) : <div key={l.topic}><b>{l.topic}</b><span>{l.text}</span></div>))}
+      <p className="hint">Read for you: {figures.toLocaleString("en-US")} figures from {Object.values(q).filter((x) => x.data).length} sources.</p>
+    </section>
+  );
+}
+
+export function ChainView({ chain }: { chain: Chain }) {
+  const { select } = useStore();
+  return (
+    <Section title="Follow the chain">
+      <ol className="chain">
+        {chain.steps.map((s) => (
+          <li key={s.ask} className={s.sign ? "yes" : ""}>
+            <b>{s.ask}</b>
+            <p>{s.answer} {s.go && <button className="link" onClick={() => select(s.go!.id)}>{s.go.label}</button>}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="read"><b>Read together.</b> {chain.read}</p>
+    </Section>
+  );
+}

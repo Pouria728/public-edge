@@ -4,10 +4,12 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Signal } from "../core/model";
 import { useStore, type Window } from "../core/store";
 import { isNew, usePicture } from "../core/useWorld";
+import { Brief } from "./Brief";
 import { Ideas, Lessons } from "./Guide";
 import { SignalRow } from "./parts";
 
-const Row = ({ r }: { r: Signal | string }) => (typeof r === "string" ? <h3 className="divider">{r}</h3> : <SignalRow s={r} />);
+const BRIEF = "brief";
+const Row = ({ r }: { r: Signal | string }) => (r === BRIEF ? <Brief /> : typeof r === "string" ? <h3 className="divider">{r}</h3> : <SignalRow s={r} />);
 
 const SPAN: Record<Window, string> = { 1: "the last day", 7: "the last 7 days", 30: "the last 30 days" };
 
@@ -34,7 +36,7 @@ function Feed() {
   const rows = useMemo((): (Signal | string)[] => {
     if (tab === "all") return visible;
     const latest = visible.filter((s) => !s.level && s.layer !== "shipping" && s.layer !== "money").slice(0, 25);
-    return latest.length ? [...unusual, "Latest reports", ...latest] : unusual;
+    return [BRIEF, ...(unusual.length ? ["Everything unusual", ...unusual] : []), ...(latest.length ? ["Latest reports", ...latest] : [])];
   }, [tab, visible, unusual]);
   const fresh = visible.filter(isNew).length;
   const loading = q.insider.isPending || q.passages.isPending || q.quakes.isPending;
@@ -55,7 +57,7 @@ function Feed() {
         </div>
       </header>
       <div className="scroll" ref={box} data-testid="feed">
-        {rows.length === 0 && <p className="empty">{loading ? "Reading the sources" : tab === "unusual" ? "Nothing unusual in the chosen layers. Try a longer period." : "Nothing in the chosen layers for this period."}</p>}
+        {tab === "all" && rows.length === 0 && <p className="empty">{loading ? "Reading the sources" : "Nothing in the chosen layers for this period."}</p>}
         <div style={{ height: list.getTotalSize(), position: "relative" }}>
           {list.getVirtualItems().map((v) => (
             <div key={v.key} data-index={v.index} ref={list.measureElement} style={{ position: "absolute", top: 0, left: 0, right: 0, transform: `translateY(${v.start}px)` }}>

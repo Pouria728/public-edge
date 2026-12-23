@@ -1,5 +1,8 @@
+import type { PassageState } from "./model";
 import { describe, expect, it } from "vitest";
 import type { DailyShips, Passage, World } from "./model";
+import { brief } from "./brief";
+import { passageChain } from "./chain";
 import { ago, money, signed } from "./format";
 import { arc, km } from "./geo";
 import { companyIdeas, sameName } from "./ideas";
@@ -36,6 +39,24 @@ it("judges a bet only against its own last three years", () => {
   const at = (net: number) => betState({ code: "x", name: "Oil", weeks: [...weeks, { ...weeks[0], date: "2026-12-29", net }] }, "2026-12-30")!;
   expect([at(14).level, at(25).level, at(25).record, at(-3).record]).toEqual([0, 2, "highest", "lowest"]);
   expect(betState({ code: "x", name: "Oil", weeks: weeks.slice(0, 50) }, "2026-12-30")).toBeNull();
+});
+
+describe("chain", () => {
+  const at = (name: string, change: number, level: 0 | 1 | 2 = 0): PassageState => ({ passage: { id: name, name, lat: 18, lon: -68, industries: ["Vegetable Products"] }, through: "2026-01-01", now: 10 * (1 + change), usual: 10, low: 9, high: 11, change, level, record: null }) as PassageState;
+  const mona = at("Mona Passage", -0.3, 2);
+  it("tells a detour from lost trade", () => {
+    expect(passageChain(mona, days(10, 7), [mona, at("Windward Passage", 0.12)], [], []).read).toMatch(/change of route/);
+    expect(passageChain(mona, days(10, 7), [mona, at("Windward Passage", -0.02)], [], []).read).toMatch(/one sign alone/);
+  });
+  it("names nature only when it is close", () => {
+    const storm = (lat: number) => ({ id: "nature:x", layer: "earth", title: "Storm", detail: "", metric: "", time: "", lat, lon: -68, level: 2, data: {} }) as never;
+    expect(passageChain(mona, days(10, 7), [mona], [], [storm(20)]).read).toMatch(/Nature nearby/);
+    expect(passageChain(mona, days(10, 7), [mona], [], [storm(60)]).read).not.toMatch(/Nature nearby/);
+  });
+  it("puts the busiest disturbed passage in the brief", () => {
+    const suez = { ...at("Suez Canal", -0.15, 1), usual: 60, now: 51 };
+    expect(brief(undefined, [mona, suez], [], [])[0].text).toMatch(/^15% fewer ships than usual at Suez Canal.*1 other passage is unusual too/);
+  });
 });
 
 describe("ideas", () => {

@@ -45,28 +45,28 @@ const feed = (page: Page) => page.getByTestId("feed");
 test("the first screen shows what is unusual, with every layer in reach", async ({ page }) => {
   const errors = await open(page);
   await expect(feed(page).getByText(/fewer ships than usual, Suez Canal/)).toBeVisible();
-  await expect(feed(page).getByText("Earthquake, Test Island")).toBeVisible();
+  await expect(feed(page).getByText("Earthquake, Test Island", { exact: true })).toBeVisible();
   await expect(feed(page).getByText(/Panama/)).toHaveCount(0);
-  await expect(feed(page).getByText("Earthquake, Old Town")).toHaveCount(0);
+  await expect(feed(page).getByText("Earthquake, Old Town", { exact: true })).toHaveCount(0);
   for (const name of ["Supply and demand", "Where money goes", "Big investors", "Markets"]) await expect(page.getByRole("heading", { name })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test("turning a layer off removes it from the list", async ({ page }) => {
   await open(page);
-  await expect(feed(page).getByText(/Suez Canal/)).toBeVisible();
+  await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toBeVisible();
   await page.getByRole("switch", { name: "Show Shipping passages" }).click({ force: true });
-  await expect(feed(page).getByText(/Suez Canal/)).toHaveCount(0);
-  await expect(feed(page).getByText("Earthquake, Test Island")).toBeVisible();
+  await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toHaveCount(0);
+  await expect(feed(page).getByText("Earthquake, Test Island", { exact: true })).toBeVisible();
 });
 
 test("opening a passage explains it, links what is nearby, and goes back", async ({ page }) => {
   await open(page);
-  await feed(page).getByText(/Suez Canal/).click();
+  await feed(page).getByText(/ships than usual, Suez Canal/).click();
   await expect(page.getByRole("heading", { name: "Suez Canal", exact: true })).toBeVisible();
   await expect(page.getByText("Ships a day, one year")).toBeVisible();
   await expect(page).toHaveURL(/#\/passage:p1/);
-  await page.locator(".inspector").getByText("Earthquake, Test Island").click();
+  await page.locator(".inspector .row", { hasText: "Earthquake, Test Island" }).click();
   await expect(page.getByRole("link", { name: "Open at USGS" })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Suez Canal", exact: true })).toBeVisible();
@@ -90,13 +90,13 @@ test("search opens a country with its partners as counted by both sides", async 
 
 test("moving the date shows what was unusual then", async ({ page }) => {
   await open(page);
-  await expect(feed(page).getByText("Earthquake, Test Island")).toBeVisible();
+  await expect(feed(page).getByText("Earthquake, Test Island", { exact: true })).toBeVisible();
   const slider = page.getByRole("slider", { name: "Date shown" });
   for (let i = 0; i < 39; i++) await slider.press("ArrowLeft");
-  await expect(feed(page).getByText("Earthquake, Old Town")).toBeVisible();
-  await expect(feed(page).getByText("Earthquake, Test Island")).toHaveCount(0);
+  await expect(feed(page).getByText("Earthquake, Old Town", { exact: true })).toBeVisible();
+  await expect(feed(page).getByText("Earthquake, Test Island", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Back to today" }).click();
-  await expect(feed(page).getByText("Earthquake, Test Island")).toBeVisible();
+  await expect(feed(page).getByText("Earthquake, Test Island", { exact: true })).toBeVisible();
 });
 
 test("an insider purchase shows who bought and the SEC report", async ({ page }) => {
@@ -109,7 +109,7 @@ test("an insider purchase shows who bought and the SEC report", async ({ page })
 
 test("an extreme bet by funds is listed and explained", async ({ page }) => {
   await open(page);
-  await feed(page).getByText("Funds' bet on Gold is the most positive in 3 years").click();
+  await feed(page).locator(".row", { hasText: "Funds' bet on Gold is the most positive in 3 years" }).click();
   await expect(page.getByText(/more that gain when Gold rises/)).toBeVisible();
   await page.getByText("Rates", { exact: true }).click();
   await expect(page.getByText("10 years", { exact: true })).toBeVisible();
@@ -126,12 +126,31 @@ test("ideas explain why, and lessons lead to live data and the original", async 
   await expect(page.locator(".dock").getByText("Bank deposits", { exact: true })).toBeVisible();
 });
 
+test("the brief sums up the day and leads into the chain", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("heading", { name: "Today in one minute" })).toBeVisible();
+  await page.locator(".brief button", { hasText: "Suez Canal" }).click();
+  await expect(page.getByText("Follow the chain")).toBeVisible();
+  await expect(page.locator(".chain")).toContainText("Is nature in the way?");
+  await expect(page.locator(".read")).toContainText("Nature nearby");
+});
+
+test("any US company can be opened by name", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder(/Country, company/).fill("exxon mobil");
+  await page.getByRole("button", { name: /\(XOM\)/ }).click();
+  await expect(page.getByRole("heading", { name: /\(XOM\)/ })).toBeVisible();
+  await expect(page.getByText("Last insider purchase")).toBeVisible();
+  await expect(page.getByText("None on file")).toHaveCount(0);
+});
+
 test("a source that is down is named, and the rest keeps working", async ({ page }) => {
   await open(page, "", ["earthquake.usgs.gov"]);
   await expect(page.getByRole("button", { name: /sources down/ })).toBeVisible({ timeout: 25_000 });
   await page.getByRole("button", { name: /sources down/ }).click();
   await expect(page.locator(".sources").getByText("Not answering").first()).toBeVisible();
-  await expect(feed(page).getByText(/Suez Canal/)).toBeVisible();
+  await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toBeVisible();
 });
 
 test("a link opens straight on a port", async ({ page }) => {
@@ -143,7 +162,7 @@ test("a link opens straight on a port", async ({ page }) => {
 test("on a phone nothing is wider than the screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
-  await expect(feed(page).getByText(/Suez Canal/)).toBeVisible();
+  await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toBeVisible();
   const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(await wide()).toBeLessThanOrEqual(0);
   await page.getByRole("tab", { name: "Numbers" }).click();

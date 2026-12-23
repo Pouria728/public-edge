@@ -178,6 +178,7 @@ def alerts_update(
     big["economy"] = economy.update(FEED_DIR / "economy.json", today)
     data = feed.export(state, json.loads(EVIDENCE.read_text(encoding="utf-8")), today)
     feed.write_json(data | big, out)
+    feed.write_json(feed.companies(state), out.with_name("companies.json"))
     typer.echo(f"{len(data['alerts'])} alerts, data through {data['data_through']}")
 
 

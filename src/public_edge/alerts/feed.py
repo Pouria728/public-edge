@@ -231,6 +231,26 @@ def export(state: State, evidence: dict, today: date) -> dict:
     }
 
 
+def companies(state: State) -> dict:
+    """Every US company with insider reports: ticker -> name, last purchase, largest purchase."""
+    b = state.buys[state.buys["planned"].fillna(0) != 1]
+    total = b.groupby(["cik", "filed"], as_index=False)["value"].sum()
+    recent = total.groupby("cik").agg(last=("filed", "max"), best=("value", "max"))
+    c = state.companies.sort_values("first_filed")
+    c = c[c["ticker"].str.fullmatch(r"[A-Z]{1,5}")].drop_duplicates("ticker", keep="last")
+    rows = {}
+    for cik, ticker, name, best, last in zip(
+        c["cik"], c["ticker"], c["company"], c["best"], c["last"], strict=True
+    ):
+        lasts, bests = [last] if pd.notna(last) else [], [best] if pd.notna(best) else []
+        if cik in recent.index:
+            lasts.append(recent.at[cik, "last"])
+            bests.append(recent.at[cik, "best"])
+        found = [str(max(lasts))[:10], round(float(max(bests)))] if lasts and bests else []
+        rows[ticker] = [wording.company_name(name), *found]
+    return {"through": max(state.days), "companies": dict(sorted(rows.items()))}
+
+
 def _address(row: dict | None) -> dict:
     row = row or {"city": "", "state": "", "zip": ""}
     return {"city": row["city"], "state": row["state"], "zipcode": row["zip"]}

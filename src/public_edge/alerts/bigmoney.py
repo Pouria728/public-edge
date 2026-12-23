@@ -143,6 +143,11 @@ def summarise(key: str, filed: str, path: str, now: tuple, before: dict[str, dic
             }
             for h in top
         ],
+        # Enough to answer "does this investor own it?" for every position that matters.
+        "held": [
+            [wording.company_name(h["name"]), round(h["value"])]
+            for h in sorted(held.values(), key=lambda h: -h["value"])[:150]
+        ],
         "moves": moves(held, before)[:8] if before else [],
     }
 

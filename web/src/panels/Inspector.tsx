@@ -12,6 +12,9 @@ import { weekly } from "../core/unusual";
 import { usePicture } from "../core/useWorld";
 import { side } from "../core/words";
 import { LESSON_FOR, LESSONS } from "../core/lessons";
+import { betChain, passageChain } from "../core/chain";
+import { ChainView } from "./Brief";
+import { CompanyFile, useCompanies } from "./Company";
 import { LessonCard } from "./Guide";
 import { Glyph } from "../map/shapes";
 import { Fact, LevelTag, Out, Section, SignalRow } from "./parts";
@@ -72,11 +75,10 @@ function Nearby({ id, radius = 600 }: { id: string; radius?: number }) {
 
 function Insider({ s }: { s: Signal & { layer: "insider" } }) {
   const a = s.data;
-  const { all, q } = usePicture();
+  const { q } = usePicture();
   const table = q.insider.data?.evidence.table;
   const row = (w: string) => table?.find((r) => r.rule === a.rules[0] && r.window === w && r.period === "all");
   const news = row("reaction"), year = row("12m");
-  const others = all.filter((x) => x.layer === "insider" && x.data.ticker === a.ticker && x.id !== s.id);
   return (
     <>
       <Head kind="Insider buying" title={a.headline} level={s.level} sub={`Made public ${day(a.date)}${a.place ? `, ${a.place.city}` : ""}`} />
@@ -98,7 +100,7 @@ function Insider({ s }: { s: Signal & { layer: "insider" } }) {
             <p className="hint">50% is a coin flip. An alert says something unusual happened, not that you should buy.</p>
           </Section>
         )}
-        {others.length > 0 && <Section title={`Earlier at ${a.company}`}>{others.map((o) => <SignalRow key={o.id} s={o} />)}</Section>}
+        <CompanyFile ticker={a.ticker} except={s.id} />
         <Nearby id={s.id} />
       </div>
     </>
@@ -107,12 +109,13 @@ function Insider({ s }: { s: Signal & { layer: "insider" } }) {
 
 function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
   const p = s.data;
-  const { passages } = usePicture();
+  const { passages, states, bets, signals } = usePicture();
   const days = useMemo(() => {
     const d = passages.find((x) => x.passage.id === p.passage.id)!.days;
     const end = d.findIndex((x) => x.date === p.through);
     return d.slice(Math.max(0, end - 371), end + 1);
   }, [passages, p]);
+  const chain = useMemo(() => passageChain(p, days, states, bets, signals), [p, days, states, bets, signals]);
   const kinds = (["tanker", "container"] as const).map((k) => {
     const w = weekly(days, k), h = w.slice(6, -7).sort((a, b) => a - b);
     return { k, now: w.at(-1)!, usual: h[Math.floor(h.length / 2)] };
@@ -121,6 +124,7 @@ function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
     <>
       <Head kind="Shipping passage" title={p.passage.name} level={p.level} sub={s.detail} />
       <div className="columns">
+        <ChainView chain={chain} />
         <Section title="Ships a day, one year" aside={<span>Weekly average to {shortDay(p.through)}</span>}><ShipChart days={days} range={p} /></Section>
         <Section title="Compared with its own year">
           <dl className="facts">
@@ -143,6 +147,7 @@ function BetView({ s }: { s: Signal & { layer: "money" } }) {
   const b = s.data;
   const data = b.market.weeks.slice(Math.max(0, b.at - 160), b.at + 1).map((w) => ({ date: day(w.date), Net: +w.net.toFixed(1) }));
   const up = b.now.net > 0;
+  const { bets, states } = usePicture();
   return (
     <>
       <Head kind="Funds' bets" title={s.title} level={s.level} sub={`Positions on ${day(b.now.date)}`} />
@@ -151,6 +156,7 @@ function BetView({ s }: { s: Signal & { layer: "money" } }) {
           <p>For every 100 open contracts, funds hold {Math.abs(b.now.net).toFixed(1)} more that gain when {b.market.name} {up ? "rises" : "falls"} than the other way round. The usual is {side(b.usual)}.</p>
           <p className="hint">Extreme bets show what funds believe, not what will happen. When many are on one side, a surprise can force them all out at once.</p>
         </Section>
+        <ChainView chain={betChain(b, bets, states)} />
         <Section title="Net bet, three years" aside={<span>% of open contracts</span>}>
           <LineChart h={180} data={data} dataKey="date" series={[{ name: "Net", color: b.level ? "orange.4" : "gray.4" }]} withDots={false} gridAxis="none" strokeWidth={1.5} unit="%" curveType="linear" yAxisProps={{ width: 44 }} xAxisProps={{ interval: Math.floor(data.length / 3) }}
             referenceLines={[{ y: 0, color: "gray.7" }, { y: b.usual, color: "orange.3", label: "usual", labelPosition: "insideTopRight" }]} />
@@ -300,13 +306,27 @@ function Event({ s }: { s: Signal & { layer: "news" | "earth" } }) {
   );
 }
 
+function StockView({ ticker }: { ticker: string }) {
+  const name = useCompanies().data?.companies[ticker]?.[0];
+  return (
+    <>
+      <Head kind="Company" title={name ? `${name} (${ticker})` : ticker} />
+      <div className="columns">
+        <CompanyFile ticker={ticker} />
+        <Section title="Price, last 12 months" aside={<Out href={`https://www.tradingview.com/symbols/${ticker}/`}>TradingView</Out>}><PriceChart ticker={ticker} /></Section>
+        <Section title="The books"><Books ticker={ticker} /></Section>
+      </div>
+    </>
+  );
+}
+
 function Subject({ id }: { id: string }) {
   const pic = usePicture();
   const [type, key] = id.split(/:(.*)/s);
   if (type === "country") return <CountryView iso3={key} />;
   if (type === "port") return <PortView id={key} />;
   if (type === "fund") return <FundView id={key} />;
-  if (type === "stock") return <><Head kind="Share price" title={key} /><PriceChart ticker={key} height={260} /><Section title="The books"><Books ticker={key} /></Section><p className="hint">No unusual insider purchase here in the last six months.</p></>;
+  if (type === "stock") return <StockView ticker={key} />;
   const s = pic.all.find((x) => x.id === id);
   if (!s) return <p className="empty">{Object.values(pic.q).some((x) => x.isPending) ? "Loading" : "This item is no longer in the sources, or lies outside the last 90 days."}</p>;
   if (s.layer === "insider") return <Insider s={s} />;

@@ -374,3 +374,12 @@ def test_fill_places_reads_the_company_header_once(folder):
 )
 def test_person_name(sec, shown):
     assert wording.person_name(sec) == shown
+
+
+def test_company_list_joins_old_history_with_new_purchases(folder):
+    state = feed.State(folder)
+    feed.update(state, FakeEdgar(), date(2026, 10, 7))
+    data = feed.companies(state)
+    assert data["through"] == "2026-10-05"
+    # Last purchase is the new one; the largest is still the one from the carried history.
+    assert data["companies"]["ACME"][1:] == ["2026-10-02", 3000000]
