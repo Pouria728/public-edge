@@ -240,6 +240,7 @@ def folder(tmp_path):
     months = pd.period_range("2020-01", "2026-09", freq="M")
     rows = "".join(f"{m},{300 + i % 7},700\n" for i, m in enumerate(months))
     (tmp_path / "months.csv").write_text("month,buyers,sellers\n" + rows)
+    (tmp_path / "places.csv").write_text("cik,city,state,zip,source\n1,MIAMI,FL,33131,owner\n")
     (tmp_path / "days.txt").write_text("2026-10-01\n")
     return tmp_path
 
@@ -256,6 +257,7 @@ def test_daily_update_end_to_end(folder):
     [a] = data["alerts"]
     assert a["headline"] == "The CEO of Acme bought $2.0 million of the company's stock"
     assert a["date"] == "2026-10-02" and a["ticker"] == "ACME"
+    assert a["place"]["city"] == "Miami, FL"
     assert a["purchases"][0]["url"].startswith("https://www.sec.gov/Archives/edgar/data/1/")
     assert data["market"]["month"] == "2026-09"  # October is not complete yet
 
@@ -312,3 +314,63 @@ def test_edgar_reads_gzip_and_explains_a_refusal(monkeypatch):
     monkeypatch.setattr(edgar_daily.urllib.request, "urlopen", refuse(b"<h1>Undeclared Tool</h1>"))
     with pytest.raises(RuntimeError, match="Undeclared Tool"):
         edgar.get("x")
+
+
+HEADER = """ISSUER:
+	COMPANY DATA:
+		COMPANY CONFORMED NAME:	ACME
+	BUSINESS ADDRESS:
+		STREET 1:	1 MAIN ST
+		CITY:	TEL AVIV
+		STATE:	L3
+		ZIP:	61000
+	MAIL ADDRESS:
+		CITY:	NEW YORK
+		STATE:	NY
+"""
+
+
+def test_places():
+    from public_edge.alerts import places
+
+    assert places.parse_address(HEADER) == {"city": "TEL AVIV", "state": "L3", "zip": "61000"}
+    assert places.parse_address("no header") is None
+    assert places.locate("PALO ALTO", "CA", "94301-1234")["city"] == "Palo Alto, CA"
+    assert abs(places.locate("Toronto", "A6", "M5H")["lat"] - 43.7) < 0.2
+    assert abs(places.locate("Tel Aviv", "L3", "")["lat"] - 32.08) < 0.2
+    assert places.locate("Nowhere", "Z9", "") is None
+    # A ZIP code that contradicts the state is ignored in favour of the city's own position.
+    assert abs(places.locate("Miami", "FL", "94301")["lat"] - 25.8) < 0.3
+
+
+def test_fill_places_reads_the_company_header_once(folder):
+    state = feed.State(folder)
+    feed.update(state, FakeEdgar(), date(2026, 10, 7))
+
+    class Header:
+        calls = 0
+
+        def get(self, path):
+            assert path.startswith("edgar/data/1/")
+            self.calls += 1
+            return HEADER
+
+    edgar = Header()
+    assert feed.fill_places(state, edgar) == 1
+    assert feed.fill_places(feed.State(folder), edgar) == 0 and edgar.calls == 1
+    assert feed.State(folder).places.iloc[0]["city"] == "TEL AVIV"
+
+
+@pytest.mark.parametrize(
+    ("sec", "shown"),
+    [
+        ("Stinnett David", "David Stinnett"),
+        ("RAKOLTA JOHN JR", "John Rakolta Jr"),
+        ("Holding Frank B JR", "Frank B Holding Jr"),
+        ("VAN DER BERG ANNA M", "Anna M Van Der Berg"),
+        ("Smith Family Trust", "Smith Family Trust"),
+        ("O'NEIL MARY", "Mary O'neil"),
+    ],
+)
+def test_person_name(sec, shown):
+    assert wording.person_name(sec) == shown

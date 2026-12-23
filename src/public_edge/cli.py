@@ -171,8 +171,9 @@ def alerts_update(
     today = datetime.now(UTC).date()
     state = feed.State(FEED_DIR)
     if fetch:
-        days = feed.update(state, Edgar(get_settings().sec_user_agent), today)
-        typer.echo(f"collected {days} new days")
+        edgar = Edgar(get_settings().sec_user_agent)
+        days = feed.update(state, edgar, today)
+        typer.echo(f"collected {days} new days, {feed.fill_places(state, edgar)} new addresses")
     data = feed.export(state, json.loads(EVIDENCE.read_text(encoding="utf-8")), today)
     feed.write_json(data, out)
     typer.echo(f"{len(data['alerts'])} alerts, data through {data['data_through']}")

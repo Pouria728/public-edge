@@ -51,9 +51,30 @@ def company_name(name: str) -> str:
     return out
 
 
+_ENTITY = re.compile(
+    r"\b(trust|llc|l\.?p|inc|corp|fund|partners|capital|holdings|ltd|co|foundation|management)\b",
+    re.I,
+)
+_PARTICLES = {"van", "von", "der", "den", "de", "del", "della", "di", "da", "la", "le", "st", "st."}
+_NAME_END = {"jr", "sr", "ii", "iii", "iv"}
+_DEGREE = {"phd", "ph.d", "md", "m.d", "cpa", "esq"}
+
+
 def person_name(name: str) -> str:
-    """Names stay in the order the SEC lists them (last name first)."""
-    return _capitalise(name.strip())
+    """The SEC lists people as 'LAST FIRST MIDDLE JR'; write 'First Middle Last Jr'."""
+    words = [w for w in name.replace(",", " ").split() if w.lower().strip(".") not in _DEGREE]
+    if len(words) < 2 or _ENTITY.search(name):
+        return _capitalise(name.strip())
+    end = [w for w in words if w.lower().strip(".") in _NAME_END]
+    words = [w for w in words if w not in end]
+    cut = 1
+    while cut < len(words) - 1 and words[cut - 1].lower() in _PARTICLES:
+        cut += 1
+    ordered = " ".join(words[cut:] + words[:cut])
+    if ordered == ordered.upper():
+        ordered = re.sub(r"[A-Z']+", lambda m: m.group(0).capitalize(), ordered)
+    suffix = [w.strip(".").upper() if w.lower()[0] == "i" else w.capitalize() for w in end]
+    return " ".join([ordered, *suffix])
 
 
 def money(x: float) -> str:
@@ -104,4 +125,11 @@ def role_label(title: str) -> str:
     title = title.strip()
     if not title or title.lower() in {"see remarks", "see remarks."}:
         return "Director" if not title else "Executive"
-    return title if title != title.upper() or len(title) <= 4 else title.title()
+    if title == title.upper() and len(title) > 4:
+        title = title.title()
+    return re.sub(
+        r"\b(ceo|cfo|coo|cto|cio|cmo|evp|svp|vp|ii|iii)\b",
+        lambda m: m.group(0).upper(),
+        title,
+        flags=re.I,
+    )

@@ -1,0 +1,58 @@
+html, body, #root { height: 100%; }
+body { background: #040b1a; overflow: hidden; }
+
+.stage {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(90% 90% at 64% 48%, #0b2146 0%, #06122a 48%, #040b1a 100%);
+}
+.globe { position: absolute; inset: 0; z-index: 0; }
+.globe canvas { touch-action: pan-y !important; }
+
+.top {
+  position: absolute; inset: 0 0 auto 0; z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 18px 24px; pointer-events: none;
+}
+.top > * { pointer-events: auto; }
+
+.panel {
+  position: absolute; z-index: 2; left: 24px; top: 84px; bottom: 132px; width: 392px;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: rgba(7, 18, 38, 0.78); backdrop-filter: blur(14px);
+  border: 1px solid rgba(143, 214, 255, 0.14); border-radius: 12px;
+}
+.scroll { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #1f3558 transparent; }
+
+.timeline {
+  position: absolute; z-index: 2; left: 24px; right: 24px; bottom: 20px; height: 96px;
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 20px;
+}
+
+.row {
+  display: block; width: 100%; padding: 14px 20px;
+  border-bottom: 1px solid rgba(143, 214, 255, 0.09);
+}
+.row:hover { background: rgba(143, 214, 255, 0.07); }
+.row:focus-visible { outline: 2px solid #8fd6ff; outline-offset: -2px; }
+
+/* Names floating over the brightest lights */
+.tag {
+  width: max-content; transform: translate(0, -50%); padding: 3px 9px; margin-left: 12px; border-radius: 6px;
+  font: 600 12px/1.35 'Schibsted Grotesk Variable', sans-serif; white-space: nowrap;
+  color: #e9f1fb; background: rgba(4, 11, 26, 0.82); border-left: 2px solid var(--c);
+  cursor: pointer; pointer-events: auto;
+}
+.tag b { font-weight: 500; color: #93a9c6; margin-left: 6px; }
+.tip { font-family: 'Schibsted Grotesk Variable', sans-serif; font-size: 13px; padding: 8px 11px; border-radius: 8px; max-width: 260px; color: #e9f1fb; background: #071226; border: 1px solid #1f3558; }
+
+@media (max-width: 860px) {
+  body { overflow: auto; }
+  .stage { height: auto; min-height: 100dvh; display: flex; flex-direction: column; }
+  .tag { font-size: 11px; margin-left: 8px; }
+  .top { position: relative; padding: 14px 16px; }
+  .globe { position: relative; inset: auto; height: 44dvh; }
+  .timeline { position: relative; inset: auto; order: 1; margin: 0 16px; height: 88px; gap: 12px; }
+  .panel { position: relative; inset: auto; order: 2; width: auto; margin: 12px 0 0; border-radius: 12px 12px 0 0; border-width: 1px 0 0; }
+}

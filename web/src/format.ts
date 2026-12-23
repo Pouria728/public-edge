@@ -19,3 +19,8 @@ export const evidence = (
   window: EvidenceRow["window"],
   period: EvidenceRow["period"] = "all",
 ) => feed.evidence.table.find((r) => r.rule === rule && r.window === window && r.period === period);
+
+export const addDays = (iso: string, n: number) => new Date(utc(iso).getTime() + n * 864e5).toISOString().slice(0, 10);
+
+export const shortDay = (iso: string) =>
+  utc(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });

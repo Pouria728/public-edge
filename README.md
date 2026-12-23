@@ -76,7 +76,12 @@ SEC EDGAR ──(GitHub Actions, every weekday night)──> parse Form 4 ──
   checks that the nightly state files give the same alerts as the full history.
 - **No server and no database in production.** The nightly job needs about 2 MB of CSV files.
 - **Polite to the SEC:** identifies itself and stays under the 10 requests per second limit.
-- **Ready-made UI:** [Mantine](https://mantine.dev) components and charts, TradingView's price widget.
+- **Seen from above:** every alert is a beam of light on the company's home city. The address comes
+  from the filing itself; coordinates come from open data (US ZIP codes, GeoNames), and an address
+  that cannot be placed safely gets no pin.
+- **Ready-made UI:** [react-globe.gl](https://github.com/vasturiano/react-globe.gl) (three.js),
+  [Mantine](https://mantine.dev) components and charts, TradingView's price widget. Earth at night:
+  NASA. City coordinates: GeoNames, CC BY 4.0.
 
 Python (pandas, SQLAlchemy, FastAPI, Typer), React + TypeScript + Vite, Docker, GitHub Actions.
 

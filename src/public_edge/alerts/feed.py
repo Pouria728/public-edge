@@ -6,6 +6,7 @@ data/feed/
     buys.csv        every insider purchase filing since CUTOFF
     sellers.csv     who sold in which month (only since the monthly history ends)
     months.csv      monthly number of insiders buying and selling, from 2006
+    places.csv      head-office city of each company, for the map
     days.txt        days already collected from EDGAR
 
 With these files the daily job needs neither the database nor any price data.
@@ -22,7 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from public_edge.alerts import rules, wording
+from public_edge.alerts import places, rules, wording
 from public_edge.alerts.edgar_daily import Edgar, parse_filing
 from public_edge.signals.radar import radar_from_counts
 
@@ -30,13 +31,15 @@ log = logging.getLogger(__name__)
 
 FEED_DAYS = 180
 COMPANY_COLUMNS = ["cik", "ticker", "company", "first_filed", "best", "last"]
-FILES = ("companies", "buys", "sellers", "months")
+PLACE_COLUMNS = ["cik", "city", "state", "zip", "source"]
+FILES = ("companies", "buys", "sellers", "months", "places")
 
 
 class State:
     def __init__(self, folder: Path):
         self.folder = folder
         text = {"ticker": str, "company": str, "owner": str, "title": str, "sic": str, "month": str}
+        text |= {"city": str, "state": str, "zip": str, "source": str}
         for name in FILES:
             frame = pd.read_csv(
                 folder / f"{name}.csv",
@@ -120,6 +123,31 @@ def add_day(state: State, day: date, trades: list) -> None:
     state.sellers = pd.concat([state.sellers, sellers], ignore_index=True).drop_duplicates()
 
 
+def fill_places(state: State, edgar: Edgar) -> int:
+    """Read the head-office address of every company in the feed from one of its own filings.
+    Until then the map uses the address its executives report ("owner" in places.csv)."""
+    known = set(state.places.loc[state.places["source"] == "filing", "cik"])
+    since = pd.Timestamp(max(state.days)) - pd.Timedelta(days=FEED_DAYS)
+    found = []
+    for a in state.alerts().to_dict("records"):
+        if a["date"] < since or a["cik"] in known:
+            continue
+        known.add(a["cik"])
+        accession = a["purchases"][0]["accession"]
+        raw = edgar.get(f"edgar/data/{a['cik']}/{accession}.txt")
+        address = places.parse_address(raw) if raw else None
+        if address:
+            found.append({"cik": a["cik"], **address, "source": "filing"})
+    if found:
+        state.places = (
+            pd.concat([state.places, pd.DataFrame(found)], ignore_index=True)
+            .drop_duplicates("cik", keep="last")
+            .sort_values("cik")[PLACE_COLUMNS]
+        )
+        state.save()
+    return len(found)
+
+
 # --------------------------------------------------------------------------- export
 
 
@@ -159,6 +187,7 @@ def market(state: State, today: date) -> dict:
 def export(state: State, evidence: dict, today: date) -> dict:
     names = dict(zip(state.companies["cik"], state.companies["company"], strict=True))
     tickers = dict(zip(state.companies["cik"], state.companies["ticker"], strict=True))
+    address = state.places.set_index("cik")[["city", "state", "zip"]].to_dict("index")
     collected = max(state.days)
     since = pd.Timestamp(collected) - pd.Timedelta(days=FEED_DAYS)
     items = []
@@ -173,6 +202,7 @@ def export(state: State, evidence: dict, today: date) -> dict:
                 "date": f"{a['date']:%Y-%m-%d}",
                 "ticker": tickers.get(a["cik"], a["ticker"]),
                 "company": company,
+                "place": places.locate(**_address(address.get(a["cik"]))),
                 "headline": wording.headline(company, purchases),
                 "reasons": wording.reasons(a),
                 "rules": a["rules"],
@@ -199,6 +229,11 @@ def export(state: State, evidence: dict, today: date) -> dict:
         "evidence": evidence,
         "alerts": items,
     }
+
+
+def _address(row: dict | None) -> dict:
+    row = row or {"city": "", "state": "", "zip": ""}
+    return {"city": row["city"], "state": row["state"], "zipcode": row["zip"]}
 
 
 def filing_url(cik: int, accession: str) -> str:

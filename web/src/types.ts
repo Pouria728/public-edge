@@ -14,6 +14,7 @@ export type Alert = {
   date: string;
   ticker: string;
   company: string;
+  place: { city: string; lat: number; lon: number } | null;
   headline: string;
   reasons: string[];
   rules: Rule[];
