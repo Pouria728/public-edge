@@ -1,0 +1,99 @@
+"""Supply, demand and where money sits: official US figures, each compared with its own past.
+
+Read from FRED (Federal Reserve Bank of St. Louis). Only series published by US government
+agencies and the Federal Reserve are used. Runs with the nightly alerts job.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from pathlib import Path
+
+log = logging.getLogger(__name__)
+
+URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={id}&cosd={since}"
+YEARS = 11  # ten years of year-on-year changes
+
+# id: (group, name, source, multiplier, unit)
+SERIES = {
+    "RSAFS": ("demand", "Shop sales", "US Census Bureau", 1e6, "$"),
+    "DGORDER": ("demand", "Orders for lasting goods", "US Census Bureau", 1e6, "$"),
+    "TOTALSA": ("demand", "Car sales", "US BEA", 1e6, ""),
+    "HOUST": ("demand", "New homes started", "US Census Bureau", 1e3, ""),
+    "INDPRO": ("supply", "Factory and mine output", "Federal Reserve", 1, "index"),
+    "ISRATIO": ("supply", "Months of goods in stock", "US Census Bureau", 1, "months"),
+    "ICSA": ("jobs", "New jobless claims a week", "US Labor Department", 1, ""),
+    "WRMFNS": ("money", "Savers' money funds", "Federal Reserve", 1e9, "$"),
+    "DPSACBW027SBOG": ("money", "Bank deposits", "Federal Reserve", 1e9, "$"),
+    "BUSLOANS": ("money", "Bank loans to companies", "Federal Reserve", 1e9, "$"),
+    "M2SL": ("money", "Cash and savings, all (M2)", "Federal Reserve", 1e9, "$"),
+    "WALCL": ("money", "Held by the central bank", "Federal Reserve", 1e6, "$"),
+}
+
+
+def parse(text: str) -> list[tuple[str, float]]:
+    rows = (line.split(",") for line in text.splitlines()[1:])
+    return [(r[0], float(r[1])) for r in rows if len(r) == 2 and r[1] not in ("", ".")]
+
+
+def by_month(rows: list[tuple[str, float]]) -> list[tuple[str, float]]:
+    """Average of each month, so weekly and monthly figures are judged the same way."""
+    months: dict[str, list[float]] = {}
+    for day, value in rows:
+        months.setdefault(day[:7], []).append(value)
+    return [(m, sum(v) / len(v)) for m, v in sorted(months.items())]
+
+
+def judge(rows: list[tuple[str, float]]) -> dict | None:
+    """Compare the newest year-on-year change with those of the ten years before."""
+    months = by_month(rows)
+    value = dict(months)
+    changes = []
+    for m, v in months:
+        year_before = value.get(f"{int(m[:4]) - 1}{m[4:]}")
+        if year_before:
+            changes.append((m, v / year_before - 1))
+    if len(changes) < 60:
+        return None
+    (month, now), past = changes[-1], sorted(c for _, c in changes[:-1])
+    low, usual, high = (past[round((len(past) - 1) * q)] for q in (0.025, 0.5, 0.975))
+    level = 2 if now < past[0] or now > past[-1] else 1 if now < low or now > high else 0
+    return {
+        "month": month,
+        "value": round(value[month], 4),
+        "change": round(now, 4),
+        "usual": round(usual, 4),
+        "low": round(low, 4),
+        "high": round(high, 4),
+        "level": level,
+        "history": [[m, round(v, 4)] for m, v in months[-61:]],
+    }
+
+
+def fetch(key: str, since: str) -> dict | None:
+    # Without an Accept header FRED never answers.
+    headers = {"User-Agent": "PublicEdge research/0.1", "Accept": "*/*"}
+    req = urllib.request.Request(URL.format(id=key, since=since), headers=headers)
+    group, name, source, scale, unit = SERIES[key]
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            found = judge([(d, v * scale) for d, v in parse(resp.read().decode("utf-8"))])
+    except (OSError, ValueError) as exc:
+        log.warning("%s kept as it was: %s", key, exc)
+        return None
+    head = {"id": key, "group": group, "name": name, "source": source, "unit": unit}
+    return head | found if found else None
+
+
+def update(path: Path, today: date) -> list[dict]:
+    old = {g["id"]: g for g in json.loads(path.read_text("utf-8"))} if path.exists() else {}
+    since = f"{today.year - YEARS}-{today:%m}-01"
+    with ThreadPoolExecutor(4) as pool:
+        new = dict(zip(SERIES, pool.map(lambda key: fetch(key, since), SERIES), strict=True))
+    out = [found for key in SERIES if (found := new[key] or old.get(key))]
+    path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    return out

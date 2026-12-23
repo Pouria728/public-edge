@@ -48,7 +48,7 @@ test("the first screen shows what is unusual, with every layer in reach", async 
   await expect(feed(page).getByText("Earthquake, Test Island")).toBeVisible();
   await expect(feed(page).getByText(/Panama/)).toHaveCount(0);
   await expect(feed(page).getByText("Earthquake, Old Town")).toHaveCount(0);
-  for (const name of ["Shipping passages", "Trade that moved", "Big money", "Markets"]) await expect(page.getByRole("heading", { name })).toBeVisible();
+  for (const name of ["Supply and demand", "Where money goes", "Big investors", "Markets"]) await expect(page.getByRole("heading", { name })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -76,6 +76,7 @@ test("opening a passage explains it, links what is nearby, and goes back", async
 
 test("search opens a country with its partners as counted by both sides", async ({ page }) => {
   await open(page);
+  await page.getByText("Trade", { exact: true }).click();
   await expect(page.locator(".line.shift").first()).toBeVisible();
   await page.keyboard.press("Control+k");
   await page.getByPlaceholder(/Country, company/).fill("germany");
@@ -114,6 +115,17 @@ test("an extreme bet by funds is listed and explained", async ({ page }) => {
   await expect(page.getByText("10 years", { exact: true })).toBeVisible();
 });
 
+test("ideas explain why, and lessons lead to live data and the original", async ({ page }) => {
+  await open(page);
+  await page.getByRole("tab", { name: "Ideas" }).click();
+  await expect(page.getByText("not advice to buy")).toBeVisible();
+  await expect(page.locator(".ideas", { hasText: "Supply lines" }).getByText(/Suez Canal: \d+% fewer ships/)).toBeVisible();
+  await page.getByRole("tab", { name: "Lessons" }).click();
+  await expect(page.getByRole("link", { name: "Letter to shareholders, 1987" })).toHaveAttribute("href", /berkshirehathaway\.com/);
+  await page.getByRole("button", { name: "See loans and savings" }).click();
+  await expect(page.locator(".dock").getByText("Bank deposits", { exact: true })).toBeVisible();
+});
+
 test("a source that is down is named, and the rest keeps working", async ({ page }) => {
   await open(page, "", ["earthquake.usgs.gov"]);
   await expect(page.getByRole("button", { name: /sources down/ })).toBeVisible({ timeout: 25_000 });
@@ -135,6 +147,6 @@ test("on a phone nothing is wider than the screen", async ({ page }) => {
   const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(await wide()).toBeLessThanOrEqual(0);
   await page.getByRole("tab", { name: "Numbers" }).click();
-  await expect(page.getByRole("heading", { name: "Trade that moved" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Supply and demand" })).toBeVisible();
   expect(await wide()).toBeLessThanOrEqual(0);
 });

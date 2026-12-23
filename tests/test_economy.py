@@ -1,0 +1,41 @@
+from datetime import date
+
+from public_edge.alerts import economy
+
+
+def months(last_growth, years=11):
+    """Grows 2 to 4 percent a year, then a chosen change in the last month."""
+    rows, value = [], {}
+    for i in range(years * 12):
+        y, m = 2015 + i // 12, i % 12 + 1
+        before = value.get((y - 1, m), 100.0)
+        growth = last_growth if i == years * 12 - 1 else 0.02 + 0.01 * (i % 3)
+        value[y, m] = before * (1 + growth) if y > 2015 else 100.0
+        rows.append((f"{y}-{m:02d}-01", value[y, m]))
+    return rows
+
+
+def test_normal_unusual_and_record():
+    assert economy.judge(months(0.03))["level"] == 0
+    assert economy.judge(months(0.09))["level"] == 2
+    assert economy.judge(months(-0.05))["change"] == -0.05
+
+
+def test_needs_five_years():
+    assert economy.judge(months(0.03, years=4)) is None
+
+
+def test_weekly_figures_become_months_and_gaps_are_skipped():
+    rows = economy.parse("date,X\n2026-01-03,10\n2026-01-10,20\n2026-01-17,.\n2026-02-07,5\n")
+    assert economy.by_month(rows) == [("2026-01", 15.0), ("2026-02", 5.0)]
+
+
+def test_a_failed_series_keeps_its_last_copy(tmp_path, monkeypatch):
+    path = tmp_path / "e.json"
+    path.write_text('[{"id":"RSAFS","value":1}]')
+
+    def fail(*_, **__):
+        raise OSError("down")
+
+    monkeypatch.setattr(economy.urllib.request, "urlopen", fail)
+    assert economy.update(path, date(2026, 12, 23)) == [{"id": "RSAFS", "value": 1}]

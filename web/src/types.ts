@@ -58,6 +58,24 @@ export type Feed = {
   alerts: Alert[];
   yields: [day: string, m3: number, y2: number, y10: number, y30: number][];
   investors: Investor[];
+  economy: Gauge[];
+};
+
+/** One official figure; change is against the same month a year earlier. */
+export type Gauge = {
+  id: string;
+  group: "demand" | "supply" | "jobs" | "money";
+  name: string;
+  source: string;
+  unit: "$" | "" | "index" | "months";
+  month: string;
+  value: number;
+  change: number;
+  usual: number;
+  low: number;
+  high: number;
+  level: 0 | 1 | 2;
+  history: [month: string, value: number][];
 };
 
 export type Investor = {

@@ -4,7 +4,14 @@ import type { LayerId } from "./model";
 export type View = "graphite" | "night" | "satellite";
 export type Window = 1 | 7 | 30;
 
-type State = {
+type Tabs = {
+  panel: "now" | "ideas" | "lessons";
+  supply: "goods" | "ships" | "trade";
+  money: "bets" | "cash" | "rates";
+  people: "investors" | "insiders" | null; // null: whichever has something to show
+};
+
+type State = Tabs & {
   layers: Record<LayerId, boolean>;
   view: View;
   window: Window;
@@ -13,7 +20,7 @@ type State = {
   wide: boolean; // investigation workspace open
   toggle: (id: LayerId) => void;
   only: (id: LayerId) => void;
-  set: (s: Partial<Pick<State, "view" | "window" | "back" | "wide">>) => void;
+  set: (s: Partial<Pick<State, "view" | "window" | "back" | "wide" | keyof Tabs>>) => void;
   select: (id: string | null) => void;
 };
 
@@ -25,6 +32,10 @@ export const useStore = create<State>((set, get) => ({
   view: "night",
   window: 7,
   back: 0,
+  panel: "now",
+  supply: "goods",
+  money: "bets",
+  people: null,
   selected: fromHash(),
   wide: false,
   toggle: (id) => set((s) => ({ layers: { ...s.layers, [id]: !s.layers[id] } })),

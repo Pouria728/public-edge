@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { DailyShips, Passage, World } from "./model";
 import { ago, money, signed } from "./format";
 import { arc, km } from "./geo";
+import { companyIdeas, sameName } from "./ideas";
+import { LESSON_FOR, LESSONS } from "./lessons";
 import { headline, parseGdelt } from "./sources";
 import { betState, natureLevel, passageState, quakeLevel, tradeShifts, weekly } from "./unusual";
 
@@ -34,6 +36,23 @@ it("judges a bet only against its own last three years", () => {
   const at = (net: number) => betState({ code: "x", name: "Oil", weeks: [...weeks, { ...weeks[0], date: "2026-12-29", net }] }, "2026-12-30")!;
   expect([at(14).level, at(25).level, at(25).record, at(-3).record]).toEqual([0, 2, "highest", "lowest"]);
   expect(betState({ code: "x", name: "Oil", weeks: weeks.slice(0, 50) }, "2026-12-30")).toBeNull();
+});
+
+describe("ideas", () => {
+  const alert = (o: object) => ({ id: "1-20260901", date: "2026-09-01", ticker: "ABC", company: "Abc Foods", place: null, headline: "h", reasons: ["r"], rules: ["record"], rare: false, total: 1, purchases: [], ...o }) as never;
+  const fund = { name: "Big Fund", moves: [{ name: "ABC FOODS INC-CL A", kind: "new", value: 1, change: null }] } as never;
+  it("matches company names across records", () => {
+    expect(sameName("ALPHABET INC-CL A")).toBe(sameName("Alphabet"));
+    expect(sameName("Delta Air Lines")).not.toBe(sameName("Delta Apparel"));
+  });
+  it("needs more than one sign", () => {
+    expect(companyIdeas([alert({})], [])).toEqual([]);
+    expect(companyIdeas([alert({})], [fund])[0].why).toContain("Big Fund bought it for the first time in its last reported quarter");
+    expect(companyIdeas([alert({}), alert({ id: "1-20260801", date: "2026-08-01", rules: ["group"] })], [])[0]).toMatchObject({ id: "insider:1-20260901", score: 3 });
+  });
+  it("points every lesson at something that exists", () => {
+    expect(Object.values(LESSON_FOR).every((id) => LESSONS.some((l) => l.id === id))).toBe(true);
+  });
 });
 
 describe("natural events", () => {

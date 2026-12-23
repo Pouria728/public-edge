@@ -16,7 +16,13 @@
 | Earth | earthquakes, storms, fires, volcanoes | USGS, NASA EONET | minutes to hours |
 | Ports | 2,000 harbours and their ship calls | IMF PortWatch | weekly |
 
-Around them: market prices and company accounts (TradingView), interest rates (US Treasury), country figures (World Bank), city lights and yesterday's
+Four questions for investors sit around the globe: where **supply and demand** are heading (US
+Census, Federal Reserve, ship traffic, trade), **where money goes** (futures positions, bank loans,
+deposits, interest rates), what **big investors** do, and which free **lessons** they have left,
+each linked to its original. **Ideas** lists companies and markets where several signs meet, with
+the questions to ask next. It is a starting point for research, not advice.
+
+Around them: market prices and company accounts (TradingView), interest rates (US Treasury), economic figures (via FRED, St. Louis Fed), country figures (World Bank), city lights and yesterday's
 satellite picture (NASA GIBS). Everything opens in the same side panel, links to its original
 source, and lists what else is happening nearby. The date slider moves the whole screen back up to
 90 days. If a source does not answer, the page says so; nothing is simulated.

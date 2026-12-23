@@ -7,6 +7,7 @@ import { HISTORY, useSources } from "./sources";
 import { betState, passageState, tradeShifts, weekly } from "./unusual";
 import { addDays, count, iso, money, percent } from "./format";
 import { useStore } from "./store";
+import { betTitle, side } from "./words";
 
 const SEEN = "public-edge:last-visit";
 const lastVisit = (() => {
@@ -30,13 +31,11 @@ function passageSignal(p: PassageState): Signal {
   };
 }
 
-export const side = (net: number) => Math.round(net) === 0 ? "even" : `${Math.abs(net).toFixed(0)}% ${net < 0 ? "short" : "long"}`;
 function betSignal(b: BetState): Signal {
   const { net } = b.now;
-  const odd = `Funds' bet on ${b.market.name} ${b.record === "highest" ? "is the most positive in 3 years" : b.record === "lowest" ? "is the most negative in 3 years" : net > b.high ? "is unusually positive" : "is unusually negative"}`;
   return {
     id: `bet:${b.market.code}`, layer: "money", data: b, level: b.level, time: b.now.date, lat: null, lon: null, metric: side(net),
-    title: b.level ? odd : `Funds' bet on ${b.market.name} is normal`, detail: `usually ${side(b.usual)}`,
+    title: b.level ? betTitle(b) : `Funds' bet on ${b.market.name} is normal`, detail: `usually ${side(b.usual)}`,
   };
 }
 

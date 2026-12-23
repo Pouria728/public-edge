@@ -9,7 +9,10 @@ import { locate } from "../core/locate";
 import { SOURCES, usePortCalls } from "../core/sources";
 import { useStore } from "../core/store";
 import { weekly } from "../core/unusual";
-import { side, usePicture } from "../core/useWorld";
+import { usePicture } from "../core/useWorld";
+import { side } from "../core/words";
+import { LESSON_FOR, LESSONS } from "../core/lessons";
+import { LessonCard } from "./Guide";
 import { Glyph } from "../map/shapes";
 import { Fact, LevelTag, Out, Section, SignalRow } from "./parts";
 import { Books, PriceChart } from "./TradingView";
@@ -312,6 +315,11 @@ function Subject({ id }: { id: string }) {
   return <Event s={s} />;
 }
 
+function LessonNote({ id }: { id: string }) {
+  const l = LESSONS.find((x) => x.id === LESSON_FOR[id.split(":")[0]]);
+  return l ? <Section title="A lesson that fits"><LessonCard l={l} /></Section> : null;
+}
+
 export default function Inspector({ id }: { id: string }) {
   const { select, wide, set } = useStore();
   return (
@@ -324,7 +332,7 @@ export default function Inspector({ id }: { id: string }) {
           </ActionIcon>
         </Tooltip>
       </nav>
-      <div className="scroll" key={id}><Subject id={id} /></div>
+      <div className="scroll" key={id}><Subject id={id} /><LessonNote id={id} /></div>
     </div>
   );
 }

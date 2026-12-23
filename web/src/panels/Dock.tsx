@@ -1,9 +1,11 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { SegmentedControl } from "@mantine/core";
+import { useMemo, type ReactNode } from "react";
+import { SegmentedControl, Tooltip } from "@mantine/core";
 import { LineChart, Sparkline } from "@mantine/charts";
 import { count, money, monthName, percent, shortName, signed } from "../core/format";
 import { useStore } from "../core/store";
-import { side, usePicture } from "../core/useWorld";
+import { usePicture } from "../core/useWorld";
+import { betMove, side } from "../core/words";
+import type { Gauge } from "../types";
 import { Markets } from "./TradingView";
 
 const Box = ({ title, note, children, className = "" }: { title: string; note: ReactNode; children: ReactNode; className?: string }) => (
@@ -76,16 +78,53 @@ function Mood() {
   );
 }
 
+const arrow = (x: number) => (Math.abs(x) < 0.5 ? "no change" : `${x > 0 ? "\u2191" : "\u2193"} ${Math.abs(x).toFixed(0)}`);
+const amount = (g: Gauge) => (g.unit === "$" ? money(g.value) : g.unit === "months" ? g.value.toFixed(2) : g.unit === "index" ? g.value.toFixed(1) : g.value >= 1e6 ? `${(g.value / 1e6).toFixed(1)}M` : count(g.value));
+
+/** Official monthly figures against the same month last year. */
+function Gauges({ groups, say }: { groups: Gauge["group"][]; say: (g: Record<string, Gauge>) => string }) {
+  const all = usePicture().q.insider.data?.economy ?? [];
+  const list = all.filter((g) => groups.includes(g.group));
+  if (!list.length) return <p className="empty">No official figures loaded.</p>;
+  return (
+    <div className="table scroll">
+      <p className="say">{say(Object.fromEntries(all.map((g) => [g.id, g])))}</p>
+      {list.map((g) => (
+        <Tooltip key={g.id} multiline w={260} openDelay={300} label={`${g.source}, ${monthName(g.month)}. In the last ten years the yearly change was mostly between ${signed(g.low)} and ${signed(g.high)}, typically ${signed(g.usual)}. Prices are not adjusted for inflation.`}>
+          <div className="line gauge" tabIndex={0}>
+            <span className="name">{g.name}</span>
+            <Sparkline w={60} h={18} data={shape(g.history.map((h) => h[1]))} color={g.level === 2 ? "orange.5" : g.level ? "orange.2" : "gray.6"} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
+            <span className="num">{amount(g)}</span>
+            <span className={`num metric l${g.level}`}>{signed(g.change)}</span>
+          </div>
+        </Tooltip>
+      ))}
+    </div>
+  );
+}
+const way = (g?: Gauge) => (!g ? "unknown" : `${g.change >= 0 ? "up" : "down"} ${percent(Math.abs(g.change))}`);
+const Goods = () => (
+  <Gauges groups={["demand", "supply", "jobs"]} say={(g) => {
+    const buying = ["RSAFS", "DGORDER", "TOTALSA"].filter((k) => (g[k]?.change ?? 0) > 0).length;
+    return `US demand is ${buying >= 2 ? "growing" : "shrinking"}: shop sales are ${way(g.RSAFS)} in a year and output is ${way(g.INDPRO)}. Goods in stock against sales are ${way(g.ISRATIO)}, so shelves are ${(g.ISRATIO?.change ?? 0) < 0 ? "emptier" : "fuller"}.`;
+  }} />
+);
+const Cash = () => (
+  <Gauges groups={["money"]} say={(g) => `In a year, bank loans to companies are ${way(g.BUSLOANS)}, bank deposits ${way(g.DPSACBW027SBOG)} and small savers' money market funds ${way(g.WRMFNS)}.`} />
+);
+
 function Bets() {
   const { bets, q } = usePicture();
   const { select, selected } = useStore();
   if (!bets.length) return <p className="empty">{q.bets.isError ? "The CFTC is not answering now." : "Reading three years of positions"}</p>;
   return (
     <div className="table scroll">
-      {[...bets].sort((a, b) => b.level - a.level).map((b) => (
+      <div className="line bet head"><span>Funds' futures bets</span><span>3 years</span><span>4 weeks</span><span>Now</span></div>
+      {[...bets].sort((a, b) => b.level - a.level || Math.abs(betMove(b)) - Math.abs(betMove(a))).map((b) => (
         <button key={b.market.code} className={`line bet${selected === `bet:${b.market.code}` ? " on" : ""}`} onClick={() => select(`bet:${b.market.code}`)}>
           <span className="name">{b.market.name}</span>
           <Sparkline w={70} h={18} data={shape(b.market.weeks.slice(0, b.at + 1).map((w) => w.net))} color={b.level === 2 ? "orange.5" : b.level ? "orange.2" : "gray.6"} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
+          <span className="num">{arrow(betMove(b))}</span>
           <span className={`num metric l${b.level}`}>{side(b.now.net)}</span>
         </button>
       ))}
@@ -127,24 +166,23 @@ function Rates() {
   );
 }
 
-const TABS = { bets: Bets, investors: Investors, rates: Rates, insiders: Mood };
-function BigMoney() {
-  const [tab, setTab] = useState<keyof typeof TABS>("bets");
-  const Tab = TABS[tab];
+function Tabbed<K extends "supply" | "money" | "people">({ title, id, first, tabs }: { title: string; id: K; first?: string; tabs: [value: string, label: string, body: ReactNode][] }) {
+  const store = useStore();
+  const on = tabs.find((t) => t[0] === (store[id] ?? first)) ?? tabs[0];
   return (
-    <Box title="Big money" note={<SegmentedControl size="xs" value={tab} onChange={(v) => setTab(v as keyof typeof TABS)} data={[{ value: "bets", label: "Bets" }, { value: "investors", label: "Investors" }, { value: "rates", label: "Rates" }, { value: "insiders", label: "Insiders" }]} />}>
-      <Tab />
+    <Box title={title} note={<SegmentedControl size="xs" value={on[0]} aria-label={title} onChange={(v) => store.set({ [id]: v })} data={tabs.map(([value, label]) => ({ value, label }))} />}>
+      {on[2]}
     </Box>
   );
 }
 
 export default function Dock() {
-  const { states, shifts } = usePicture();
+  const funds = usePicture().q.insider.data?.investors.length;
   return (
     <div className="dock">
-      <Box title="Shipping passages" note={`${states.filter((s) => s.level).length} of ${states.length} unusual`}><Passages /></Box>
-      <Box title="Trade that moved" note={shifts[0] ? `Yearly exports, ${shifts[0].year}` : ""}><Shifts /></Box>
-      <BigMoney />
+      <Tabbed title="Supply and demand" id="supply" tabs={[["goods", "Goods", <Goods />], ["ships", "Ships", <Passages />], ["trade", "Trade", <Shifts />]]} />
+      <Tabbed title="Where money goes" id="money" tabs={[["bets", "Bets", <Bets />], ["cash", "Cash", <Cash />], ["rates", "Rates", <Rates />]]} />
+      <Tabbed title="Big investors" id="people" first={funds ? "investors" : "insiders"} tabs={[["investors", "Portfolios", <Investors />], ["insiders", "Bosses", <Mood />]]} />
       <Box title="Markets" note="TradingView" className="tv"><Markets /></Box>
     </div>
   );

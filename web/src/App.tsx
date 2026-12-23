@@ -75,7 +75,7 @@ function Search() {
   const extra = /^[A-Z]{1,5}$/.test(symbol) && !actions.some((a) => a.label?.includes(`(${symbol})`))
     ? [{ id: `stock:${symbol}`, label: `Share price of ${symbol}`, description: "TradingView", keywords: symbol, onClick: () => select(`stock:${symbol}`) }] : [];
   return (
-    <Spotlight actions={[...actions, ...extra]} query={query} onQueryChange={setQuery} limit={9} shortcut={["mod + K", "/"]} nothingFound="Nothing by that name"
+    <Spotlight actions={[...actions, ...extra]} query={query} onQueryChange={setQuery} limit={9} shortcut="mod + K" tagsToIgnore={[]} nothingFound="Nothing by that name"
       searchProps={{ leftSection: <IconSearch size={16} />, placeholder: "Country, company, person, strait or port" }} />
   );
 }

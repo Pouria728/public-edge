@@ -1,16 +1,29 @@
 import { useMemo, useRef, useState } from "react";
-import { SegmentedControl } from "@mantine/core";
+import { SegmentedControl, Tabs } from "@mantine/core";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Signal } from "../core/model";
 import { useStore, type Window } from "../core/store";
 import { isNew, usePicture } from "../core/useWorld";
+import { Ideas, Lessons } from "./Guide";
 import { SignalRow } from "./parts";
 
 const Row = ({ r }: { r: Signal | string }) => (typeof r === "string" ? <h3 className="divider">{r}</h3> : <SignalRow s={r} />);
 
 const SPAN: Record<Window, string> = { 1: "the last day", 7: "the last 7 days", 30: "the last 30 days" };
 
-export default function FeedPanel() {
+export default function SidePanel() {
+  const { panel, set } = useStore();
+  return (
+    <div className="panel-body">
+      <Tabs value={panel} onChange={(v) => set({ panel: v as typeof panel })}>
+        <Tabs.List grow><Tabs.Tab value="now">Now</Tabs.Tab><Tabs.Tab value="ideas">Ideas</Tabs.Tab><Tabs.Tab value="lessons">Lessons</Tabs.Tab></Tabs.List>
+      </Tabs>
+      {panel === "now" ? <Feed /> : panel === "ideas" ? <Ideas /> : <Lessons />}
+    </div>
+  );
+}
+
+function Feed() {
   const { layers, window, set } = useStore();
   const { signals, q } = usePicture();
   const [tab, setTab] = useState<"unusual" | "all">("unusual");
@@ -28,7 +41,7 @@ export default function FeedPanel() {
 
   const list = useVirtualizer({ count: rows.length, getScrollElement: () => box.current, estimateSize: () => 62, overscan: 8, getItemKey: (i) => { const r = rows[i]; return typeof r === "string" ? r : r.id; } });
   return (
-    <div className="panel-body">
+    <>
       <header className="panel-head">
         <h2>
           {unusual.length} unusual {unusual.length === 1 ? "thing" : "things"} in the world
@@ -51,6 +64,6 @@ export default function FeedPanel() {
           ))}
         </div>
       </div>
-    </div>
+    </>
   );
 }
