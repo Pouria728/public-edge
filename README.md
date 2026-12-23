@@ -8,13 +8,15 @@
 | Layer | What it shows | Source | Fresh |
 |---|---|---|---|
 | Insider buying | executives buying their own company's shares | SEC EDGAR | every weekday night |
+| Funds' bets | what hedge funds hold in oil, gold, currencies and shares | CFTC | weekly |
+| Big investors | what Berkshire Hathaway, Bridgewater and nine others bought and sold | SEC Form 13F | quarterly, 45 days behind |
 | Shipping passages | ships through 28 straits and canals | IMF PortWatch | weekly, days behind |
 | Trade flows | who sells to whom, as counted by both sides | UN Comtrade | yearly |
 | World events | reported events of the last two hours | GDELT | every 15 minutes |
 | Earth | earthquakes, storms, fires, volcanoes | USGS, NASA EONET | minutes to hours |
 | Ports | 2,000 harbours and their ship calls | IMF PortWatch | weekly |
 
-Around them: market prices (TradingView), country figures (World Bank), city lights and yesterday's
+Around them: market prices and company accounts (TradingView), interest rates (US Treasury), country figures (World Bank), city lights and yesterday's
 satellite picture (NASA GIBS). Everything opens in the same side panel, links to its original
 source, and lists what else is happening nearby. The date slider moves the whole screen back up to
 90 days. If a source does not answer, the page says so; nothing is simulated.
@@ -24,6 +26,7 @@ source, and lists what else is happening nearby. The date slider moves the whole
 | Layer | Unusual | Very unusual |
 |---|---|---|
 | Shipping | the week is outside the range of 95% of the weeks in the year before, and at least 10% off | also a record for the year, and at least 20% off |
+| Funds' bets | outside the range of 95% of the last three years | a new three-year extreme |
 | Trade | exports of $10 billion or more moved 25% in a year | 50% |
 | Earthquakes | magnitude 6 | magnitude 7, or a USGS orange or red alert |
 | Storms, fires | hurricane force; 25,000 acres | major hurricane; 100,000 acres |
@@ -89,7 +92,7 @@ SEC EDGAR ──(GitHub Actions, every weekday night)──> parse Form 4 ──
 20-year database (3.3M filings) ──> small state files (data/feed) ────────┘
 
 UN Comtrade, World Bank ──(public-edge world-update, by hand)──> world.json ──> website
-PortWatch, GDELT, USGS, NASA ──(read live by the visitor's browser)──> website
+PortWatch, CFTC, GDELT, USGS, NASA ──(read live by the visitor's browser)──> website
 ```
 
 - **One set of rules** ([`alerts/rules.py`](src/public_edge/alerts/rules.py)) for both the 20-year

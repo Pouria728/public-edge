@@ -27,6 +27,11 @@ async function open(page: Page, hash = "", broken: string[] = []) {
         { id: "big", properties: { mag: 7.2, place: "Test Island", time: Date.now() - 36e5, url: "https://example.org", alert: null }, geometry: { coordinates: [33, 31, 10] } },
         { id: "old", properties: { mag: 6.4, place: "Old Town", time: Date.now() - 40 * 864e5, url: "https://example.org", alert: null }, geometry: { coordinates: [100, 0, 10] } },
       ] }));
+    if (url.includes("publicreporting.cftc.gov")) {
+      const [k, code] = url.includes("72hh") ? ["m_money_positions", "088691"] : ["lev_money_positions", "13874A"];
+      const tail = url.includes("72hh") ? "_all" : "";
+      return route.fulfill(json(Array.from({ length: 165 }, (_, i) => ({ report_date_as_yyyy_mm_dd: day((164 - i) * 7 + 5), cftc_contract_market_code: code, open_interest_all: "1000", [`${k}_long${tail}`]: String(i === 164 && tail ? 900 : 300 + (i % 9)), [`${k}_short${tail}`]: "200" }))));
+    }
     if (url.includes("eonet")) return route.fulfill(json({ events: [] }));
     return route.abort();
   });
@@ -43,7 +48,7 @@ test("the first screen shows what is unusual, with every layer in reach", async 
   await expect(feed(page).getByText("Earthquake, Test Island")).toBeVisible();
   await expect(feed(page).getByText(/Panama/)).toHaveCount(0);
   await expect(feed(page).getByText("Earthquake, Old Town")).toHaveCount(0);
-  for (const name of ["Shipping passages", "Trade that moved", "Insider mood", "Markets"]) await expect(page.getByRole("heading", { name })).toBeVisible();
+  for (const name of ["Shipping passages", "Trade that moved", "Big money", "Markets"]) await expect(page.getByRole("heading", { name })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -99,6 +104,14 @@ test("an insider purchase shows who bought and the SEC report", async ({ page })
   await feed(page).locator(".row", { hasText: "bought" }).first().click();
   await expect(page.getByText("Who bought")).toBeVisible();
   await expect(page.locator(".pair a").first()).toHaveAttribute("href", /sec\.gov/);
+});
+
+test("an extreme bet by funds is listed and explained", async ({ page }) => {
+  await open(page);
+  await feed(page).getByText("Funds' bet on Gold is the most positive in 3 years").click();
+  await expect(page.getByText(/more that gain when Gold rises/)).toBeVisible();
+  await page.getByText("Rates", { exact: true }).click();
+  await expect(page.getByText("10 years", { exact: true })).toBeVisible();
 });
 
 test("a source that is down is named, and the rest keeps working", async ({ page }) => {

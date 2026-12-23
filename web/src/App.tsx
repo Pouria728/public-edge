@@ -4,14 +4,14 @@ import { useMediaQuery } from "@mantine/hooks";
 import { Spotlight, spotlight, type SpotlightActionData } from "@mantine/spotlight";
 import { IconSearch } from "@tabler/icons-react";
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
-import { count } from "./core/format";
+import { count, shortName } from "./core/format";
 import { useStore } from "./core/store";
 import { PictureContext, usePicture, useWorldPicture } from "./core/useWorld";
 import { Glyph } from "./map/shapes";
 import Dock from "./panels/Dock";
 import FeedPanel from "./panels/FeedPanel";
 import HowWeKnow from "./panels/HowWeKnow";
-import Inspector, { shortName } from "./panels/Inspector";
+import Inspector from "./panels/Inspector";
 import LayerRail, { SourceList } from "./panels/LayerRail";
 import Timeline from "./panels/Timeline";
 import { Ticker } from "./panels/TradingView";
@@ -58,17 +58,19 @@ function Search() {
   const actions = useMemo(() => {
     const out: (SpotlightActionData & { id: string })[] = [];
     for (const s of all)
-      if (s.layer === "insider" || s.layer === "shipping" || s.level)
+      if (s.layer === "insider" || s.layer === "shipping" || s.layer === "money" || s.level)
         out.push({
-          id: s.id, label: s.layer === "insider" ? `${s.data.company} (${s.data.ticker})` : s.layer === "shipping" ? s.data.passage.name : s.title, description: s.layer === "insider" ? s.title : s.detail,
+          id: s.id, label: s.layer === "insider" ? `${s.data.company} (${s.data.ticker})` : s.layer === "shipping" ? s.data.passage.name : s.layer === "money" ? `Funds' bet on ${s.data.market.name}` : s.title, description: s.layer === "insider" ? s.title : s.detail,
           keywords: s.layer === "insider" ? s.data.purchases.map((p) => p.name) : undefined, leftSection: <Glyph layer={s.layer} level={s.level} />, onClick: () => select(s.id),
         });
+    for (const f of q.insider.data?.investors ?? [])
+      out.push({ id: `fund:${f.id}`, label: f.name, description: `Investor, ${f.person}`, leftSection: <Glyph layer="money" />, onClick: () => select(`fund:${f.id}`) });
     for (const [k, c] of Object.entries(q.world.data?.countries ?? {}))
       out.push({ id: `country:${k}`, label: shortName(c.name), description: "Country", keywords: [k, c.iso2], leftSection: <Glyph layer="trade" />, onClick: () => select(`country:${k}`) });
     for (const p of q.ports.data ?? [])
       out.push({ id: `port:${p.id}`, label: `Port of ${p.name}`, description: `${p.country}, ${count(p.ships / 365)} ships a day`, leftSection: <Glyph layer="ports" />, onClick: () => select(`port:${p.id}`) });
     return out;
-  }, [all, q.world.data, q.ports.data, select]);
+  }, [all, q.world.data, q.ports.data, q.insider.data, select]);
   const symbol = query.trim().toUpperCase();
   const extra = /^[A-Z]{1,5}$/.test(symbol) && !actions.some((a) => a.label?.includes(`(${symbol})`))
     ? [{ id: `stock:${symbol}`, label: `Share price of ${symbol}`, description: "TradingView", keywords: symbol, onClick: () => select(`stock:${symbol}`) }] : [];

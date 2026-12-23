@@ -41,6 +41,11 @@ export const PriceChart = memo(({ ticker, height = 200 }: { ticker: string; heig
   }} />
 ));
 
+/** Income, balance sheet and cash flow: what a long-term investor reads first. */
+export const Books = memo(({ ticker }: { ticker: string }) => (
+  <Widget script="financials" height={420} config={{ symbol: ticker, height: 420, displayMode: "adaptive", largeChartUrl: "" }} />
+));
+
 export const Markets = memo(() => (
   <Widget script="market-overview" height="100%" config={{
     height: "100%", dateRange: "1M", showChart: false, showSymbolLogo: false, showFloatingTooltip: false,

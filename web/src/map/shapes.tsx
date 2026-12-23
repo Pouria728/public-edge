@@ -6,6 +6,7 @@ export const HEAT = ["#8a919e", "#ffb057", "#ff6a1a"] as const;
 /** Drawn on a 20 x 20 grid; the same outline is used on the globe, in lists and in the layer panel. */
 export const SHAPES: Record<LayerId, { d: string; hollow?: boolean }> = {
   insider: { d: "M10 2.5 L17.5 16 H2.5 Z" },
+  money: { d: "M3 17 V11 H6.5 V17 Z M8.2 17 V7 H11.7 V17 Z M13.5 17 V3 H17 V17 Z" },
   shipping: { d: "M10 1.5 L18.5 10 L10 18.5 L1.5 10 Z" },
   ports: { d: "M4 4 H16 V16 H4 Z", hollow: true },
   trade: { d: "M2 15 Q10 1 18 15", hollow: true },

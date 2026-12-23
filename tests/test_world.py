@@ -58,3 +58,9 @@ def test_unanswered_indicators_stop_the_update(monkeypatch):
     monkeypatch.setattr(world.time, "sleep", lambda _: None)
     with pytest.raises(OSError):
         world.fetch_indicators()
+
+
+def test_unspecified_exports_are_not_shown_as_taiwan():
+    now = {"X": {"WLD": 300e9, "TWN": 155e9, "CHN": 8e9}, "M": {"WLD": 1e9}}
+    before = {"X": {"WLD": 300e9, "TWN": 0.6e9, "CHN": 7e9}, "M": {"WLD": 1e9}}
+    assert [p["iso3"] for p in world.summarise(now, before, 2025)["partners"]] == ["CHN"]

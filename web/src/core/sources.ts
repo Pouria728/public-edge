@@ -2,7 +2,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { unzipSync } from "fflate";
 import type { Feed } from "../types";
-import type { DailyShips, EarthItem, NewsItem, Passage, Port, Signal, World } from "./model";
+import type { BetMarket, DailyShips, EarthItem, NewsItem, Passage, Port, Signal, World } from "./model";
 import { natureLevel, quakeLevel } from "./unusual";
 import { iso } from "./format";
 
@@ -70,6 +70,38 @@ async function fetchPorts({ signal }: { signal: AbortSignal }): Promise<Port[]> 
     id: p.portid, name: p.portname, country: p.country ?? "", iso3: p.ISO3 ?? "", lat: p.lat, lon: p.lon,
     ships: p.vessel_count_total, industries: industries(p),
   }));
+}
+
+/** Contract code -> name. Commodities and financial futures are two separate CFTC tables. */
+const COMMODITIES: Record<string, string> = {
+  "067651": "US oil", "023651": "Natural gas", "088691": "Gold", "084691": "Silver", "085692": "Copper",
+  "001602": "Wheat", "002602": "Corn", "005602": "Soybeans",
+};
+const FINANCIAL: Record<string, string> = {
+  "13874A": "S&P 500", "209742": "Nasdaq 100", "043602": "US 10-year bonds", "099741": "Euro", "097741": "Japanese yen",
+  "1170E1": "Market fear (VIX)", "133741": "Bitcoin",
+};
+async function fetchBets({ signal }: { signal: AbortSignal }): Promise<BetMarket[]> {
+  type Row = Record<string, string>;
+  const table = async (id: string, names: Record<string, string>, long: string, short: string) => {
+    const q = new URLSearchParams({
+      $select: `report_date_as_yyyy_mm_dd,cftc_contract_market_code,open_interest_all,${long},${short}`,
+      $where: `cftc_contract_market_code in (${Object.keys(names).map((c) => `'${c}'`)}) AND report_date_as_yyyy_mm_dd > '${daysAgo(HISTORY + 1100)}'`,
+      $order: "report_date_as_yyyy_mm_dd", $limit: "10000",
+    });
+    const rows = await json<Row[]>(`https://publicreporting.cftc.gov/resource/${id}.json?${q}`, signal);
+    return Object.entries(names).map(([code, name]) => ({
+      code, name,
+      weeks: rows.filter((r) => r.cftc_contract_market_code === code && +r.open_interest_all > 0).map((r) => ({
+        date: r.report_date_as_yyyy_mm_dd.slice(0, 10), long: +r[long], short: +r[short], net: ((+r[long] - +r[short]) / +r.open_interest_all) * 100,
+      })),
+    }));
+  };
+  const both = await Promise.all([
+    table("72hh-3qpy", COMMODITIES, "m_money_positions_long_all", "m_money_positions_short_all"),
+    table("gpe5-46if", FINANCIAL, "lev_money_positions_long", "lev_money_positions_short"),
+  ]);
+  return both.flat().filter((m) => m.weeks.length);
 }
 
 type Quake = {
@@ -189,16 +221,18 @@ async function fetchNews({ signal }: { signal: AbortSignal }): Promise<Signal[]>
     .slice(0, 160);
 }
 
-export type SourceId = "insider" | "passages" | "ports" | "world" | "quakes" | "nature" | "news";
+export type SourceId = "insider" | "bets" | "passages" | "ports" | "world" | "quakes" | "nature" | "news";
 export const SOURCES: Record<SourceId, { name: string; covers: string; cadence: string; every: number; url: string; note: string }> = {
   insider: { name: "SEC EDGAR", covers: "Insider buying", cadence: "Every weekday night", every: 60 * MIN, url: "https://www.sec.gov/edgar",
     note: "US-listed companies only. Published within two days of the purchase." },
+  bets: { name: "CFTC", covers: "Funds' bets", cadence: "Weekly, about three days behind", every: 360 * MIN, url: "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
+    note: "Futures only. In shares and bonds many short positions are half of a paired trade, so compare them with their own past." },
   passages: { name: "IMF PortWatch", covers: "Shipping passages", cadence: "Weekly, a few days behind", every: 360 * MIN, url: "https://portwatch.imf.org",
     note: "Ship counts estimated from satellite position signals. The newest days can still be revised." },
   ports: { name: "IMF PortWatch", covers: "Ports", cadence: "Yearly averages", every: Infinity, url: "https://portwatch.imf.org",
     note: "2,000 ports with their yearly ship calls. Daily numbers load when a port is opened." },
   world: { name: "UN Comtrade and World Bank", covers: "Trade and countries", cadence: "Yearly statistics", every: Infinity, url: "https://comtradeplus.un.org",
-    note: "Goods trade reported by the 40 largest economies. Partner figures rarely match exactly." },
+    note: "Goods trade reported by 38 large economies. Partner figures rarely match exactly." },
   quakes: { name: "USGS", covers: "Earthquakes", cadence: "Every few minutes", every: 5 * MIN, url: "https://earthquake.usgs.gov", note: "Magnitude 5 and above." },
   nature: { name: "NASA EONET", covers: "Storms, fires, volcanoes", cadence: "Several times a day", every: 30 * MIN, url: "https://eonet.gsfc.nasa.gov",
     note: "A curated list, so not every event is on it." },
@@ -207,9 +241,10 @@ export const SOURCES: Record<SourceId, { name: string; covers: string; cadence: 
 };
 
 export function useSources() {
-  const [insider, passages, ports, world, quakes, nature, news] = useQueries({
+  const [insider, bets, passages, ports, world, quakes, nature, news] = useQueries({
     queries: [
       { queryKey: ["insider"], queryFn: ({ signal }: { signal: AbortSignal }) => json<Feed>(`${BASE}data/feed.json`, signal), refetchInterval: SOURCES.insider.every },
+      { queryKey: ["bets"], queryFn: fetchBets, refetchInterval: SOURCES.bets.every },
       { queryKey: ["passages"], queryFn: fetchPassages, refetchInterval: SOURCES.passages.every },
       { queryKey: ["ports"], queryFn: fetchPorts, staleTime: Infinity },
       { queryKey: ["world"], queryFn: ({ signal }: { signal: AbortSignal }) => json<World>(`${BASE}data/world.json`, signal), staleTime: Infinity },
@@ -218,7 +253,7 @@ export function useSources() {
       { queryKey: ["news"], queryFn: fetchNews, refetchInterval: SOURCES.news.every },
     ],
   });
-  return { insider, passages, ports, world, quakes, nature, news };
+  return { insider, bets, passages, ports, world, quakes, nature, news };
 }
 
 export const usePortCalls = (id: string) =>

@@ -3,7 +3,7 @@ import type { DailyShips, Passage, World } from "./model";
 import { ago, money, signed } from "./format";
 import { arc, km } from "./geo";
 import { headline, parseGdelt } from "./sources";
-import { natureLevel, passageState, quakeLevel, tradeShifts, weekly } from "./unusual";
+import { betState, natureLevel, passageState, quakeLevel, tradeShifts, weekly } from "./unusual";
 
 const passage: Passage = { id: "p", name: "Test Strait", lat: 0, lon: 0, industries: [] };
 /** 400 days that wobble by a few ships, then a last week at a chosen level. */
@@ -27,6 +27,13 @@ describe("shipping passages", () => {
     const d = days(100, 50).slice(-100);
     expect(passageState(passage, d, weekly(d), 99)).toBeNull();
   });
+});
+
+it("judges a bet only against its own last three years", () => {
+  const weeks = Array.from({ length: 160 }, (_, i) => ({ date: new Date(Date.UTC(2023, 11, 5) + i * 7 * 864e5).toISOString().slice(0, 10), long: 0, short: 0, net: 10 + (i % 10) }));
+  const at = (net: number) => betState({ code: "x", name: "Oil", weeks: [...weeks, { ...weeks[0], date: "2026-12-29", net }] }, "2026-12-30")!;
+  expect([at(14).level, at(25).level, at(25).record, at(-3).record]).toEqual([0, 2, "highest", "lowest"]);
+  expect(betState({ code: "x", name: "Oil", weeks: weeks.slice(0, 50) }, "2026-12-30")).toBeNull();
 });
 
 describe("natural events", () => {

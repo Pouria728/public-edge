@@ -1,5 +1,5 @@
 /** Every rule that decides what counts as unusual, in one place. */
-import type { DailyShips, Level, Passage, PassageState, TradeShift, World } from "./model";
+import type { BetMarket, BetState, DailyShips, Level, Passage, PassageState, TradeShift, World } from "./model";
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 export const quantile = (sorted: number[], q: number) => {
@@ -29,6 +29,19 @@ export function passageState(passage: Passage, days: DailyShips[], weeks: number
   // Under 5 ships a day one ship more or less already looks dramatic.
   if (usual >= 5 && (now < low || now > high) && Math.abs(change) >= 0.1) level = record && Math.abs(change) >= 0.2 ? 2 : 1;
   return { passage, through: days[end].date, now, usual, low, high, change, level, record };
+}
+
+/** A bet is unusual outside the range of 95% of the last three years, very unusual at a new extreme. */
+export function betState(market: BetMarket, asOf: string): BetState | null {
+  const at = market.weeks.findLastIndex((w) => w.date <= asOf);
+  if (at < 0) return null;
+  const from = `${+asOf.slice(0, 4) - 3}${asOf.slice(4)}`;
+  const past = market.weeks.slice(0, at).filter((w) => w.date > from).map((w) => w.net).sort((a, b) => a - b);
+  if (past.length < 100) return null;
+  const now = market.weeks[at];
+  const [low, usual, high] = [0.025, 0.5, 0.975].map((q) => quantile(past, q));
+  const record = now.net < past[0] ? "lowest" : now.net > past[past.length - 1] ? "highest" : null;
+  return { market, at, now, usual, low, high, record, level: record ? 2 : now.net < low || now.net > high ? 1 : 0 };
 }
 
 /** About 130 earthquakes a year reach magnitude 6, about 15 reach 7. */

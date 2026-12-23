@@ -8,6 +8,7 @@ import { Glyph, HEAT } from "../map/shapes";
 
 const LAYERS: { id: LayerId; name: string; hint: string; sources: SourceId[] }[] = [
   { id: "insider", name: "Insider buying", hint: "Bosses buying their own company's shares", sources: ["insider"] },
+  { id: "money", name: "Funds' bets", hint: "What hedge funds hold in oil, gold, currencies and shares", sources: ["bets"] },
   { id: "shipping", name: "Shipping passages", hint: "Ships through 28 straits and canals", sources: ["passages"] },
   { id: "trade", name: "Trade flows", hint: "Largest flows, and the ones that moved most", sources: ["world"] },
   { id: "news", name: "World events", hint: "Reported in the last two hours", sources: ["news"] },
@@ -17,10 +18,11 @@ const LAYERS: { id: LayerId; name: string; hint: string; sources: SourceId[] }[]
 
 export default function LayerRail() {
   const { layers, toggle, only, view, set, back } = useStore();
-  const { signals, q, shifts, insiderThrough, states, asOf } = usePicture();
+  const { signals, q, shifts, insiderThrough, states, bets, asOf } = usePicture();
   const note = (id: LayerId) => {
     if (id === "insider" && q.insider.data && insiderThrough < asOf) return `to ${shortDay(insiderThrough)}`;
     if (id === "shipping" && states[0]) return `to ${shortDay(states[0].through)}`;
+    if (id === "money" && bets[0]) return `to ${shortDay(bets[0].now.date)}`;
     if (id === "trade" && shifts[0]) return `year ${shifts[0].year}`;
     if (id === "news" && back) return "live only";
     if (id === "ports") return "";
@@ -34,7 +36,7 @@ export default function LayerRail() {
         const odd = l.id === "trade" ? shifts.filter((s) => s.level).length : list.filter((s) => s.level).length;
         const total = l.id === "trade" ? shifts.length : l.id === "ports" ? (q.ports.data?.length ?? 0) : list.length;
         const failed = l.sources.some((s) => q[s].isError && !q[s].data);
-        const loading = l.sources.some((s) => q[s].isPending);
+        const loading = l.sources.every((s) => q[s].isPending);
         return (
           <div key={l.id} className={`layer${layers[l.id] ? "" : " off"}`}>
             <Tooltip label={`${l.hint}. Click to show only this`} position="right" openDelay={300}>

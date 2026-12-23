@@ -17,7 +17,7 @@ type State = {
   select: (id: string | null) => void;
 };
 
-const ALL: Record<LayerId, boolean> = { insider: true, shipping: true, ports: false, trade: true, news: true, earth: true };
+const ALL: Record<LayerId, boolean> = { insider: true, money: true, shipping: true, ports: false, trade: true, news: true, earth: true };
 const fromHash = () => decodeURIComponent(location.hash.replace(/^#\/?/, "")) || null;
 
 export const useStore = create<State>((set, get) => ({

@@ -106,6 +106,11 @@ def summarise(now: dict[str, dict], before: dict[str, dict], year: int) -> dict:
         return [round(v) if (v := y[flow].get(iso3)) else None for y in (now, before)]
 
     size = {p: now["X"].get(p, 0) + now["M"].get(p, 0) for p in {*now["X"], *now["M"]} - {"WLD"}}
+    # Some countries file oil and secret cargo under "Other Asia", the code that normally means
+    # Taiwan. A jump of more than ten times is that, not trade with Taiwan.
+    x_now, x_before = now["X"].get("TWN", 0), before["X"].get("TWN", 0)
+    if x_now > 1e9 and x_now > 10 * x_before:
+        size.pop("TWN", None)
     top = sorted(size, key=size.__getitem__, reverse=True)[:TOP]
     return {
         "year": year,

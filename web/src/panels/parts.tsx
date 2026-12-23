@@ -39,7 +39,7 @@ export function SignalRow({ s, aside }: { s: Signal; aside?: string }) {
         <span className="row-sub">
           {isNew(s) && <i className="new">New</i>}
           {aside ?? ago(s.time)}
-          {s.layer !== "shipping" && s.detail && `, ${s.detail}`}
+          {(s.layer !== "shipping" || !s.level) && s.detail && `, ${s.detail}`}
         </span>
       </span>
       <span className={`metric l${s.level}`}>{s.metric}</span>

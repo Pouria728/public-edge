@@ -4,7 +4,7 @@ import type { Alert } from "../types";
 export type Level = 0 | 1 | 2;
 export const LEVEL_NAME = ["Normal", "Unusual", "Very unusual"] as const;
 
-export type LayerId = "insider" | "shipping" | "ports" | "trade" | "news" | "earth";
+export type LayerId = "insider" | "money" | "shipping" | "ports" | "trade" | "news" | "earth";
 
 export type NewsItem = {
   url: string;
@@ -30,6 +30,7 @@ export type Signal = Base &
   (
     | { layer: "insider"; data: Alert }
     | { layer: "shipping"; data: PassageState }
+    | { layer: "money"; data: BetState }
     | { layer: "news"; data: NewsItem }
     | { layer: "earth"; data: EarthItem }
   );
@@ -47,6 +48,11 @@ export type PassageState = {
   level: Level;
   record: "lowest" | "highest" | null;
 };
+
+/** What speculative funds hold in one futures market; positive net means they gain if it rises. */
+export type Bet = { date: string; long: number; short: number; net: number }; // net: % of all open contracts
+export type BetMarket = { code: string; name: string; weeks: Bet[] };
+export type BetState = { market: BetMarket; at: number; now: Bet; usual: number; low: number; high: number; level: Level; record: "lowest" | "highest" | null };
 
 export type Port = {
   id: string;

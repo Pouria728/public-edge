@@ -165,7 +165,7 @@ def alerts_update(
     import json
     from datetime import UTC, datetime
 
-    from public_edge.alerts import feed
+    from public_edge.alerts import bigmoney, feed
     from public_edge.alerts.edgar_daily import Edgar
 
     today = datetime.now(UTC).date()
@@ -174,8 +174,9 @@ def alerts_update(
         edgar = Edgar(get_settings().sec_user_agent)
         days = feed.update(state, edgar, today)
         typer.echo(f"collected {days} new days, {feed.fill_places(state, edgar)} new addresses")
+    big = bigmoney.update(FEED_DIR / "bigmoney.json", edgar if fetch else None, today)
     data = feed.export(state, json.loads(EVIDENCE.read_text(encoding="utf-8")), today)
-    feed.write_json(data, out)
+    feed.write_json(data | big, out)
     typer.echo(f"{len(data['alerts'])} alerts, data through {data['data_through']}")
 
 

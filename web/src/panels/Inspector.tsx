@@ -1,21 +1,18 @@
 import { useMemo } from "react";
 import { ActionIcon, Button, Tooltip } from "@mantine/core";
-import { AreaChart, BarChart } from "@mantine/charts";
+import { AreaChart, BarChart, LineChart } from "@mantine/charts";
 import { IconArrowLeft, IconArrowsDiagonal, IconArrowsDiagonalMinimize2 } from "@tabler/icons-react";
 import type { DailyShips, Level, PassageState, Signal } from "../core/model";
-import { ago, count, day, money, percent, shortDay, signed } from "../core/format";
+import { ago, count, day, money, percent, shortDay, shortName, signed } from "../core/format";
 import { countryAt, km } from "../core/geo";
 import { locate } from "../core/locate";
 import { SOURCES, usePortCalls } from "../core/sources";
 import { useStore } from "../core/store";
 import { weekly } from "../core/unusual";
-import { usePicture } from "../core/useWorld";
+import { side, usePicture } from "../core/useWorld";
 import { Glyph } from "../map/shapes";
 import { Fact, LevelTag, Out, Section, SignalRow } from "./parts";
-import { PriceChart } from "./TradingView";
-
-export const shortName = (n: string) =>
-  n.replace(/^United States of America$/, "United States").replace(/^United Kingdom.*/, "United Kingdom").replace(/ \(.*\)$/, "").replace(/^Republic of Korea$/, "South Korea").replace(/^Russian Federation$/, "Russia").replace(/^Viet Nam$/, "Vietnam");
+import { Books, PriceChart } from "./TradingView";
 
 const Head = ({ kind, title, level, sub }: { kind: string; title: string; level?: Level; sub?: string }) => (
   <header className="subject">
@@ -83,6 +80,7 @@ function Insider({ s }: { s: Signal & { layer: "insider" } }) {
       <div className="columns">
         <Section title="Why it stands out">{a.reasons.map((r) => <p key={r}>{r}</p>)}</Section>
         <Section title={`${a.ticker}, last 12 months`} aside={<Out href={`https://www.tradingview.com/symbols/${a.ticker}/`}>TradingView</Out>}><PriceChart ticker={a.ticker} /></Section>
+        <Section title="The books"><Books ticker={a.ticker} /></Section>
         <Section title="Who bought" aside={<span>Names open the SEC report</span>}>
           {a.purchases.map((p) => (
             <div key={p.url} className="pair">
@@ -132,6 +130,57 @@ function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
         {p.passage.industries.length > 0 && <Section title="What usually passes"><p>{p.passage.industries.join(", ")}</p></Section>}
         <Nearby id={s.id} radius={800} />
         <p className="hint">Source: <Out href="https://portwatch.imf.org">IMF PortWatch</Out>. {SOURCES.passages.note}</p>
+      </div>
+    </>
+  );
+}
+
+const TICKER: Record<string, string> = { "067651": "TVC:USOIL", "023651": "CAPITALCOM:NATURALGAS", "088691": "TVC:GOLD", "084691": "TVC:SILVER", "085692": "CAPITALCOM:COPPER", "001602": "CAPITALCOM:WHEAT", "002602": "CAPITALCOM:CORN", "005602": "CAPITALCOM:SOYBEAN", "13874A": "FOREXCOM:SPXUSD", "209742": "FOREXCOM:NSXUSD", "099741": "FX:EURUSD", "133741": "BITSTAMP:BTCUSD" };
+function BetView({ s }: { s: Signal & { layer: "money" } }) {
+  const b = s.data;
+  const data = b.market.weeks.slice(Math.max(0, b.at - 160), b.at + 1).map((w) => ({ date: day(w.date), Net: +w.net.toFixed(1) }));
+  const up = b.now.net > 0;
+  return (
+    <>
+      <Head kind="Funds' bets" title={s.title} level={s.level} sub={`Positions on ${day(b.now.date)}`} />
+      <div className="columns">
+        <Section title="In plain words">
+          <p>For every 100 open contracts, funds hold {Math.abs(b.now.net).toFixed(1)} more that gain when {b.market.name} {up ? "rises" : "falls"} than the other way round. The usual is {side(b.usual)}.</p>
+          <p className="hint">Extreme bets show what funds believe, not what will happen. When many are on one side, a surprise can force them all out at once.</p>
+        </Section>
+        <Section title="Net bet, three years" aside={<span>% of open contracts</span>}>
+          <LineChart h={180} data={data} dataKey="date" series={[{ name: "Net", color: b.level ? "orange.4" : "gray.4" }]} withDots={false} gridAxis="none" strokeWidth={1.5} unit="%" curveType="linear" yAxisProps={{ width: 44 }} xAxisProps={{ interval: Math.floor(data.length / 3) }}
+            referenceLines={[{ y: 0, color: "gray.7" }, { y: b.usual, color: "orange.3", label: "usual", labelPosition: "insideTopRight" }]} />
+        </Section>
+        <Section title="Contracts held by funds">
+          <dl className="facts"><Fact label="Betting on a rise">{count(b.now.long)}</Fact><Fact label="Betting on a fall">{count(b.now.short)}</Fact><Fact label="Normal range">{side(b.low)} to {side(b.high)}</Fact><Fact label="Now"><span className={`metric l${b.level}`}>{side(b.now.net)}</span></Fact></dl>
+        </Section>
+        {TICKER[b.market.code] && <Section title="Price, last 12 months"><PriceChart ticker={TICKER[b.market.code]} /></Section>}
+        <p className="hint">Source: <Out href={SOURCES.bets.url}>CFTC</Out>. {SOURCES.bets.note}</p>
+      </div>
+    </>
+  );
+}
+
+const MOVE = { new: "New", "sold out": "Sold all", more: "Bought more", less: "Sold some" };
+function FundView({ id }: { id: string }) {
+  const { q } = usePicture();
+  const f = q.insider.data?.investors.find((x) => x.id === id);
+  if (!f) return <p className="empty">{q.insider.isPending ? "Loading" : "No portfolio on file for this name."}</p>;
+  return (
+    <>
+      <Head kind="Investor" title={f.name} sub={`${f.person}. ${money(f.total)} in ${f.positions} US-listed shares on ${day(f.period)}`} />
+      <div className="columns">
+        <Section title="Largest changes in the quarter" aside={<Out href={f.url}>SEC report</Out>}>
+          {f.moves.map((m) => (
+            <div key={m.name + m.kind} className="pair"><span>{m.name}<small>{MOVE[m.kind]}{m.change != null && `, ${signed(m.change)} shares`}</small></span><span className="num">{m.value < 0 ? "\u2212" : "+"}{money(Math.abs(m.value))}</span></div>
+          ))}
+          {!f.moves.length && <p className="empty">No earlier report to compare with.</p>}
+        </Section>
+        <Section title="Largest holdings">
+          {f.top.map((h) => <div key={h.name + h.value} className="pair"><span>{h.name}</span><span className="num">{money(h.value)}<small>{percent(h.share)}</small></span></div>)}
+        </Section>
+        <p className="hint">Made public {day(f.filed)}, up to 45 days after the quarter ended, so some of this may already be sold. Cash, short positions and foreign shares are not in these reports. Values use the quarter-end price.</p>
       </div>
     </>
   );
@@ -199,7 +248,7 @@ function CountryView({ iso3 }: { iso3: string }) {
           <>
             <Section title={`Main partners, ${t.year}`} aside={<span>Billions of dollars</span>}>
               <BarChart h={250} orientation="vertical" data={t.partners.slice(0, 8).map((p) => ({ name: name(p.iso3), Exports: Math.round((p.x[0] ?? 0) / 1e9), Imports: Math.round((p.m[0] ?? 0) / 1e9) }))} dataKey="name" withLegend gridAxis="none" barProps={{ barSize: 7 }}
-                yAxisProps={{ width: 96 }} series={[{ name: "Exports", color: "gray.3" }, { name: "Imports", color: "gray.7" }]} />
+                yAxisProps={{ width: 96, interval: 0 }} series={[{ name: "Exports", color: "gray.3" }, { name: "Imports", color: "gray.7" }]} />
             </Section>
             <Section title="Exports, seen from both sides">
               <div className="grid4">
@@ -210,10 +259,10 @@ function CountryView({ iso3 }: { iso3: string }) {
                   </button>
                 ))}
               </div>
-              <p className="hint">Each customs office counts for itself. Gaps come from freight costs, goods passing through a third country, and errors.</p>
+              <p className="hint">Each customs office counts for itself. Gaps come from freight costs, goods passing through a third country, and errors. Sudden jumps with Switzerland or the United Kingdom are often gold.</p>
             </Section>
           </>
-        ) : <p className="hint">Detailed trade partners are only loaded for the 40 largest economies.</p>}
+        ) : <p className="hint">Detailed trade partners are only loaded for 38 large economies.</p>}
         {ports.length > 0 && (
           <Section title="Busiest ports">
             {ports.map((p) => (
@@ -253,11 +302,13 @@ function Subject({ id }: { id: string }) {
   const [type, key] = id.split(/:(.*)/s);
   if (type === "country") return <CountryView iso3={key} />;
   if (type === "port") return <PortView id={key} />;
-  if (type === "stock") return <><Head kind="Share price" title={key} /><PriceChart ticker={key} height={260} /><p className="hint">No unusual insider purchase here in the last six months.</p></>;
+  if (type === "fund") return <FundView id={key} />;
+  if (type === "stock") return <><Head kind="Share price" title={key} /><PriceChart ticker={key} height={260} /><Section title="The books"><Books ticker={key} /></Section><p className="hint">No unusual insider purchase here in the last six months.</p></>;
   const s = pic.all.find((x) => x.id === id);
   if (!s) return <p className="empty">{Object.values(pic.q).some((x) => x.isPending) ? "Loading" : "This item is no longer in the sources, or lies outside the last 90 days."}</p>;
   if (s.layer === "insider") return <Insider s={s} />;
   if (s.layer === "shipping") return <PassageView s={s} />;
+  if (s.layer === "money") return <BetView s={s} />;
   return <Event s={s} />;
 }
 

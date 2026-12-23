@@ -20,7 +20,7 @@ export default function FeedPanel() {
   const unusual = useMemo(() => visible.filter((s) => s.level).sort((a, b) => b.level - a.level || b.time.localeCompare(a.time)), [visible]);
   const rows = useMemo((): (Signal | string)[] => {
     if (tab === "all") return visible;
-    const latest = visible.filter((s) => !s.level && s.layer !== "shipping").slice(0, 25);
+    const latest = visible.filter((s) => !s.level && s.layer !== "shipping" && s.layer !== "money").slice(0, 25);
     return latest.length ? [...unusual, "Latest reports", ...latest] : unusual;
   }, [tab, visible, unusual]);
   const fresh = visible.filter(isNew).length;

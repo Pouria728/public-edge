@@ -5,7 +5,10 @@ export const day = (d: string) => date(d, { day: "numeric", month: "short", year
 export const shortDay = (d: string) => date(d, { day: "numeric", month: "short" });
 export const monthName = (ym: string) => date(`${ym}-01`, { month: "short", year: "numeric" });
 export const percent = (x: number) => `${Math.round(x * 100)}%`;
-export const signed = (x: number) => `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${Math.abs(Math.round(x * 100))}%`;
+export const signed = (x: number) => Math.round(x * 100) === 0 ? "0%" : `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${Math.abs(Math.round(x * 100))}%`;
+export const shortName = (n: string) =>
+  n.replace(/^United States of America$/, "United States").replace(/^United Kingdom.*/, "United Kingdom").replace(/ \(.*\)$/, "")
+    .replace(/^China, (\w+( \w+)?) Special.*/, "$1").replace(/^Republic of Korea$/, "South Korea").replace(/^Russian Federation$/, "Russia").replace(/^Viet Nam$/, "Vietnam");
 export const count = (x: number) => (x < 10 ? x.toFixed(1) : Math.round(x).toLocaleString("en-US"));
 
 export function money(x: number) {

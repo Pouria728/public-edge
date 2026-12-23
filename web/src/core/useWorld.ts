@@ -2,9 +2,9 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { CountryShape } from "./geo";
 import { anchor, loadCountries } from "./geo";
-import type { PassageState, Signal } from "./model";
+import type { BetState, PassageState, Signal } from "./model";
 import { HISTORY, useSources } from "./sources";
-import { passageState, tradeShifts, weekly } from "./unusual";
+import { betState, passageState, tradeShifts, weekly } from "./unusual";
 import { addDays, count, iso, money, percent } from "./format";
 import { useStore } from "./store";
 
@@ -27,6 +27,16 @@ function passageSignal(p: PassageState): Signal {
     lat: p.passage.lat, lon: p.passage.lon, metric: `${less ? "\u2212" : "+"}${percent(Math.abs(p.change))}`,
     title: p.level ? `${percent(Math.abs(p.change))} ${less ? "fewer" : "more"} ships than usual, ${p.passage.name}` : `${p.passage.name}, normal traffic`,
     detail: `${count(p.now)} ships a day in the last week, usually ${count(p.usual)}${p.record && p.level ? `. The ${p.record === "lowest" ? "quietest" : "busiest"} week in a year` : ""}`,
+  };
+}
+
+export const side = (net: number) => Math.round(net) === 0 ? "even" : `${Math.abs(net).toFixed(0)}% ${net < 0 ? "short" : "long"}`;
+function betSignal(b: BetState): Signal {
+  const { net } = b.now;
+  const odd = `Funds' bet on ${b.market.name} ${b.record === "highest" ? "is the most positive in 3 years" : b.record === "lowest" ? "is the most negative in 3 years" : net > b.high ? "is unusually positive" : "is unusually negative"}`;
+  return {
+    id: `bet:${b.market.code}`, layer: "money", data: b, level: b.level, time: b.now.date, lat: null, lon: null, metric: side(net),
+    title: b.level ? odd : `Funds' bet on ${b.market.name} is normal`, detail: `usually ${side(b.usual)}`,
   };
 }
 
@@ -68,9 +78,11 @@ export function useWorldPicture() {
     [passages, asOf],
   );
 
+  const bets = useMemo(() => (q.bets.data ?? []).flatMap((m) => betState(m, asOf) ?? []), [q.bets.data, asOf]);
+
   const all = useMemo(
-    () => [...insider, ...states.map(passageSignal), ...(quakes ?? []), ...(nature ?? []), ...(back ? [] : (news ?? []))],
-    [insider, states, quakes, nature, news, back],
+    () => [...insider, ...bets.map(betSignal), ...states.map(passageSignal), ...(quakes ?? []), ...(nature ?? []), ...(back ? [] : (news ?? []))],
+    [insider, bets, states, quakes, nature, news, back],
   );
 
   /** Newest day each layer has, so a source that lags is shown up to its own last day and labelled. */
@@ -79,7 +91,7 @@ export function useWorldPicture() {
     const end: Record<string, string> = { insider: insiderThrough < asOf ? insiderThrough : asOf };
     return all
       .filter((s) => {
-        if (s.layer === "shipping") return true;
+        if (s.layer === "shipping" || s.layer === "money") return true;
         const last = end[s.layer] ?? asOf;
         const d = s.time.slice(0, 10);
         return d <= last && d > addDays(last, -window);
@@ -112,7 +124,7 @@ export function useWorldPicture() {
     });
   }, [insider, quakes, nature, passages, today]);
 
-  return { q, asOf, all, signals, passages, states, shifts, shapes, anchors, timeline, insiderThrough };
+  return { q, asOf, all, signals, bets, passages, states, shifts, shapes, anchors, timeline, insiderThrough };
 }
 export type Picture = ReturnType<typeof useWorldPicture>;
 export const PictureContext = createContext<Picture | null>(null);

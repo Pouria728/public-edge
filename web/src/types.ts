@@ -56,4 +56,19 @@ export type Feed = {
     table: EvidenceRow[];
   };
   alerts: Alert[];
+  yields: [day: string, m3: number, y2: number, y10: number, y30: number][];
+  investors: Investor[];
+};
+
+export type Investor = {
+  id: string;
+  name: string;
+  person: string;
+  period: string;
+  filed: string;
+  url: string;
+  total: number;
+  positions: number;
+  top: { name: string; value: number; share: number }[];
+  moves: { name: string; kind: "new" | "sold out" | "more" | "less"; value: number; change: number | null }[];
 };
