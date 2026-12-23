@@ -383,3 +383,38 @@ def test_company_list_joins_old_history_with_new_purchases(folder):
     assert data["through"] == "2026-10-05"
     # Last purchase is the new one; the largest is still the one from the carried history.
     assert data["companies"]["ACME"][1:] == ["2026-10-02", 3000000]
+
+
+def test_industry_is_kept_and_linked_only_when_clear(folder):
+    from public_edge.alerts import industry
+
+    assert [industry.group(s) for s in ("1311", "3674", "7372", "")] == ["oil", "chips", None, None]
+    state = feed.State(folder)  # the stored file has no industry column yet
+    feed.update(state, FakeEdgar(), date(2026, 10, 7))
+    state.companies.loc[state.companies["cik"] == 1, "sic"] = "1311"
+    state.save()
+    again = feed.State(folder)
+    assert feed.companies(again)["groups"] == {"ACME": "oil"}
+
+
+def test_threads_share_one_speed_limit(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from public_edge.alerts import edgar_daily
+
+    clock, waits = [100.0], []
+    monkeypatch.setattr(edgar_daily.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(edgar_daily.time, "sleep", waits.append)
+    edgar = edgar_daily.Edgar("test")
+    with ThreadPoolExecutor(6) as pool:
+        list(pool.map(lambda _: edgar._wait(), range(12)))
+    assert sorted(waits) == pytest.approx([i * edgar_daily.MIN_INTERVAL_S for i in range(12)])
+
+
+def test_rss_is_valid_and_escaped():
+    import xml.etree.ElementTree as ET
+
+    alert = {"id": "1-20261002", "date": "2026-10-02", "headline": "A & B <Co>", "reasons": ["x"]}
+    [item] = ET.fromstring(feed.rss({"alerts": [alert]})).iter("item")
+    assert item.findtext("title") == "A & B <Co>"
+    assert item.findtext("pubDate").startswith("Fri, 02 Oct 2026")

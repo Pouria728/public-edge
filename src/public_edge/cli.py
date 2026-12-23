@@ -180,7 +180,24 @@ def alerts_update(
     economy.update_prices(out.with_name("prices.json"))
     feed.write_json(data | big, out)
     feed.write_json(feed.companies(state), out.with_name("companies.json"))
+    out.with_name("alerts.xml").write_text(feed.rss(data), encoding="utf-8")
     typer.echo(f"{len(data['alerts'])} alerts, data through {data['data_through']}")
+
+
+@app.command("alerts-collect")
+def alerts_collect(
+    minutes: int = typer.Option(15, help="Stop after about this long; the next call goes on"),
+) -> None:
+    """Only collect missing days, in short rounds, so the workflow can save between them."""
+    from datetime import UTC, datetime
+
+    from public_edge.alerts import feed
+    from public_edge.alerts.edgar_daily import Edgar
+
+    state = feed.State(FEED_DIR)
+    edgar = Edgar(get_settings().sec_user_agent)
+    days = feed.update(state, edgar, datetime.now(UTC).date(), budget_s=minutes * 60)
+    typer.echo(f"collected {days} days, now through {max(state.days)}")
 
 
 @app.command("world-update")

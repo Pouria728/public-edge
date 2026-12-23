@@ -17,20 +17,24 @@ from __future__ import annotations
 import json
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from email.utils import format_datetime
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 import pandas as pd
 
-from public_edge.alerts import places, rules, wording
-from public_edge.alerts.edgar_daily import Edgar, parse_filing
+from public_edge.alerts import industry, places, rules, wording
+from public_edge.alerts.edgar_daily import Edgar, parse_filing, parse_sic
 from public_edge.signals.radar import radar_from_counts
 
 log = logging.getLogger(__name__)
 
 FEED_DAYS = 180
-COMPANY_COLUMNS = ["cik", "ticker", "company", "first_filed", "best", "last"]
+WORKERS = 6  # they share one speed limit, see Edgar
+COMPANY_COLUMNS = ["cik", "ticker", "company", "first_filed", "best", "last", "sic"]
 PLACE_COLUMNS = ["cik", "city", "state", "zip", "source"]
 FILES = ("companies", "buys", "sellers", "months", "places")
 
@@ -48,6 +52,8 @@ class State:
                 na_values={"best": [""], "last": [""], "owned_after": [""], "planned": [""]},
             )
             setattr(self, name, frame)
+        if "sic" not in self.companies:
+            self.companies["sic"] = ""
         self.days = set((folder / "days.txt").read_text().split())
 
     def save(self) -> None:
@@ -85,8 +91,9 @@ def update(state: State, edgar: Edgar, today: date, budget_s: float = 5 * 3600) 
             if paths is None and (today - day).days <= 3:
                 break  # not published yet: try again tomorrow rather than skip it for good
             trades = []
-            for path in paths or []:
-                raw = edgar.get(path)
+            with ThreadPoolExecutor(WORKERS) as pool:
+                texts = list(pool.map(edgar.get, paths or []))
+            for path, raw in zip(paths or [], texts, strict=True):
                 try:
                     trades += parse_filing(raw) if raw else []
                 except Exception:  # one malformed filing must not stop the day
@@ -108,8 +115,10 @@ def add_day(state: State, day: date, trades: list) -> None:
     c = state.companies.set_index("cik")
     for r in rows.drop_duplicates("cik", keep="last").itertuples():
         if r.cik not in c.index:
-            c.loc[r.cik, "first_filed"] = day.isoformat()
+            c.loc[r.cik, ["first_filed", "sic"]] = [day.isoformat(), ""]
         c.loc[r.cik, ["ticker", "company"]] = [r.ticker, r.company]
+        if r.sic:
+            c.loc[r.cik, "sic"] = r.sic
     state.companies = c.reset_index()[COMPANY_COLUMNS]
 
     buys = rows[rows["side"] == "BUY"]
@@ -136,6 +145,8 @@ def fill_places(state: State, edgar: Edgar) -> int:
         accession = a["purchases"][0]["accession"]
         raw = edgar.get(f"edgar/data/{a['cik']}/{accession}.txt")
         address = places.parse_address(raw) if raw else None
+        if raw and (sic := parse_sic(raw)):
+            state.companies.loc[state.companies["cik"] == a["cik"], "sic"] = sic
         if address:
             found.append({"cik": a["cik"], **address, "source": "filing"})
     if found:
@@ -248,7 +259,33 @@ def companies(state: State) -> dict:
             bests.append(recent.at[cik, "best"])
         found = [str(max(lasts))[:10], round(float(max(bests)))] if lasts and bests else []
         rows[ticker] = [wording.company_name(name), *found]
-    return {"through": max(state.days), "companies": dict(sorted(rows.items()))}
+    groups = {t: g for t, s in zip(c["ticker"], c["sic"], strict=True) if (g := industry.group(s))}
+    return {
+        "through": max(state.days),
+        "companies": dict(sorted(rows.items())),
+        "groups": dict(sorted(groups.items())),
+    }
+
+
+SITE = "https://pouria728.github.io/public-edge/"
+
+
+def rss(data: dict) -> str:
+    """The newest alerts for feed readers, so nobody has to visit the site to hear of one."""
+    items = "".join(
+        f"<item><title>{escape(a['headline'])}</title>"
+        f"<link>{SITE}#/insider:{a['id']}</link>"
+        f'<guid isPermaLink="false">{a["id"]}</guid>'
+        f"<pubDate>{format_datetime(datetime.fromisoformat(a['date'] + 'T22:00Z'))}</pubDate>"
+        f"<description>{escape('. '.join(a['reasons']))}</description></item>"
+        for a in data["alerts"][:40]
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
+        f"<title>Public Edge: unusual insider buying</title><link>{SITE}</link>"
+        "<description>Only purchases that stand out. Not investment advice.</description>"
+        f"{items}</channel></rss>"
+    )
 
 
 def _address(row: dict | None) -> dict:

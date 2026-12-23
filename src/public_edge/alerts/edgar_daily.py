@@ -11,6 +11,7 @@ from __future__ import annotations
 import gzip
 import logging
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -51,12 +52,19 @@ class Edgar:
         # The headers of the SEC's own "declared bot" sample, plus Accept.
         self._headers = {"User-Agent": user_agent, "Accept-Encoding": "gzip", "Accept": "*/*"}
         self._next = 0.0
+        self._lock = threading.Lock()
+
+    def _wait(self) -> None:
+        """Give each request its own slot, so several threads together stay under the limit."""
+        with self._lock:
+            slot = max(self._next, time.monotonic())
+            self._next = slot + MIN_INTERVAL_S
+        time.sleep(max(0.0, slot - time.monotonic()))
 
     def get(self, path: str, retries: int = 4) -> str | None:
         """Text of one EDGAR file, or None when it does not exist."""
         for attempt in range(1, retries + 1):
-            time.sleep(max(0.0, self._next - time.monotonic()))
-            self._next = time.monotonic() + MIN_INTERVAL_S
+            self._wait()
             try:
                 req = urllib.request.Request(ARCHIVES + path, headers=self._headers)
                 with urllib.request.urlopen(req, timeout=60) as resp:
@@ -119,6 +127,13 @@ def _number(text: str) -> float | None:
         return None
 
 
+def parse_sic(raw: str) -> str:
+    """Industry code of the company (not of the person) in the header of a filing."""
+    issuer = raw.split("ISSUER:", 1)[-1]
+    sic = re.search(r"STANDARD INDUSTRIAL CLASSIFICATION:[^\[\n]*\[(\d+)\]", issuer)
+    return sic.group(1) if sic else ""
+
+
 def parse_filing(raw: str) -> list[Trades]:
     """Open-market purchases and sales by directors and officers in one Form 4."""
     body = re.search(r"<ownershipDocument>.*?</ownershipDocument>", raw, re.S)
@@ -149,8 +164,6 @@ def parse_filing(raw: str) -> list[Trades]:
     owner = min(owners, key=lambda o: (-o["officer"], o["owner_cik"]))  # same choice as history.py
     owner.pop("officer")
 
-    issuer = raw.split("ISSUER:", 1)[-1]
-    sic = re.search(r"STANDARD INDUSTRIAL CLASSIFICATION:[^\[\n]*\[(\d+)\]", issuer)
     d = filed.group(1)
     common = {
         "accession": accession.group(1),
@@ -158,7 +171,7 @@ def parse_filing(raw: str) -> list[Trades]:
         "cik": int(_text(root, "issuer/issuerCik")),
         "ticker": _text(root, "issuer/issuerTradingSymbol").upper(),
         "company": _text(root, "issuer/issuerName"),
-        "sic": sic.group(1) if sic else "",
+        "sic": parse_sic(raw),
         "planned": _yes(_text(root, "aff10b5One")),
         **owner,
     }
