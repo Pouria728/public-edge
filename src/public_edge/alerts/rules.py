@@ -55,6 +55,7 @@ COMEBACK_MIN = 250_000
 MIN_COMPANY_AGE_DAYS = 365  # skips purchases made as part of a stock-market debut
 SAME_PRICE_INSIDERS = 3  # same day, same price: an offering or a company plan, not a choice
 MAX_VALUE = 500_000_000  # above this, a personal purchase is a typing error
+PRICE_JUMP = 100  # times the usual price: the total was typed where the price belongs
 JUMP_VALUE, JUMP_FROM = 50_000_000, 5_000_000  # see _implausible
 MERGE_DAYS = 30  # one card per company per episode
 
@@ -105,10 +106,15 @@ def eligible(buys: pd.DataFrame, first_seen: dict[int, pd.Timestamp]) -> pd.Data
     df = df[df["company"].map(names) & ~df["sic"].fillna("").astype(str).isin(_FUND_SICS)]
     age = (df["filed"] - df["cik"].map(first_seen)).dt.days
     df = df[age >= MIN_COMPANY_AGE_DAYS]
+    df = df.sort_values(["filed", "accession"])
     price = (df["value"] / df["shares"]).round(2)
+    # Against the company's earlier purchases only, so nothing later is used.
+    usual = price.groupby(df["cik"]).transform(lambda p: p.expanding().median().shift())
+    typed_total = price > PRICE_JUMP * usual.where(usual > 0)
+    df, price = df[~typed_total], price[~typed_total]
     same = df.assign(price=price).groupby(["cik", "trade_date", "price"])["owner_cik"]
     df = df[same.transform("nunique") < SAME_PRICE_INSIDERS]
-    return df.sort_values(["filed", "accession"]).reset_index(drop=True)
+    return df.reset_index(drop=True)
 
 
 def find_alerts(

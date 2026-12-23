@@ -91,6 +91,17 @@ def test_planned_young_fund_and_absurd_purchases_are_ignored():
     assert found([buy(value=1e8, title="CEO")], **QUIET) == []
 
 
+def test_total_typed_as_price_is_ignored():
+    ceo = {"title": "CEO"}
+    usual = buy(value=50_000, shares=10_000)
+    typo = buy(day=3, value=20e6, shares=4_000, **ceo)  # $5,000 a share at a $5 company
+    real = buy(day=3, value=20e6, shares=3_000_000, **ceo)
+    assert found([usual, typo], **QUIET) == []
+    assert found([usual, real], **QUIET)[0]["rules"][0] == "top_exec"
+    # An expensive share with no earlier purchase to compare with stays.
+    assert len(found([typo], **QUIET)) == 1
+
+
 def test_carried_history_gives_the_same_alerts_as_full_history():
     rng = np.random.default_rng(1)
     rows = [
