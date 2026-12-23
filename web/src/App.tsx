@@ -1,152 +1,148 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { ActionIcon, Alert as Notice, Button, Center, Group, Loader, Modal, Text, Title } from "@mantine/core";
-import { Spotlight, spotlight } from "@mantine/spotlight";
+import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Button, Modal, Popover, Tabs } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
+import { Spotlight, spotlight, type SpotlightActionData } from "@mantine/spotlight";
 import { IconSearch } from "@tabler/icons-react";
-import type { Feed } from "./types";
-import { addDays, money, shortDay } from "./format";
-import AlertDetail from "./components/AlertDetail";
-import HowWeKnow from "./components/HowWeKnow";
-import Panel from "./components/Panel";
-import Timeline from "./components/Timeline";
+import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
+import { count } from "./core/format";
+import { useStore } from "./core/store";
+import { PictureContext, usePicture, useWorldPicture } from "./core/useWorld";
+import { Glyph } from "./map/shapes";
+import Dock from "./panels/Dock";
+import FeedPanel from "./panels/FeedPanel";
+import HowWeKnow from "./panels/HowWeKnow";
+import Inspector, { shortName } from "./panels/Inspector";
+import LayerRail, { SourceList } from "./panels/LayerRail";
+import Timeline from "./panels/Timeline";
+import { Ticker } from "./panels/TradingView";
 
-const GlobeView = lazy(() => import("./components/GlobeView"));
+const GlobeMap = lazy(() => import("./map/GlobeMap"));
 
-export const WINDOW = 30; // days of alerts lit at the same time
-const SPAN = 180;
+/** Without WebGL the lists still work, so a failed globe must not take the page down. */
+class GlobeGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  render = () => (this.state.failed ? <p className="empty">The globe needs WebGL, which this browser does not offer. Everything is still in the lists.</p> : this.props.children);
+}
 
-const hasWebGL = (() => {
-  try {
-    return !!document.createElement("canvas").getContext("webgl2");
-  } catch {
-    return false;
-  }
-})();
-
-export default function App() {
-  const [feed, setFeed] = useState<Feed | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [at, setAt] = useState(SPAN);
-  const [playing, setPlaying] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [about, setAbout] = useState(false);
-
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/feed.json`, { cache: "no-cache" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then(setFeed)
-      .catch(() => setFailed(true));
+    const t = setInterval(() => setNow(new Date()), 10_000);
+    return () => clearInterval(t);
   }, []);
+  return <time className="num">{now.toISOString().slice(11, 16)} UTC</time>;
+}
 
-  const start = feed ? addDays(feed.data_through, -SPAN) : "";
-  const until = feed ? addDays(start, at) : "";
-  const shown = useMemo(() => {
-    const from = until && addDays(until, -WINDOW);
-    return (feed?.alerts ?? []).filter((a) => a.date > from && a.date <= until);
-  }, [feed, until]);
-
-  const select = useCallback(
-    (id: string) => {
-      const a = feed?.alerts.find((x) => x.id === id);
-      if (!a) return;
-      setPlaying(false);
-      // Found by search outside the lit month: move the timeline to it.
-      const i = Math.round((Date.parse(a.date) - Date.parse(start)) / 864e5);
-      setAt((now) => (i <= now && i > now - WINDOW ? now : Math.max(WINDOW, i)));
-      setSelected(id);
-    },
-    [feed, start],
-  );
-  const move = useCallback((v: number) => {
-    setSelected(null);
-    setAt(v);
-  }, []);
-
-  if (failed)
-    return (
-      <Center h="100dvh" p="md">
-        <Notice color="flare.5" title="The alerts could not be loaded">
-          Reload the page in a minute.
-        </Notice>
-      </Center>
-    );
-  if (!feed)
-    return (
-      <Center h="100dvh">
-        <Loader />
-      </Center>
-    );
-
-  const alert = feed.alerts.find((a) => a.id === selected);
-  const m = feed.market;
-  const mood =
-    m.status === "normal" || m.status === "n/a" ? "Whole market: normal" : `Whole market: ${m.status} ${m.direction}`;
-
+function Sources() {
+  const all = Object.values(usePicture().q);
+  const bad = all.filter((x) => x.isError).length;
+  const wait = all.filter((x) => x.isPending).length;
   return (
+    <Popover width={380} position="bottom-end" shadow="lg">
+      <Popover.Target>
+        <button className="source-button">
+          <i className={`dot ${bad ? "bad" : wait ? "wait" : "ok"}`} />
+          {bad ? `${bad} of ${all.length} sources down` : wait ? `Reading ${wait} of ${all.length} sources` : `${all.length} sources working`}
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown p={0}><SourceList /></Popover.Dropdown>
+    </Popover>
+  );
+}
+
+function Search() {
+  const { q, all } = usePicture();
+  const { select } = useStore();
+  const [query, setQuery] = useState("");
+  const actions = useMemo(() => {
+    const out: (SpotlightActionData & { id: string })[] = [];
+    for (const s of all)
+      if (s.layer === "insider" || s.layer === "shipping" || s.level)
+        out.push({
+          id: s.id, label: s.layer === "insider" ? `${s.data.company} (${s.data.ticker})` : s.layer === "shipping" ? s.data.passage.name : s.title, description: s.layer === "insider" ? s.title : s.detail,
+          keywords: s.layer === "insider" ? s.data.purchases.map((p) => p.name) : undefined, leftSection: <Glyph layer={s.layer} level={s.level} />, onClick: () => select(s.id),
+        });
+    for (const [k, c] of Object.entries(q.world.data?.countries ?? {}))
+      out.push({ id: `country:${k}`, label: shortName(c.name), description: "Country", keywords: [k, c.iso2], leftSection: <Glyph layer="trade" />, onClick: () => select(`country:${k}`) });
+    for (const p of q.ports.data ?? [])
+      out.push({ id: `port:${p.id}`, label: `Port of ${p.name}`, description: `${p.country}, ${count(p.ships / 365)} ships a day`, leftSection: <Glyph layer="ports" />, onClick: () => select(`port:${p.id}`) });
+    return out;
+  }, [all, q.world.data, q.ports.data, select]);
+  const symbol = query.trim().toUpperCase();
+  const extra = /^[A-Z]{1,5}$/.test(symbol) && !actions.some((a) => a.label?.includes(`(${symbol})`))
+    ? [{ id: `stock:${symbol}`, label: `Share price of ${symbol}`, description: "TradingView", keywords: symbol, onClick: () => select(`stock:${symbol}`) }] : [];
+  return (
+    <Spotlight actions={[...actions, ...extra]} query={query} onQueryChange={setQuery} limit={9} shortcut={["mod + K", "/"]} nothingFound="Nothing by that name"
+      searchProps={{ leftSection: <IconSearch size={16} />, placeholder: "Country, company, person, strait or port" }} />
+  );
+}
+
+function Shell() {
+  const { selected, wide, select } = useStore();
+  const { q } = usePicture();
+  const [about, setAbout] = useState(false);
+  const phone = useMediaQuery("(max-width: 900px)");
+  const right = usePanelRef();
+  useEffect(() => {
+    right.current?.resize(wide && selected ? "56%" : 372);
+  }, [wide, selected, right]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("[role=dialog]") && select(null);
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [select]);
+
+  const side = selected ? <Inspector id={selected} /> : <FeedPanel />;
+  const globe = (
     <div className="stage">
+      <GlobeGuard><Suspense fallback={<div className="map" />}><GlobeMap /></Suspense></GlobeGuard>
+      <Timeline />
+    </div>
+  );
+  return (
+    <div className="shell">
       <header className="top">
-        <div>
-          <Title order={1} fz={22} lh={1.1}>
-            Public Edge
-          </Title>
-          <Text size="sm" c="dark.1" visibleFrom="xs">
-            Company bosses making unusual bets with their own money
-          </Text>
-        </div>
-        <Group gap={10} wrap="nowrap">
-          <Text size="sm" c={m.status === "normal" ? "dark.1" : "flare.3"} visibleFrom="md" mr={8}>
-            {mood}
-          </Text>
-          <Button variant="default" leftSection={<IconSearch size={16} />} onClick={spotlight.open} visibleFrom="xs">
-            Find a company
-          </Button>
-          <ActionIcon variant="default" size={36} aria-label="Find a company" onClick={spotlight.open} hiddenFrom="xs">
-            <IconSearch size={16} />
-          </ActionIcon>
-          <Button variant="default" onClick={() => setAbout(true)}>
-            How it works
-          </Button>
-        </Group>
+        <h1>Public Edge</h1>
+        <button className="search" onClick={spotlight.open}><IconSearch size={14} /><span>Find a country, company or strait</span><kbd>Ctrl K</kbd></button>
+        <div className="top-right"><Sources /><Clock /><Button size="compact-sm" variant="default" onClick={() => setAbout(true)}>How it works</Button></div>
       </header>
-
-      {hasWebGL && (
-        <Suspense fallback={<div className="globe" />}>
-          <GlobeView all={feed.alerts} shown={shown} selected={selected} onSelect={select} />
-        </Suspense>
+      <div className="ticker"><Ticker /></div>
+      {phone ? (
+        <main className="phone">
+          {globe}
+          {selected ? side : (
+            <Tabs defaultValue="feed" keepMounted={false}>
+              <Tabs.List grow><Tabs.Tab value="feed">Events</Tabs.Tab><Tabs.Tab value="numbers">Numbers</Tabs.Tab><Tabs.Tab value="layers">Layers</Tabs.Tab></Tabs.List>
+              <Tabs.Panel value="feed">{side}</Tabs.Panel><Tabs.Panel value="numbers"><Dock /></Tabs.Panel><Tabs.Panel value="layers"><LayerRail /></Tabs.Panel>
+            </Tabs>
+          )}
+        </main>
+      ) : (
+        <Group orientation="vertical" className="work">
+          <Panel minSize={260}>
+            <Group orientation="horizontal">
+              <Panel defaultSize={236} minSize={200} maxSize={320} groupResizeBehavior="preserve-pixel-size"><LayerRail /></Panel>
+              <Separator className="split v" />
+              <Panel minSize={320}>{globe}</Panel>
+              <Separator className="split v" />
+              <Panel panelRef={right} defaultSize={372} minSize={320} maxSize="65%" groupResizeBehavior="preserve-pixel-size">{side}</Panel>
+            </Group>
+          </Panel>
+          <Separator className="split h" />
+          <Panel defaultSize={216} minSize={36} maxSize="60%" groupResizeBehavior="preserve-pixel-size"><Dock /></Panel>
+        </Group>
       )}
-
-      <section className="panel" aria-label="Unusual purchases">
-        {alert ? (
-          <AlertDetail key={alert.id} alert={alert} feed={feed} onBack={() => setSelected(null)} />
-        ) : (
-          <Panel shown={shown} until={until} onSelect={select} />
-        )}
-      </section>
-
-      <Timeline
-        alerts={feed.alerts}
-        start={start}
-        days={SPAN}
-        at={at}
-        playing={playing}
-        onMove={move}
-        onPlay={setPlaying}
-      />
-
-      <Spotlight
-        limit={8}
-        nothingFound="No unusual purchase at this company in the last six months"
-        searchProps={{ leftSection: <IconSearch size={18} />, placeholder: "Company, ticker, person or city" }}
-        actions={feed.alerts.map((a) => ({
-          id: a.id,
-          label: a.company,
-          description: `${money(a.total)} on ${shortDay(a.date)}${a.place ? `, ${a.place.city}` : ""}`,
-          keywords: [a.ticker, ...a.purchases.map((p) => p.name)],
-          onClick: () => select(a.id),
-        }))}
-      />
+      <Search />
       <Modal opened={about} onClose={() => setAbout(false)} title="How it works" size="lg">
-        <HowWeKnow feed={feed} />
+        <p className="lead">Public Edge reads open data that professionals follow and most people never see. It compares each thing with its own past, and turns orange only when something is out of the ordinary.</p>
+        {q.insider.data && <HowWeKnow feed={q.insider.data} />}
       </Modal>
     </div>
   );
+}
+
+export default function App() {
+  const picture = useWorldPicture();
+  return <PictureContext.Provider value={picture}><Shell /></PictureContext.Provider>;
 }

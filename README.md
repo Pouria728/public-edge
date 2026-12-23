@@ -1,21 +1,38 @@
 # Public Edge
 
-> When company bosses do something unusual with their own money, you see it here, in one plain
-> sentence.
+> One globe for the public data that professionals watch and most people never see. It stays grey
+> while things are normal and turns orange when something is not.
 
 **Live: https://pouria728.github.io/public-edge/**
 
-Directors and executives of US companies must report their own trades to the SEC, usually within
-two days. The reports are public, but there are hundreds a day and they are hard to read, so
-professionals use them and most people never do. Public Edge reads all of them every weekday and
-shows only the few that are unusual:
+| Layer | What it shows | Source | Fresh |
+|---|---|---|---|
+| Insider buying | executives buying their own company's shares | SEC EDGAR | every weekday night |
+| Shipping passages | ships through 28 straits and canals | IMF PortWatch | weekly, days behind |
+| Trade flows | who sells to whom, as counted by both sides | UN Comtrade | yearly |
+| World events | reported events of the last two hours | GDELT | every 15 minutes |
+| Earth | earthquakes, storms, fires, volcanoes | USGS, NASA EONET | minutes to hours |
+| Ports | 2,000 harbours and their ship calls | IMF PortWatch | weekly |
 
-> **The CEO of Uber Technologies bought $10.0 million of the company's stock**
-> Biggest insider purchase at this company in our records (before: $9.0 million)
-
-About 6 of these appear per week.
+Around them: market prices (TradingView), country figures (World Bank), city lights and yesterday's
+satellite picture (NASA GIBS). Everything opens in the same side panel, links to its original
+source, and lists what else is happening nearby. The date slider moves the whole screen back up to
+90 days. If a source does not answer, the page says so; nothing is simulated.
 
 ## What counts as unusual
+
+| Layer | Unusual | Very unusual |
+|---|---|---|
+| Shipping | the week is outside the range of 95% of the weeks in the year before, and at least 10% off | also a record for the year, and at least 20% off |
+| Trade | exports of $10 billion or more moved 25% in a year | 50% |
+| Earthquakes | magnitude 6 | magnitude 7, or a USGS orange or red alert |
+| Storms, fires | hurricane force; 25,000 acres | major hurricane; 100,000 acres |
+| World events | never marked: the source is sorted by machine and too noisy to judge | |
+
+These are plain thresholds ([`unusual.ts`](web/src/core/unusual.ts)), not predictions. Only the
+insider rules below have been tested against prices.
+
+## Insider alerts
 
 | Rule | Shown when |
 |---|---|
@@ -66,9 +83,13 @@ costs. A stock ticker can be reused by another company; it is matched to the mos
 ## How it works
 
 ```
+insider alerts
 SEC EDGAR ──(GitHub Actions, every weekday night)──> parse Form 4 ──> alert rules ──> feed.json ──> website
                                                                           ▲
 20-year database (3.3M filings) ──> small state files (data/feed) ────────┘
+
+UN Comtrade, World Bank ──(public-edge world-update, by hand)──> world.json ──> website
+PortWatch, GDELT, USGS, NASA ──(read live by the visitor's browser)──> website
 ```
 
 - **One set of rules** ([`alerts/rules.py`](src/public_edge/alerts/rules.py)) for both the 20-year
@@ -76,12 +97,12 @@ SEC EDGAR ──(GitHub Actions, every weekday night)──> parse Form 4 ──
   checks that the nightly state files give the same alerts as the full history.
 - **No server and no database in production.** The nightly job needs about 2 MB of CSV files.
 - **Polite to the SEC:** identifies itself and stays under the 10 requests per second limit.
-- **Seen from above:** every alert is a beam of light on the company's home city. The address comes
-  from the filing itself; coordinates come from open data (US ZIP codes, GeoNames), and an address
-  that cannot be placed safely gets no pin.
-- **Ready-made UI:** [react-globe.gl](https://github.com/vasturiano/react-globe.gl) (three.js),
-  [Mantine](https://mantine.dev) components and charts, TradingView's price widget. Earth at night:
-  NASA. City coordinates: GeoNames, CC BY 4.0.
+- **Places:** a company's address comes from the filing itself, coordinates from open data (US ZIP
+  codes; GeoNames, CC BY 4.0). An address that cannot be placed safely gets no pin.
+- **Ready-made parts:** [MapLibre](https://maplibre.org) globe with
+  [OpenFreeMap](https://openfreemap.org) tiles (© OpenMapTiles, © OpenStreetMap contributors),
+  [Mantine](https://mantine.dev) components, charts and search,
+  [TanStack](https://tanstack.com) Query and Virtual, Zustand, react-resizable-panels.
 
 Python (pandas, SQLAlchemy, FastAPI, Typer), React + TypeScript + Vite, Docker, GitHub Actions.
 
@@ -94,7 +115,9 @@ cp .env.example .env                                # put your own name and emai
 pytest
 
 public-edge alerts-update        # new filings from SEC EDGAR -> web/public/data/feed.json
+public-edge world-update         # trade and country figures, about 30 minutes
 cd web && npm install && npm run dev
+npm test && npm run build && npm run test:browser
 ```
 
 <details>
@@ -116,7 +139,7 @@ Earlier research in this repository: [cluster-buy backtest](reports/backtest_clu
 
 ## Next
 
-Spain (CNMV), then other signals that most people ignore, each tested the same way before it is shown.
+Test the shipping signal against prices the way the insider alerts were tested; add Spain (CNMV).
 
 ## Disclaimer
 

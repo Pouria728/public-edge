@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import type { DailyShips, Passage, World } from "./model";
+import { ago, money, signed } from "./format";
+import { arc, km } from "./geo";
+import { headline, parseGdelt } from "./sources";
+import { natureLevel, passageState, quakeLevel, tradeShifts, weekly } from "./unusual";
+
+const passage: Passage = { id: "p", name: "Test Strait", lat: 0, lon: 0, industries: [] };
+/** 400 days that wobble by a few ships, then a last week at a chosen level. */
+const days = (base: number, last: number): DailyShips[] =>
+  Array.from({ length: 400 }, (_, i) => ({ date: new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10), total: i >= 393 ? last : base + ((i * 7) % 5) - 2, tanker: 0, container: 0 }));
+const state = (base: number, last: number) => {
+  const d = days(base, last);
+  return passageState(passage, d, weekly(d), d.length - 1)!;
+};
+
+describe("shipping passages", () => {
+  it("stays quiet in a normal week", () => expect(state(100, 100).level).toBe(0));
+  it("ignores small moves even at a record", () => expect(state(100, 94)).toMatchObject({ level: 0, record: "lowest" }));
+  it("marks a clear drop, and a large one more strongly", () => {
+    expect(state(100, 85).level).toBe(1);
+    expect(state(100, 60)).toMatchObject({ level: 2, record: "lowest" });
+    expect(state(100, 60).change).toBeCloseTo(-0.4, 2);
+  });
+  it("does not judge passages with almost no traffic", () => expect(state(3, 0).level).toBe(0));
+  it("needs half a year of history", () => {
+    const d = days(100, 50).slice(-100);
+    expect(passageState(passage, d, weekly(d), 99)).toBeNull();
+  });
+});
+
+describe("natural events", () => {
+  it("grades earthquakes", () => {
+    expect([quakeLevel(5.9, null), quakeLevel(6, null), quakeLevel(7, null), quakeLevel(5.5, "red"), quakeLevel(5.5, "green")]).toEqual([0, 1, 2, 2, 0]);
+  });
+  it("grades storms and fires, and never guesses without a size", () => {
+    expect([natureLevel("kts", 50), natureLevel("kts", 64), natureLevel("kts", 100), natureLevel("acres", 30_000), natureLevel(null, null)]).toEqual([0, 1, 2, 1, 0]);
+  });
+});
+
+it("finds trade that moved, and leaves out small or missing flows", () => {
+  const p = (iso3: string, now: number | null, before: number | null) => ({ iso3, x: [now, before] as [number | null, number | null], m: [null, null] as [null, null] });
+  const world = { updated: "", countries: {}, trade: { AAA: { year: 2025, exports: [1, 1], imports: [1, 1], partners: [p("BBB", 30e9, 20e9), p("CCC", 1e9, 5e9), p("DDD", 20e9, 19e9), p("EEE", null, 20e9), p("FFF", 13e9, 10e9)] } } } as World;
+  expect(tradeShifts(world).map((s) => [s.to, s.level])).toEqual([["BBB", 2], ["FFF", 1], ["DDD", 0]]);
+});
+
+describe("world events", () => {
+  it("reads headlines from addresses, or gives up", () => {
+    expect(headline("https://x.com/news/2026/12/port-workers-begin-strike-in-genoa-12345678.html")).toBe("Port workers begin strike in genoa");
+    expect(headline("https://x.com/a/98231")).toBeNull();
+  });
+  const row = (o: Record<number, string>) => Array.from({ length: 61 }, (_, i) => o[i] ?? "").join("\t");
+  const base = { 0: "1", 6: "ITALY", 28: "14", 33: "4", 34: "-2", 51: "4", 52: "Genoa, Liguria, Italy", 56: "44.4", 57: "8.9", 59: "20261223101500", 60: "https://x.com/port-workers-begin-strike-in-genoa" };
+  it("keeps one entry per article, and only events pinned to a city", () => {
+    const out = parseGdelt([row(base), row({ ...base, 0: "2", 33: "9" }), row({ ...base, 51: "1", 60: "https://x.com/something-else-happened-over-there" }), row({ ...base, 28: "01", 60: "https://x.com/a-politician-said-a-few-words" }), ""].join("\n"));
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ id: "news:2", time: "2026-12-23T10:15:00Z", lat: 44.4, metric: "9 reports", data: { kind: "Protest", actors: ["Italy"] } });
+  });
+});
+
+describe("helpers", () => {
+  it("measures distance and keeps lines whole over the date line", () => {
+    expect(km({ lat: 40.4, lon: -3.7 }, { lat: 48.9, lon: 2.35 })).toBeGreaterThan(1040);
+    const line = arc([140, 36], [-122, 37]);
+    expect(line.every((p, i) => !i || Math.abs(p[0] - line[i - 1][0]) < 90)).toBe(true);
+  });
+  it("writes numbers for people", () => {
+    expect([money(253_000), money(999_900_000), money(3.1e12), signed(-0.274)]).toEqual(["$253k", "$1.0B", "$3.1T", "\u221227%"]);
+    expect(ago("2026-12-23T10:00:00Z", Date.parse("2026-12-23T12:00:00Z"))).toBe("2 h ago");
+  });
+});

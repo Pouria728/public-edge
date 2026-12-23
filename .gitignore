@@ -10,3 +10,5 @@ data/raw/
 *.zip
 !tests/fixtures/*.zip
 data/*.db
+web/test-results/
+web/playwright-report/

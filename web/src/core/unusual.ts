@@ -1,0 +1,58 @@
+/** Every rule that decides what counts as unusual, in one place. */
+import type { DailyShips, Level, Passage, PassageState, TradeShift, World } from "./model";
+
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+export const quantile = (sorted: number[], q: number) => {
+  const i = (sorted.length - 1) * q;
+  const lo = Math.floor(i);
+  return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (i - lo);
+};
+
+/** 7-day averages; entry i covers the week that ends on day i. */
+export const weekly = (days: DailyShips[], key: "total" | "tanker" | "container" = "total") =>
+  days.map((_, i) => (i < 6 ? NaN : mean(days.slice(i - 6, i + 1).map((d) => d[key]))));
+
+/**
+ * A passage is unusual when its last week falls outside the range that held 95% of the weeks of the
+ * year before, and very unusual when it also beats every one of them by a wide margin.
+ */
+export function passageState(passage: Passage, days: DailyShips[], weeks: number[], end: number): PassageState | null {
+  const history = weeks.slice(Math.max(6, end - 371), end - 6).sort((a, b) => a - b);
+  if (end < 6 || history.length < 180) return null;
+  const now = weeks[end];
+  const usual = quantile(history, 0.5);
+  const low = quantile(history, 0.025);
+  const high = quantile(history, 0.975);
+  const change = usual ? now / usual - 1 : 0;
+  const record = now < history[0] ? "lowest" : now > history[history.length - 1] ? "highest" : null;
+  let level: Level = 0;
+  // Under 5 ships a day one ship more or less already looks dramatic.
+  if (usual >= 5 && (now < low || now > high) && Math.abs(change) >= 0.1) level = record && Math.abs(change) >= 0.2 ? 2 : 1;
+  return { passage, through: days[end].date, now, usual, low, high, change, level, record };
+}
+
+/** About 130 earthquakes a year reach magnitude 6, about 15 reach 7. */
+export const quakeLevel = (mag: number, pager: string | null): Level =>
+  mag >= 7 || pager === "orange" || pager === "red" ? 2 : mag >= 6 ? 1 : 0;
+
+/** Hurricane force, then major hurricane; fires larger than 100 and 400 square kilometres. */
+export function natureLevel(unit: string | null, size: number | null): Level {
+  if (size == null) return 0;
+  if (unit === "kts") return size >= 96 ? 2 : size >= 64 ? 1 : 0;
+  if (unit === "acres") return size >= 100_000 ? 2 : size >= 25_000 ? 1 : 0;
+  return 0;
+}
+
+/** Exports worth at least $10 billion that moved by a quarter (unusual) or a half (very unusual). */
+export function tradeShifts(world: World): TradeShift[] {
+  const out: TradeShift[] = [];
+  for (const [from, t] of Object.entries(world.trade))
+    for (const p of t.partners) {
+      const [now, before] = p.x;
+      if (!now || !before || Math.max(now, before) < 10e9) continue;
+      const change = now / before - 1;
+      const size = Math.abs(change);
+      out.push({ from, to: p.iso3, year: t.year, now, before, change, level: size >= 0.5 ? 2 : size >= 0.25 ? 1 : 0 });
+    }
+  return out.sort((a, b) => Math.abs(b.now - b.before) - Math.abs(a.now - a.before));
+}

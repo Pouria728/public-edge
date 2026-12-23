@@ -1,0 +1,127 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** Outside services are replaced with small fixed answers, so a failure here is always ours. */
+const day = (back: number) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
+const json = (body: unknown) => ({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
+
+const PASSAGES = [["p1", "Suez Canal", 30.6, 32.3, 60, 36], ["p2", "Panama Canal", 9.1, -79.7, 35, 35]] as const;
+const PORT = { portid: "port1", portname: "Rotterdam", country: "Netherlands", ISO3: "NLD", lat: 51.95, lon: 4.1, vessel_count_total: 30000, industry_top1: "Oil", industry_top2: "", industry_top3: "" };
+
+async function open(page: Page, hash = "", broken: string[] = []) {
+  await page.route(/^https?:\/\/(?!localhost)/, (route) => {
+    const url = decodeURIComponent(route.request().url()).replaceAll("+", " ");
+    if (broken.some((b) => url.includes(b))) return route.fulfill({ status: 503 });
+    const features = (rows: object[]) => route.fulfill(json({ features: rows.map((attributes) => ({ attributes })) }));
+    if (url.includes("PortWatch_chokepoints_database"))
+      return features(PASSAGES.map(([portid, portname, lat, lon]) => ({ ...PORT, portid, portname, lat, lon })));
+    if (url.includes("Daily_Chokepoints_Data")) {
+      const cut = day(230);
+      const old = url.includes(" AND ");
+      return features(Array.from({ length: 472 }, (_, i) => 475 - i).filter((b) => day(b) < cut === old).flatMap((b) =>
+        PASSAGES.map(([portid, , , , usual, now]) => ({ date: day(b), portid, n_total: b < 10 ? now : usual + (b % 3), n_tanker: 10, n_container: 10 }))));
+    }
+    if (url.includes("PortWatch_ports_database")) return features(url.includes("resultOffset=0") ? [PORT] : []);
+    if (url.includes("Daily_Ports_Data")) return features(Array.from({ length: 300 }, (_, i) => ({ date: day(303 - i), portcalls: 80, portcalls_tanker: 20, portcalls_container: 30 })));
+    if (url.includes("earthquake.usgs.gov"))
+      return route.fulfill(json({ features: [
+        { id: "big", properties: { mag: 7.2, place: "Test Island", time: Date.now() - 36e5, url: "https://example.org", alert: null }, geometry: { coordinates: [33, 31, 10] } },
+        { id: "old", properties: { mag: 6.4, place: "Old Town", time: Date.now() - 40 * 864e5, url: "https://example.org", alert: null }, geometry: { coordinates: [100, 0, 10] } },
+      ] }));
+    if (url.includes("eonet")) return route.fulfill(json({ events: [] }));
+    return route.abort();
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`./${hash}`);
+  return errors;
+}
+const feed = (page: Page) => page.getByTestId("feed");
+
+test("the first screen shows what is unusual, with every layer in reach", async ({ page }) => {
+  const errors = await open(page);
+  await expect(feed(page).getByText(/fewer ships than usual, Suez Canal/)).toBeVisible();
+  await expect(feed(page).getByText("Earthquake, Test Island")).toBeVisible();
+  await expect(feed(page).getByText(/Panama/)).toHaveCount(0);
+  await expect(feed(page).getByText("Earthquake, Old Town")).toHaveCount(0);
+  for (const name of ["Shipping passages", "Trade that moved", "Insider mood", "Markets"]) await expect(page.getByRole("heading", { name })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("turning a layer off removes it from the list", async ({ page }) => {
+  await open(page);
+  await expect(feed(page).getByText(/Suez Canal/)).toBeVisible();
+  await page.getByRole("switch", { name: "Show Shipping passages" }).click({ force: true });
+  await expect(feed(page).getByText(/Suez Canal/)).toHaveCount(0);
+  await expect(feed(page).getByText("Earthquake, Test Island")).toBeVisible();
+});
+
+test("opening a passage explains it, links what is nearby, and goes back", async ({ page }) => {
+  await open(page);
+  await feed(page).getByText(/Suez Canal/).click();
+  await expect(page.getByRole("heading", { name: "Suez Canal", exact: true })).toBeVisible();
+  await expect(page.getByText("Ships a day, one year")).toBeVisible();
+  await expect(page).toHaveURL(/#\/passage:p1/);
+  await page.locator(".inspector").getByText("Earthquake, Test Island").click();
+  await expect(page.getByRole("link", { name: "Open at USGS" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Suez Canal", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(feed(page)).toBeVisible();
+});
+
+test("search opens a country with its partners as counted by both sides", async ({ page }) => {
+  await open(page);
+  await expect(page.locator(".line.shift").first()).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder(/Country, company/).fill("germany");
+  await page.getByRole("button", { name: /Germany/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Germany", exact: true })).toBeVisible();
+  await expect(page.getByText("Exports, seen from both sides")).toBeVisible();
+  await page.getByRole("button", { name: "Open as workspace" }).click();
+  await expect(page.locator(".inspector.wide")).toBeVisible();
+  expect((await page.locator(".inspector").boundingBox())!.width).toBeGreaterThan(700);
+});
+
+test("moving the date shows what was unusual then", async ({ page }) => {
+  await open(page);
+  await expect(feed(page).getByText("Earthquake, Test Island")).toBeVisible();
+  const slider = page.getByRole("slider", { name: "Date shown" });
+  for (let i = 0; i < 39; i++) await slider.press("ArrowLeft");
+  await expect(feed(page).getByText("Earthquake, Old Town")).toBeVisible();
+  await expect(feed(page).getByText("Earthquake, Test Island")).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to today" }).click();
+  await expect(feed(page).getByText("Earthquake, Test Island")).toBeVisible();
+});
+
+test("an insider purchase shows who bought and the SEC report", async ({ page }) => {
+  await open(page);
+  await page.locator(".segments, .head-controls").getByText("30d").click();
+  await feed(page).locator(".row", { hasText: "bought" }).first().click();
+  await expect(page.getByText("Who bought")).toBeVisible();
+  await expect(page.locator(".pair a").first()).toHaveAttribute("href", /sec\.gov/);
+});
+
+test("a source that is down is named, and the rest keeps working", async ({ page }) => {
+  await open(page, "", ["earthquake.usgs.gov"]);
+  await expect(page.getByRole("button", { name: /sources down/ })).toBeVisible({ timeout: 25_000 });
+  await page.getByRole("button", { name: /sources down/ }).click();
+  await expect(page.locator(".sources").getByText("Not answering").first()).toBeVisible();
+  await expect(feed(page).getByText(/Suez Canal/)).toBeVisible();
+});
+
+test("a link opens straight on a port", async ({ page }) => {
+  await open(page, "#/port:port1");
+  await expect(page.getByRole("heading", { name: "Port of Rotterdam" })).toBeVisible();
+  await expect(page.getByText(/Weekly average to/)).toBeVisible();
+});
+
+test("on a phone nothing is wider than the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await expect(feed(page).getByText(/Suez Canal/)).toBeVisible();
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(await wide()).toBeLessThanOrEqual(0);
+  await page.getByRole("tab", { name: "Numbers" }).click();
+  await expect(page.getByRole("heading", { name: "Trade that moved" })).toBeVisible();
+  expect(await wide()).toBeLessThanOrEqual(0);
+});

@@ -1,0 +1,102 @@
+import { SegmentedControl, Switch, Tooltip } from "@mantine/core";
+import type { LayerId } from "../core/model";
+import { SOURCES, type SourceId } from "../core/sources";
+import { useStore, type View } from "../core/store";
+import { usePicture } from "../core/useWorld";
+import { ago, shortDay } from "../core/format";
+import { Glyph, HEAT } from "../map/shapes";
+
+const LAYERS: { id: LayerId; name: string; hint: string; sources: SourceId[] }[] = [
+  { id: "insider", name: "Insider buying", hint: "Bosses buying their own company's shares", sources: ["insider"] },
+  { id: "shipping", name: "Shipping passages", hint: "Ships through 28 straits and canals", sources: ["passages"] },
+  { id: "trade", name: "Trade flows", hint: "Largest flows, and the ones that moved most", sources: ["world"] },
+  { id: "news", name: "World events", hint: "Reported in the last two hours", sources: ["news"] },
+  { id: "earth", name: "Earth", hint: "Earthquakes, storms, fires, volcanoes", sources: ["quakes", "nature"] },
+  { id: "ports", name: "Ports", hint: "2,000 harbours, sized by ship traffic", sources: ["ports"] },
+];
+
+export default function LayerRail() {
+  const { layers, toggle, only, view, set, back } = useStore();
+  const { signals, q, shifts, insiderThrough, states, asOf } = usePicture();
+  const note = (id: LayerId) => {
+    if (id === "insider" && q.insider.data && insiderThrough < asOf) return `to ${shortDay(insiderThrough)}`;
+    if (id === "shipping" && states[0]) return `to ${shortDay(states[0].through)}`;
+    if (id === "trade" && shifts[0]) return `year ${shifts[0].year}`;
+    if (id === "news" && back) return "live only";
+    if (id === "ports") return "";
+    return "";
+  };
+  return (
+    <div className="rail">
+      <h2>Layers</h2>
+      {LAYERS.map((l) => {
+        const list = signals.filter((s) => s.layer === l.id);
+        const odd = l.id === "trade" ? shifts.filter((s) => s.level).length : list.filter((s) => s.level).length;
+        const total = l.id === "trade" ? shifts.length : l.id === "ports" ? (q.ports.data?.length ?? 0) : list.length;
+        const failed = l.sources.some((s) => q[s].isError && !q[s].data);
+        const loading = l.sources.some((s) => q[s].isPending);
+        return (
+          <div key={l.id} className={`layer${layers[l.id] ? "" : " off"}`}>
+            <Tooltip label={`${l.hint}. Click to show only this`} position="right" openDelay={300}>
+              <button className="layer-name" onClick={() => only(l.id)}>
+                <Glyph layer={l.id} level={odd ? 1 : 0} />
+                {l.name}
+              </button>
+            </Tooltip>
+            <Switch size="xs" checked={layers[l.id]} onChange={() => toggle(l.id)} aria-label={`Show ${l.name}`} />
+            <div className="layer-state">
+              {failed ? <b className="bad">Not available now</b> : loading ? "Loading" : (
+                <>
+                  {odd > 0 && <b>{odd} unusual</b>}
+                  <span>{total.toLocaleString("en-US")} in all</span>
+                  <span>{note(l.id)}</span>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      <h2>Surface</h2>
+      <SegmentedControl
+        size="xs" fullWidth value={view} onChange={(v) => set({ view: v as View })}
+        data={[{ value: "graphite", label: "Plain" }, { value: "night", label: "City lights" }, { value: "satellite", label: "Satellite" }]}
+      />
+      <p className="hint">
+        {view === "satellite" ? `NASA satellite picture of ${shortDay(back ? asOf : new Date(Date.now() - 864e5).toISOString())}.` : view === "night" ? "City lights photographed by NASA, 2016." : "Base map without pictures."}
+      </p>
+      <h2>Colours</h2>
+      <ul className="legend">
+        <li><i style={{ background: HEAT[0] }} /> Normal</li>
+        <li><i style={{ background: HEAT[1] }} /> Unusual</li>
+        <li><i style={{ background: HEAT[2] }} /> Very unusual</li>
+      </ul>
+    </div>
+  );
+}
+
+export function SourceList() {
+  const { q, insiderThrough, states } = usePicture();
+  return (
+    <div className="sources">
+      {(Object.keys(SOURCES) as SourceId[]).map((id) => {
+        const s = SOURCES[id];
+        const x = q[id];
+        const through = id === "insider" && x.data ? insiderThrough : id === "passages" ? states[0]?.through : id === "world" ? q.world.data?.updated : null;
+        return (
+          <div key={id}>
+            <i className={`dot ${x.isError ? "bad" : x.isPending ? "wait" : "ok"}`} />
+            <div>
+              <b>{s.covers}</b> <a href={s.url} target="_blank" rel="noreferrer">{s.name}</a>
+              <p>
+                {x.isError ? `Not answering${x.data ? ", showing the last copy" : ""}.` : x.isPending ? "Loading." : `Read ${ago(new Date(x.dataUpdatedAt).toISOString())}.`}
+                {through && ` Data to ${shortDay(through)}.`} {s.cadence}.
+              </p>
+              <p>{s.note}</p>
+            </div>
+            {x.isError && <button className="link" onClick={() => void x.refetch()}>Try again</button>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

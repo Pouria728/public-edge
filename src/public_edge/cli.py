@@ -179,5 +179,17 @@ def alerts_update(
     typer.echo(f"{len(data['alerts'])} alerts, data through {data['data_through']}")
 
 
+@app.command("world-update")
+def world_update(
+    latest: int = typer.Option(..., help="Newest trade year to look for, e.g. 2025"),
+    out: Path = typer.Option(Path("web/public/data/world.json")),
+) -> None:
+    """Refresh the country snapshot (UN Comtrade and World Bank). Takes about half an hour."""
+    from public_edge.trade import world
+
+    data = world.update(out, latest)
+    typer.echo(f"{len(data['trade'])} countries with trade partners")
+
+
 if __name__ == "__main__":
     app()

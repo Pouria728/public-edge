@@ -1,0 +1,20 @@
+export const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+export const addDays = (d: string, n: number) => iso(Date.parse(d) + n * 864e5);
+const date = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
+export const day = (d: string) => date(d, { day: "numeric", month: "short", year: "numeric" });
+export const shortDay = (d: string) => date(d, { day: "numeric", month: "short" });
+export const monthName = (ym: string) => date(`${ym}-01`, { month: "short", year: "numeric" });
+export const percent = (x: number) => `${Math.round(x * 100)}%`;
+export const signed = (x: number) => `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${Math.abs(Math.round(x * 100))}%`;
+export const count = (x: number) => (x < 10 ? x.toFixed(1) : Math.round(x).toLocaleString("en-US"));
+
+export function money(x: number) {
+  const [n, u] = x >= 999.5e9 ? [x / 1e12, "T"] : x >= 999.5e6 ? [x / 1e9, "B"] : x >= 999.5e3 ? [x / 1e6, "M"] : [x / 1e3, "k"];
+  return `$${n >= 100 || u === "k" ? Math.round(n) : n.toFixed(1)}${u}`;
+}
+/** "12 min ago" for the last day, then the date. */
+export function ago(time: string, now = Date.now()) {
+  if (time.length <= 10) return shortDay(time);
+  const m = Math.max(0, Math.round((now - Date.parse(time)) / 6e4));
+  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : shortDay(time);
+}

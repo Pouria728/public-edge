@@ -1,0 +1,53 @@
+import { memo, useEffect, useRef } from "react";
+
+/** TradingView's free official widgets, themed to match. */
+function Widget({ script, config, height }: { script: string; config: object; height: number | string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const text = JSON.stringify({ colorTheme: "dark", isTransparent: true, locale: "en", width: "100%", ...config });
+  useEffect(() => {
+    const host = box.current;
+    if (!host) return;
+    // Wait a moment, so quickly closed panels never start loading.
+    const timer = setTimeout(() => {
+      host.innerHTML = '<div class="tradingview-widget-container__widget"></div>';
+      const s = document.createElement("script");
+      s.src = `https://s3.tradingview.com/external-embedding/embed-widget-${script}.js`;
+      s.async = true;
+      s.text = text;
+      host.appendChild(s);
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      host.innerHTML = "";
+    };
+  }, [script, text]);
+  // color-scheme: a frame whose scheme differs from the page's is painted on white.
+  return <div ref={box} className="tradingview-widget-container" style={{ height, colorScheme: "light" }} />;
+}
+
+export const Ticker = memo(() => (
+  <Widget script="ticker-tape" height={44} config={{
+    displayMode: "compact", showSymbolLogo: false,
+    symbols: [
+      ["FOREXCOM:SPXUSD", "S&P 500"], ["FOREXCOM:NSXUSD", "Nasdaq 100"], ["INDEX:STOXX50E", "Euro Stoxx 50"], ["INDEX:NKY", "Nikkei 225"],
+      ["TVC:UKOIL", "Brent oil"], ["TVC:GOLD", "Gold"], ["FX:EURUSD", "Euro"], ["FX_IDC:USDCNY", "Dollar in yuan"], ["TVC:US10Y", "US 10-year"], ["BITSTAMP:BTCUSD", "Bitcoin"],
+    ].map(([proName, title]) => ({ proName, title })),
+  }} />
+));
+
+export const PriceChart = memo(({ ticker, height = 200 }: { ticker: string; height?: number }) => (
+  <Widget script="mini-symbol-overview" height={height} config={{
+    symbol: ticker, height, dateRange: "12M", trendLineColor: "#c9ced8", underLineColor: "rgba(201,206,216,0.16)", underLineBottomColor: "rgba(201,206,216,0)",
+  }} />
+));
+
+export const Markets = memo(() => (
+  <Widget script="market-overview" height="100%" config={{
+    height: "100%", dateRange: "1M", showChart: false, showSymbolLogo: false, showFloatingTooltip: false,
+    tabs: [
+      { title: "Resources", symbols: [["TVC:UKOIL", "Brent oil"], ["TVC:USOIL", "US oil"], ["CAPITALCOM:NATURALGAS", "Natural gas"], ["TVC:GOLD", "Gold"], ["CAPITALCOM:COPPER", "Copper"], ["CAPITALCOM:WHEAT", "Wheat"]] },
+      { title: "Shares", symbols: [["FOREXCOM:SPXUSD", "S&P 500"], ["FOREXCOM:NSXUSD", "Nasdaq 100"], ["INDEX:STOXX50E", "Euro Stoxx 50"], ["INDEX:NKY", "Nikkei 225"], ["AMEX:FXI", "China large caps"]] },
+      { title: "Shipping", symbols: [["NYSE:ZIM", "ZIM"], ["NYSE:MATX", "Matson"], ["NYSE:FRO", "Frontline"], ["NYSE:STNG", "Scorpio Tankers"], ["AMEX:BDRY", "Dry bulk freight"]] },
+    ].map((t) => ({ title: t.title, symbols: t.symbols.map(([s, d]) => ({ s, d })) })),
+  }} />
+));

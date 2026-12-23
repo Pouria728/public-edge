@@ -1,0 +1,279 @@
+import { useMemo } from "react";
+import { ActionIcon, Button, Tooltip } from "@mantine/core";
+import { AreaChart, BarChart } from "@mantine/charts";
+import { IconArrowLeft, IconArrowsDiagonal, IconArrowsDiagonalMinimize2 } from "@tabler/icons-react";
+import type { DailyShips, Level, PassageState, Signal } from "../core/model";
+import { ago, count, day, money, percent, shortDay, signed } from "../core/format";
+import { countryAt, km } from "../core/geo";
+import { locate } from "../core/locate";
+import { SOURCES, usePortCalls } from "../core/sources";
+import { useStore } from "../core/store";
+import { weekly } from "../core/unusual";
+import { usePicture } from "../core/useWorld";
+import { Glyph } from "../map/shapes";
+import { Fact, LevelTag, Out, Section, SignalRow } from "./parts";
+import { PriceChart } from "./TradingView";
+
+export const shortName = (n: string) =>
+  n.replace(/^United States of America$/, "United States").replace(/^United Kingdom.*/, "United Kingdom").replace(/ \(.*\)$/, "").replace(/^Republic of Korea$/, "South Korea").replace(/^Russian Federation$/, "Russia").replace(/^Viet Nam$/, "Vietnam");
+
+const Head = ({ kind, title, level, sub }: { kind: string; title: string; level?: Level; sub?: string }) => (
+  <header className="subject">
+    <p>{kind}{level !== undefined && <LevelTag level={level} />}</p>
+    <h2>{title}</h2>
+    {sub && <p className="sub">{sub}</p>}
+  </header>
+);
+
+function ShipChart({ days, range }: { days: DailyShips[]; range?: PassageState }) {
+  const data = useMemo(() => {
+    const t = weekly(days), k = weekly(days, "tanker"), c = weekly(days, "container");
+    return days.map((d, i) => ({ date: shortDay(d.date), Tankers: +k[i].toFixed(1), Containers: +c[i].toFixed(1), Other: +(t[i] - k[i] - c[i]).toFixed(1) })).slice(6).filter((_, i, a) => (a.length - 1 - i) % 3 === 0);
+  }, [days]);
+  return (
+    <AreaChart h={190} type="stacked" data={data} dataKey="date" withDots={false} withLegend curveType="linear" strokeWidth={1.2} fillOpacity={0.35} withGradient={false} gridAxis="none" valueFormatter={(v) => count(v)}
+      xAxisProps={{ interval: Math.floor(data.length / 5) }} yAxisProps={{ width: 30 }}
+      series={[{ name: "Tankers", color: "gray.3" }, { name: "Containers", color: "gray.5" }, { name: "Other", color: "gray.7" }]}
+      referenceLines={range && [{ y: range.usual, color: "orange.3", label: "usual", labelPosition: "insideTopRight" }]} />
+  );
+}
+
+/** What connects the layers: everything else we know about the same place. */
+function Nearby({ id, radius = 600 }: { id: string; radius?: number }) {
+  const pic = usePicture();
+  const { select } = useStore();
+  const here = locate(id, pic);
+  const found = useMemo(() => {
+    if (!here) return null;
+    const near = <T extends { lat: number | null; lon: number | null }>(xs: T[], r: number) =>
+      xs.flatMap((x) => (x.lat == null ? [] : [{ x, d: km(here, x) }])).filter((v) => v.d <= r).sort((a, b) => a.d - b.d);
+    return {
+      signals: near(pic.signals.filter((s) => s.id !== id), radius).sort((a, b) => b.x.level - a.x.level || a.d - b.d).slice(0, 8),
+      ports: near((pic.q.ports.data ?? []).filter((p) => `port:${p.id}` !== id), radius / 2).sort((a, b) => b.x.ships - a.x.ships).slice(0, 5),
+      country: countryAt(pic.shapes, here.lat, here.lon),
+    };
+  }, [here?.lat, here?.lon, pic.signals, pic.q.ports.data, pic.shapes, id, radius]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!found) return null;
+  const c = found.country && pic.q.world.data?.countries[found.country];
+  return (
+    <Section title={`Within ${radius} km`} aside={c && <button className="link" onClick={() => select(`country:${found.country}`)}>Open {shortName(c.name)}</button>}>
+      {found.signals.map(({ x, d }) => <SignalRow key={x.id} s={x} aside={`${Math.round(d)} km away`} />)}
+      {found.ports.map(({ x, d }) => (
+        <button key={x.id} className="row" onClick={() => select(`port:${x.id}`)}>
+          <Glyph layer="ports" />
+          <span className="row-main"><span className="row-title">Port of {x.name}</span><span className="row-sub">{Math.round(d)} km away</span></span>
+          <span className="metric l0">{count(x.ships / 365)}/day</span>
+        </button>
+      ))}
+      {!found.signals.length && !found.ports.length && <p className="empty">Nothing else on record close to here in this period.</p>}
+    </Section>
+  );
+}
+
+function Insider({ s }: { s: Signal & { layer: "insider" } }) {
+  const a = s.data;
+  const { all, q } = usePicture();
+  const table = q.insider.data?.evidence.table;
+  const row = (w: string) => table?.find((r) => r.rule === a.rules[0] && r.window === w && r.period === "all");
+  const news = row("reaction"), year = row("12m");
+  const others = all.filter((x) => x.layer === "insider" && x.data.ticker === a.ticker && x.id !== s.id);
+  return (
+    <>
+      <Head kind="Insider buying" title={a.headline} level={s.level} sub={`Made public ${day(a.date)}${a.place ? `, ${a.place.city}` : ""}`} />
+      <div className="columns">
+        <Section title="Why it stands out">{a.reasons.map((r) => <p key={r}>{r}</p>)}</Section>
+        <Section title={`${a.ticker}, last 12 months`} aside={<Out href={`https://www.tradingview.com/symbols/${a.ticker}/`}>TradingView</Out>}><PriceChart ticker={a.ticker} /></Section>
+        <Section title="Who bought" aside={<span>Names open the SEC report</span>}>
+          {a.purchases.map((p) => (
+            <div key={p.url} className="pair">
+              <span><Out href={p.url}>{p.name}</Out><small>{p.role}</small></span>
+              <span className="num">{money(p.value)}<small>at ${p.price.toLocaleString("en-US")}, {shortDay(p.bought)}</small></span>
+            </div>
+          ))}
+        </Section>
+        {news && year && (
+          <Section title={`After ${news.n.toLocaleString("en-US")} alerts like this`}>
+            <dl className="facts"><Fact label="Beat similar shares on the news">{percent(news.beat)}</Fact><Fact label="Beat them a year later">{percent(year.beat)}</Fact></dl>
+            <p className="hint">50% is a coin flip. An alert says something unusual happened, not that you should buy.</p>
+          </Section>
+        )}
+        {others.length > 0 && <Section title={`Earlier at ${a.company}`}>{others.map((o) => <SignalRow key={o.id} s={o} />)}</Section>}
+        <Nearby id={s.id} />
+      </div>
+    </>
+  );
+}
+
+function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
+  const p = s.data;
+  const { passages } = usePicture();
+  const days = useMemo(() => {
+    const d = passages.find((x) => x.passage.id === p.passage.id)!.days;
+    const end = d.findIndex((x) => x.date === p.through);
+    return d.slice(Math.max(0, end - 371), end + 1);
+  }, [passages, p]);
+  const kinds = (["tanker", "container"] as const).map((k) => {
+    const w = weekly(days, k), h = w.slice(6, -7).sort((a, b) => a - b);
+    return { k, now: w.at(-1)!, usual: h[Math.floor(h.length / 2)] };
+  });
+  return (
+    <>
+      <Head kind="Shipping passage" title={p.passage.name} level={p.level} sub={s.detail} />
+      <div className="columns">
+        <Section title="Ships a day, one year" aside={<span>Weekly average to {shortDay(p.through)}</span>}><ShipChart days={days} range={p} /></Section>
+        <Section title="Compared with its own year">
+          <dl className="facts">
+            <Fact label="Last week">{count(p.now)}</Fact><Fact label="Usual">{count(p.usual)}</Fact>
+            <Fact label="Normal range">{count(p.low)} to {count(p.high)}</Fact><Fact label="Difference"><span className={`metric l${p.level}`}>{signed(p.change)}</span></Fact>
+            {kinds.map((x) => <Fact key={x.k} label={x.k === "tanker" ? "Tankers" : "Container ships"}>{count(x.now)}, {x.usual ? signed(x.now / x.usual - 1) : "no change"}</Fact>)}
+          </dl>
+          <p className="hint">Unusual means outside the range of 95% of the weeks in the year before. Holidays and weather can do that too.</p>
+        </Section>
+        {p.passage.industries.length > 0 && <Section title="What usually passes"><p>{p.passage.industries.join(", ")}</p></Section>}
+        <Nearby id={s.id} radius={800} />
+        <p className="hint">Source: <Out href="https://portwatch.imf.org">IMF PortWatch</Out>. {SOURCES.passages.note}</p>
+      </div>
+    </>
+  );
+}
+
+function PortView({ id }: { id: string }) {
+  const { q } = usePicture();
+  const { select } = useStore();
+  const p = q.ports.data?.find((x) => x.id === id);
+  const calls = usePortCalls(id);
+  if (!p) return <p className="empty">{q.ports.isPending ? "Loading ports" : "This port is not in the list."}</p>;
+  return (
+    <>
+      <Head kind="Port" title={`Port of ${p.name}`} sub={`${p.country}. About ${count(p.ships / 365)} ships a day`} />
+      <div className="columns">
+        <Section title="Ship calls a day, one year" aside={calls.data?.length ? <span>Weekly average to {shortDay(calls.data.at(-1)!.date)}</span> : undefined}>
+          {calls.isError ? <p className="empty">The daily numbers could not be loaded.</p> : calls.data?.length ? <ShipChart days={calls.data} /> : <p className="empty">{calls.isPending ? "Loading daily numbers" : "No daily numbers for this port."}</p>}
+        </Section>
+        {p.industries.length > 0 && <Section title="Main goods"><p>{p.industries.join(", ")}</p></Section>}
+        {q.world.data?.countries[p.iso3] && <button className="link" onClick={() => select(`country:${p.iso3}`)}>Open {shortName(q.world.data.countries[p.iso3].name)}</button>}
+        <Nearby id={`port:${id}`} />
+      </div>
+    </>
+  );
+}
+
+function CountryView({ iso3 }: { iso3: string }) {
+  const pic = usePicture();
+  const { select } = useStore();
+  const world = pic.q.world.data;
+  const c = world?.countries[iso3];
+  const inside = useMemo(() => {
+    const shape = pic.shapes.filter((s) => s.properties.iso3 === iso3);
+    return shape.length ? pic.signals.filter((s) => s.lat != null && countryAt(shape, s.lat, s.lon!)).sort((a, b) => b.level - a.level || b.time.localeCompare(a.time)) : [];
+  }, [pic.shapes, pic.signals, iso3]);
+  if (!world || !c) return <p className="empty">{pic.q.world.isPending ? "Loading" : "No country record for this place."}</p>;
+  const t = world.trade[iso3];
+  const name = (k: string) => shortName(world.countries[k]?.name ?? k);
+  const ind = c.indicators;
+  const ports = (pic.q.ports.data ?? []).filter((p) => p.iso3 === iso3).slice(0, 6);
+  const change = (p: [number | null, number | null]) => (p[0] && p[1] ? signed(p[0] / p[1] - 1) : "");
+  // The same trade as the partner's own customs counted it.
+  const mirror = (k: string) => world.trade[k]?.partners.find((p) => p.iso3 === iso3)?.m[0];
+  const heat = (k: string) => pic.shifts.find((s) => s.from === iso3 && s.to === k)?.level ?? 0;
+  return (
+    <>
+      <Head kind="Country" title={shortName(c.name)} />
+      <div className="columns">
+        <Section title="Economy" aside={<span>World Bank, latest year</span>}>
+          <dl className="facts">
+            {ind.gdp && <Fact label={`Output, ${ind.gdp[1]}`}>{money(ind.gdp[0])}</Fact>}
+            {ind.growth && <Fact label={`Growth, ${ind.growth[1]}`}>{ind.growth[0].toFixed(1)}%</Fact>}
+            {ind.inflation && <Fact label={`Inflation, ${ind.inflation[1]}`}>{ind.inflation[0].toFixed(1)}%</Fact>}
+            {ind.trade_share && <Fact label={`Trade / output, ${ind.trade_share[1]}`}>{Math.round(ind.trade_share[0])}%</Fact>}
+            {ind.population && <Fact label={`People, ${ind.population[1]}`}>{(ind.population[0] / 1e6).toFixed(1)}M</Fact>}
+            {t?.exports[0] && <Fact label={`Goods exports, ${t.year}`}>{money(t.exports[0])} {change(t.exports)}</Fact>}
+            {t?.imports[0] && <Fact label={`Goods imports, ${t.year}`}>{money(t.imports[0])} {change(t.imports)}</Fact>}
+          </dl>
+        </Section>
+        <Section title="Happening here" aside={<span>{inside.length} in this period</span>}>
+          {inside.slice(0, 12).map((s) => <SignalRow key={s.id} s={s} />)}
+          {!inside.length && <p className="empty">Nothing on record in this period.</p>}
+        </Section>
+        {t ? (
+          <>
+            <Section title={`Main partners, ${t.year}`} aside={<span>Billions of dollars</span>}>
+              <BarChart h={250} orientation="vertical" data={t.partners.slice(0, 8).map((p) => ({ name: name(p.iso3), Exports: Math.round((p.x[0] ?? 0) / 1e9), Imports: Math.round((p.m[0] ?? 0) / 1e9) }))} dataKey="name" withLegend gridAxis="none" barProps={{ barSize: 7 }}
+                yAxisProps={{ width: 96 }} series={[{ name: "Exports", color: "gray.3" }, { name: "Imports", color: "gray.7" }]} />
+            </Section>
+            <Section title="Exports, seen from both sides">
+              <div className="grid4">
+                <span /><small>Counted here</small><small>Counted there</small><small>In a year</small>
+                {t.partners.filter((p) => p.x[0]).slice(0, 10).map((p) => (
+                  <button key={p.iso3} onClick={() => select(`country:${p.iso3}`)}>
+                    <span>{name(p.iso3)}</span><span className="num">{money(p.x[0]!)}</span><span className="num">{mirror(p.iso3) ? money(mirror(p.iso3)!) : "no data"}</span><span className={`num metric l${heat(p.iso3)}`}>{change(p.x)}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="hint">Each customs office counts for itself. Gaps come from freight costs, goods passing through a third country, and errors.</p>
+            </Section>
+          </>
+        ) : <p className="hint">Detailed trade partners are only loaded for the 40 largest economies.</p>}
+        {ports.length > 0 && (
+          <Section title="Busiest ports">
+            {ports.map((p) => (
+              <button key={p.id} className="row" onClick={() => select(`port:${p.id}`)}><Glyph layer="ports" /><span className="row-main"><span className="row-title">{p.name}</span></span><span className="metric l0">{count(p.ships / 365)}/day</span></button>
+            ))}
+          </Section>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Event({ s }: { s: Signal & { layer: "news" | "earth" } }) {
+  const d = s.data;
+  return (
+    <>
+      <Head kind={s.layer === "news" ? "World event" : s.data.kind} title={s.title} level={s.layer === "earth" ? s.level : undefined} sub={`${s.detail}. ${ago(s.time)}`} />
+      <div className="columns">
+        {s.layer === "news" ? (
+          <Section title="Reported" aside={<Out href={d.url}>Read at {s.data.domain}</Out>}>
+            <dl className="facts"><Fact label="Type">{s.data.kind}</Fact><Fact label="Who">{s.data.actors.join(", ") || "Not named"}</Fact><Fact label="Articles found">{s.data.articles}</Fact></dl>
+            <p className="hint">{SOURCES.news.note} The headline is read from the article's web address.</p>
+          </Section>
+        ) : (
+          <Section title="Measured" aside={<Out href={d.url}>Open at {s.data.source}</Out>}>
+            <dl className="facts"><Fact label="Type">{s.data.kind}</Fact>{s.data.size && <Fact label="Size">{s.data.size}</Fact>}<Fact label="Time">{day(s.time)}</Fact></dl>
+          </Section>
+        )}
+        <Nearby id={s.id} />
+      </div>
+    </>
+  );
+}
+
+function Subject({ id }: { id: string }) {
+  const pic = usePicture();
+  const [type, key] = id.split(/:(.*)/s);
+  if (type === "country") return <CountryView iso3={key} />;
+  if (type === "port") return <PortView id={key} />;
+  if (type === "stock") return <><Head kind="Share price" title={key} /><PriceChart ticker={key} height={260} /><p className="hint">No unusual insider purchase here in the last six months.</p></>;
+  const s = pic.all.find((x) => x.id === id);
+  if (!s) return <p className="empty">{Object.values(pic.q).some((x) => x.isPending) ? "Loading" : "This item is no longer in the sources, or lies outside the last 90 days."}</p>;
+  if (s.layer === "insider") return <Insider s={s} />;
+  if (s.layer === "shipping") return <PassageView s={s} />;
+  return <Event s={s} />;
+}
+
+export default function Inspector({ id }: { id: string }) {
+  const { select, wide, set } = useStore();
+  return (
+    <div className={`panel-body inspector${wide ? " wide" : ""}`}>
+      <nav>
+        <Button variant="subtle" color="gray" size="compact-sm" leftSection={<IconArrowLeft size={14} />} onClick={() => select(null)}>World</Button>
+        <Tooltip label={wide ? "Smaller panel" : "Open as workspace"}>
+          <ActionIcon variant="subtle" color="gray" visibleFrom="md" aria-label={wide ? "Smaller panel" : "Open as workspace"} onClick={() => set({ wide: !wide })}>
+            {wide ? <IconArrowsDiagonalMinimize2 size={16} /> : <IconArrowsDiagonal size={16} />}
+          </ActionIcon>
+        </Tooltip>
+      </nav>
+      <div className="scroll" key={id}><Subject id={id} /></div>
+    </div>
+  );
+}

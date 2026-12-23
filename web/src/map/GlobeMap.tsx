@@ -1,0 +1,170 @@
+import "maplibre-gl/dist/maplibre-gl.css";
+import { setWorkerUrl } from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AttributionControl, Layer, Map, NavigationControl, Source, type MapLayerMouseEvent, type MapRef } from "@vis.gl/react-maplibre";
+import { useReducedMotion } from "@mantine/hooks";
+import type { Feature, FeatureCollection } from "geojson";
+import type { LayerId, Level } from "../core/model";
+import { addDays, iso } from "../core/format";
+import { arc } from "../core/geo";
+import { locate } from "../core/locate";
+import { useStore } from "../core/store";
+import { usePicture } from "../core/useWorld";
+import { HEAT, SHAPES, glyphImage } from "./shapes";
+import { BASE_STYLE } from "./style";
+
+setWorkerUrl(workerUrl);
+
+const collect = (features: Feature[]): FeatureCollection => ({ type: "FeatureCollection", features });
+const point = (lon: number, lat: number, properties: object): Feature => ({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties });
+const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
+const CLICKABLE = ["marks", "ports", "arcs-hit", "country-fill"];
+
+type Tip = { x: number; y: number; title: string; detail: string };
+
+export default function GlobeMap() {
+  const map = useRef<MapRef>(null);
+  const [ready, setReady] = useState(false);
+  const [tip, setTip] = useState<Tip | null>(null);
+  const [hovered, setHovered] = useState("");
+  const still = useReducedMotion();
+  const { layers, view, selected, select, back } = useStore();
+  const pic = usePicture();
+  const { signals, shapes, anchors, shifts, asOf, q } = pic;
+  const world = q.world.data;
+  const [type, key] = selected?.split(/:(.*)/s) ?? [];
+  const country = type === "country" ? key : null;
+
+  const countries = useMemo(() => collect(shapes), [shapes]);
+  const marks = useMemo(() => {
+    const spots = new globalThis.Map<string, number>();
+    return collect(
+      signals.filter((s) => s.lat != null && (layers[s.layer] || s.id === selected)).map((s) => {
+        // Companies in one city would hide each other: fan them out a little.
+        const spot = `${s.lat!.toFixed(1)},${s.lon!.toFixed(1)}`;
+        const n = spots.get(spot) ?? 0;
+        spots.set(spot, n + 1);
+        const r = 0.22 * Math.sqrt(n);
+        return point(s.lon! + r * Math.cos(n * 2.4), s.lat! + r * Math.sin(n * 2.4), {
+          id: s.id, title: s.title, detail: s.detail, level: s.level, icon: `${s.layer}-${s.level}`,
+          name: s.layer === "shipping" ? s.data.passage.name : s.layer === "insider" ? s.data.company : "", metric: s.metric,
+          order: -s.level * 10 - (s.layer === "shipping" ? 5 : 0),
+        });
+      }),
+    );
+  }, [signals, layers, selected]);
+  const ports = useMemo(
+    () => collect((q.ports.data ?? []).map((p, i) => point(p.lon, p.lat, { id: `port:${p.id}`, title: `Port of ${p.name}`, detail: `${p.country}, about ${Math.round(p.ships / 365)} ships a day`, ships: p.ships, rank: i }))),
+    [q.ports.data],
+  );
+  const arcs = useMemo(() => {
+    if (!world || !anchors.size) return collect([]);
+    const name = (c: string) => world.countries[c]?.name ?? c;
+    const line = (from: string, to: string, now: number, change: number | null, level: Level): Feature[] => {
+      const a = anchors.get(from);
+      const b = anchors.get(to);
+      if (!a || !b) return [];
+      const how = change == null ? "" : `, ${change >= 0 ? "up" : "down"} ${Math.abs(Math.round(change * 100))}% on the year before`;
+      return [{ type: "Feature", geometry: { type: "LineString", coordinates: arc(a, b) }, properties: { id: `country:${from}`, title: `${name(from)} to ${name(to)}`, detail: `$${Math.round(now / 1e9)} billion of goods in a year${how}`, now, level } }];
+    };
+    if (country) {
+      const t = world.trade[country];
+      return collect((t?.partners ?? []).flatMap((p) => (p.x[0] ? line(country, p.iso3, p.x[0], p.x[1] ? p.x[0] / p.x[1] - 1 : null, shifts.find((s) => s.from === country && s.to === p.iso3)?.level ?? 0) : [])));
+    }
+    if (!layers.trade) return collect([]);
+    // Overview: the ten largest flows for orientation, plus the ten largest unusual moves.
+    const big = [...shifts].sort((a, b) => b.now - a.now).slice(0, 10);
+    const odd = shifts.filter((s) => s.level && !big.includes(s)).slice(0, 10);
+    return collect([...big, ...odd].flatMap((s) => line(s.from, s.to, s.now, s.change, s.level)));
+  }, [world, anchors, country, layers.trade, shifts]);
+
+  // Fly to whatever was opened, from wherever it was opened.
+  const spot = locate(selected, pic);
+  const target = spot ? `${selected}|${spot.lat}` : "";
+  useEffect(() => {
+    if (!ready || !spot) return;
+    const zoom = type === "country" ? 3 : type === "port" ? 9 : type === "passage" ? 5 : 4.6;
+    map.current?.flyTo({ center: [spot.lon, spot.lat], zoom, duration: still ? 0 : 1800 });
+  }, [ready, target]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onMove = (e: MapLayerMouseEvent) => {
+    const f = e.features?.[0];
+    setHovered(f?.layer.id === "country-fill" ? String(f.properties.iso3) : "");
+    setTip(f ? { x: e.point.x, y: e.point.y, title: String(f.properties.title ?? f.properties.name), detail: String(f.properties.detail ?? "") } : null);
+  };
+  const onClick = (e: MapLayerMouseEvent) => {
+    const f = e.features?.[0];
+    if (!f) return;
+    if (f.layer.id === "country-fill") f.properties.iso3 && select(`country:${f.properties.iso3}`);
+    else select(String(f.properties.id));
+  };
+
+  // The day's satellite pass is complete everywhere about a day later.
+  const imagery = back ? asOf : addDays(iso(Date.now()), -1);
+  return (
+    <div className="map" role="application" aria-label="Globe. Everything on it is also in the lists beside it.">
+      <Map
+        ref={map}
+        initialViewState={{ longitude: 25, latitude: 22, zoom: 1.75 }}
+        minZoom={0.8}
+        mapStyle={BASE_STYLE}
+        attributionControl={false}
+        interactiveLayerIds={ready ? CLICKABLE : []}
+        cursor={tip ? "pointer" : "grab"}
+        onLoad={({ target: m }) => {
+          for (const l of Object.keys(SHAPES) as LayerId[])
+            for (const n of [0, 1, 2] as Level[]) if (!m.hasImage(`${l}-${n}`)) m.addImage(`${l}-${n}`, glyphImage(l, n), { pixelRatio: 2 });
+          setReady(true);
+        }}
+        onMouseMove={onMove}
+        onMouseLeave={() => { setTip(null); setHovered(""); }}
+        onClick={onClick}
+      >
+        <NavigationControl position="bottom-right" showCompass={false} />
+        <AttributionControl position="bottom-right" compact customAttribution='Imagery <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a> | Shipping <a href="https://portwatch.imf.org">IMF PortWatch</a>' />
+        {ready && (
+          <>
+            {view === "night" && (
+              <Source id="night" type="raster" tileSize={256} maxzoom={8} tiles={[`${GIBS}/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png`]}>
+                <Layer id="night" type="raster" beforeId="states" paint={{ "raster-saturation": -0.6, "raster-contrast": 0.35, "raster-brightness-min": 0.07, "raster-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.9, 8, 0.25] }} />
+              </Source>
+            )}
+            {view === "satellite" && (
+              <Source key={imagery} id="satellite" type="raster" tileSize={256} maxzoom={9} tiles={[`${GIBS}/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${imagery}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`]}>
+                <Layer id="satellite" type="raster" beforeId="states" paint={{ "raster-brightness-max": 0.72, "raster-saturation": -0.25 }} />
+              </Source>
+            )}
+            <Source id="countries" type="geojson" data={countries}>
+              <Layer id="country-fill" type="fill" beforeId="states" paint={{ "fill-color": "#dfe4ee", "fill-opacity": ["case", ["==", ["get", "iso3"], country ?? "-"], 0.13, ["==", ["get", "iso3"], hovered || "-"], 0.07, 0] }} />
+              <Layer id="country-line" type="line" beforeId="states" filter={["==", ["get", "iso3"], country ?? "-"]} paint={{ "line-color": "#dfe4ee", "line-width": 1.2 }} />
+            </Source>
+            <Source id="arcs" type="geojson" data={arcs}>
+              <Layer id="arcs" type="line" layout={{ "line-cap": "round" }} paint={{ "line-color": ["match", ["get", "level"], 2, HEAT[2], 1, HEAT[1], "#a3abb9"], "line-width": ["interpolate", ["linear"], ["get", "now"], 1e10, 0.8, 5e11, 4], "line-opacity": ["match", ["get", "level"], 0, 0.42, 0.85] }} />
+              <Layer id="arcs-hit" type="line" paint={{ "line-width": 12, "line-opacity": 0 }} />
+            </Source>
+            <Source id="ports" type="geojson" data={ports}>
+              <Layer id="ports" type="circle" layout={{ visibility: layers.ports || type === "port" ? "visible" : "none" }}
+                filter={["<", ["get", "rank"], ["step", ["zoom"], 250, 3, 700, 5, 3000]]}
+                paint={{ "circle-color": "rgba(9,10,12,0.6)", "circle-stroke-width": 1.3, "circle-stroke-color": ["case", ["==", ["get", "id"], selected ?? ""], "#ffffff", "#8a919e"], "circle-radius": ["interpolate", ["linear"], ["sqrt", ["get", "ships"]], 10, 1.8, 210, 7] }} />
+            </Source>
+            <Source id="marks" type="geojson" data={marks}>
+              <Layer id="halo" type="circle" filter={["==", ["get", "level"], 2]} paint={{ "circle-color": HEAT[2], "circle-opacity": 0.28, "circle-blur": 1, "circle-radius": 22 }} />
+              <Layer id="chosen" type="circle" filter={["==", ["get", "id"], selected ?? ""]} paint={{ "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5, "circle-radius": 14 }} />
+              <Layer id="marks" type="symbol" layout={{ "icon-image": ["get", "icon"], "icon-size": ["match", ["get", "level"], 0, 0.62, 0.86], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] }} />
+              <Layer id="mark-names" type="symbol" filter={["all", ["!=", ["get", "name"], ""], [">=", ["get", "level"], ["step", ["zoom"], 1, 4, 0]]]}
+                layout={{ "text-field": ["concat", ["get", "name"], "  ", ["get", "metric"]], "text-font": ["Noto Sans Regular"], "text-size": 11.5, "text-anchor": "left", "text-offset": [1.1, 0], "symbol-sort-key": ["get", "order"], "text-optional": true }}
+                paint={{ "text-color": ["match", ["get", "level"], 2, "#ffd9c2", 1, "#f3e3cf", "#aab1bd"], "text-halo-color": "rgba(9,10,12,0.92)", "text-halo-width": 1.6 }} />
+            </Source>
+          </>
+        )}
+      </Map>
+      {tip && (
+        <div className="tip" style={{ left: tip.x, top: tip.y }}>
+          <b>{tip.title}</b>
+          {tip.detail && <span>{tip.detail}</span>}
+        </div>
+      )}
+    </div>
+  );
+}

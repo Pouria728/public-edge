@@ -1,7 +1,10 @@
 import { Anchor, List, Stack, Text } from "@mantine/core";
 import { BarChart } from "@mantine/charts";
 import type { Feed } from "../types";
-import { evidence } from "../format";
+
+
+const evidence = (feed: Feed, rule: string, window: string) =>
+  feed.evidence.table.find((r) => r.rule === rule && r.window === window && r.period === "all");
 
 const WINDOWS = [
   ["reaction", "News day"],
@@ -39,23 +42,23 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
       </Text>
       <Text size="sm" fw={600}>
         Do these alerts move the price? Share of {n.toLocaleString("en-US")} past alerts that did better than 10
-        similar stocks (pink line: 50%, a coin flip)
+        similar stocks (orange line: 50%, a coin flip)
       </Text>
       <BarChart
         h={220}
         data={data}
         dataKey="window"
-        series={[{ name: "share", label: "Beat similar stocks", color: "sky.4" }]}
+        series={[{ name: "share", label: "Beat similar stocks", color: "gray.4" }]}
         yAxisProps={{ domain: [0, 100] }}
         unit="%"
         withBarValueLabel
-        referenceLines={[{ y: 50, color: "flare.4" }]}
+        referenceLines={[{ y: 50, color: "orange.4" }]}
       />
       <Text size="sm">
         So the news really does move prices, but mostly on the day it comes out. Whoever buys the next day has had
         no advantage. An alert is a reason to look closer at a company, not a reason to buy.
       </Text>
-      <Text size="xs" c="dark.2">
+      <Text size="xs" c="dimmed">
         Limits: only companies that still trade today have price history, so failed companies are missing. Trading
         costs are not included.{" "}
         <Anchor size="xs" href="https://github.com/Pouria728/public-edge">
