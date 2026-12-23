@@ -5,7 +5,7 @@ export type View = "graphite" | "night" | "satellite";
 export type Window = 1 | 7 | 30;
 
 type Tabs = {
-  panel: "now" | "ideas" | "lessons";
+  panel: "now" | "ideas" | "lessons" | "list";
   supply: "goods" | "ships" | "trade";
   money: "bets" | "cash" | "rates";
   people: "investors" | "insiders" | null; // null: whichever has something to show

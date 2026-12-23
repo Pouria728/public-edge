@@ -95,6 +95,8 @@ kbd { font: 11px var(--mono); color: var(--faint); }
 .chain { list-style: none; margin: 0; padding: 0; } .chain li { position: relative; padding: 0 0 11px 20px; } .chain li::before { content: ""; position: absolute; left: 3px; top: 5px; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #6d7480; } .chain li.yes::before { background: var(--l1); border-color: var(--l1); }
 .chain li:not(:last-child)::after { content: ""; position: absolute; left: 7px; top: 17px; bottom: -3px; width: 1px; background: #343a43; } .chain b { font-weight: 550; } .chain p { color: var(--soft); } .read { padding: 9px 11px; background: var(--raise); border-radius: 3px; color: var(--soft); } .read b { color: var(--text); font-weight: 550; }
 .own { width: 100%; } .own:hover span:first-child { text-decoration: underline; }
+.section .facts + .read, .section .facts + .pair { margin-top: 10px; } .grow { flex: 1; } .badge { margin-left: 6px; color: var(--l1); font-weight: 600; } .hint.pad { padding: 12px 14px; }
+.watch { display: flex; align-items: center; border-bottom: 1px solid var(--line); padding-right: 8px; } .watch .row { flex: 1; min-width: 0; border-bottom: 0; }
 .divider { padding: 16px 14px 7px; color: var(--faint); font-weight: 500; border-bottom: 1px solid var(--line); }
 .new { font-style: normal; font-weight: 600; color: #fff; margin-right: 7px; }
 

@@ -3,6 +3,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { unzipSync } from "fflate";
 import type { Feed } from "../types";
 import type { BetMarket, DailyShips, EarthItem, NewsItem, Passage, Port, Signal, World } from "./model";
+import type { Prices } from "./past";
 import { natureLevel, quakeLevel } from "./unusual";
 import { iso } from "./format";
 
@@ -81,12 +82,14 @@ const FINANCIAL: Record<string, string> = {
   "13874A": "S&P 500", "209742": "Nasdaq 100", "043602": "US 10-year bonds", "099741": "Euro", "097741": "Japanese yen",
   "1170E1": "Market fear (VIX)", "133741": "Bitcoin",
 };
-async function fetchBets({ signal }: { signal: AbortSignal }): Promise<BetMarket[]> {
+async function fetchBets({ signal }: { signal: AbortSignal }, since = daysAgo(HISTORY + 1100), only?: string): Promise<BetMarket[]> {
   type Row = Record<string, string>;
-  const table = async (id: string, names: Record<string, string>, long: string, short: string) => {
+  const table = async (id: string, all: Record<string, string>, long: string, short: string) => {
+    const names = only ? Object.fromEntries(Object.entries(all).filter(([c]) => c === only)) : all;
+    if (!Object.keys(names).length) return [];
     const q = new URLSearchParams({
       $select: `report_date_as_yyyy_mm_dd,cftc_contract_market_code,open_interest_all,${long},${short}`,
-      $where: `cftc_contract_market_code in (${Object.keys(names).map((c) => `'${c}'`)}) AND report_date_as_yyyy_mm_dd > '${daysAgo(HISTORY + 1100)}'`,
+      $where: `cftc_contract_market_code in (${Object.keys(names).map((c) => `'${c}'`)}) AND report_date_as_yyyy_mm_dd > '${since}'`,
       $order: "report_date_as_yyyy_mm_dd", $limit: "10000",
     });
     const rows = await json<Row[]>(`https://publicreporting.cftc.gov/resource/${id}.json?${q}`, signal);
@@ -255,6 +258,21 @@ export function useSources() {
   });
   return { insider, bets, passages, ports, world, quakes, nature, news };
 }
+
+/** Long histories are only read when someone opens the item. */
+export const useBetHistory = (code: string) =>
+  useQuery({ queryKey: ["bet-history", code], staleTime: Infinity, queryFn: async (c) => {
+    const [market] = await fetchBets(c, "2006-01-01", code);
+    if (!market) throw new Error("no history");
+    return market;
+  } });
+export const usePassageHistory = (id: string) =>
+  useQuery({ queryKey: ["passage-history", id], staleTime: Infinity, queryFn: async ({ signal }) => {
+    const rows = await portwatch<{ date: string; n_total: number }>("Daily_Chokepoints_Data", { where: `portid = '${id.replace(/\W/g, "")}'`, outFields: "date,n_total", orderByFields: "date" }, signal);
+    return rows.map((r): DailyShips => ({ date: r.date, total: r.n_total, tanker: 0, container: 0 }));
+  } });
+export const usePrices = () =>
+  useQuery({ queryKey: ["prices"], staleTime: Infinity, queryFn: ({ signal }) => json<Prices>(`${BASE}data/prices.json`, signal) });
 
 export const usePortCalls = (id: string) =>
   useQuery({

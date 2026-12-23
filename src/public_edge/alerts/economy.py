@@ -10,7 +10,7 @@ import json
 import logging
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -74,14 +74,18 @@ def judge(rows: list[tuple[str, float]]) -> dict | None:
     }
 
 
-def fetch(key: str, since: str) -> dict | None:
+def read(key: str, since: str) -> str:
     # Without an Accept header FRED never answers.
     headers = {"User-Agent": "PublicEdge research/0.1", "Accept": "*/*"}
     req = urllib.request.Request(URL.format(id=key, since=since), headers=headers)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.read().decode("utf-8")
+
+
+def fetch(key: str, since: str) -> dict | None:
     group, name, source, scale, unit = SERIES[key]
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            found = judge([(d, v * scale) for d, v in parse(resp.read().decode("utf-8"))])
+        found = judge([(d, v * scale) for d, v in parse(read(key, since))])
     except (OSError, ValueError) as exc:
         log.warning("%s kept as it was: %s", key, exc)
         return None
@@ -97,3 +101,37 @@ def update(path: Path, today: date) -> list[dict]:
     out = [found for key in SERIES if (found := new[key] or old.get(key))]
     path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
     return out
+
+
+# Futures market code -> official price series. Yen is quoted per dollar, so it is turned around.
+PRICES = {
+    "067651": ("DCOILWTICO", "US Energy Department", False),
+    "023651": ("DHHNGSP", "US Energy Department", False),
+    "099741": ("DEXUSEU", "Federal Reserve", False),
+    "097741": ("DEXJPUS", "Federal Reserve", True),
+}
+
+
+def by_week(rows: list[tuple[str, float]], invert: bool = False) -> list[list]:
+    """First price of each week, dated by its Monday."""
+    weeks: dict[str, float] = {}
+    for day, value in rows:
+        if value > 0:  # US oil closed below zero on one day in April 2020
+            d = date.fromisoformat(day)
+            monday = (d - timedelta(days=d.weekday())).isoformat()
+            weeks.setdefault(monday, round(1 / value if invert else value, 6))
+    return [[d, v] for d, v in weeks.items()]
+
+
+def update_prices(path: Path) -> dict:
+    """Weekly prices since 2006, so a past bet can be compared with what the price did next."""
+    old = json.loads(path.read_text("utf-8")) if path.exists() else {}
+    for code, (key, source, invert) in PRICES.items():
+        try:
+            rows = parse(read(key, "2006-01-01"))
+            if weeks := by_week(rows, invert):
+                old[code] = {"source": source, "weeks": weeks}
+        except (OSError, ValueError) as exc:
+            log.warning("%s kept as it was: %s", key, exc)
+    path.write_text(json.dumps(old, separators=(",", ":")), "utf-8")
+    return old

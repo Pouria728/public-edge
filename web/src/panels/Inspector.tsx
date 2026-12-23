@@ -16,6 +16,8 @@ import { betChain, passageChain } from "../core/chain";
 import { ChainView } from "./Brief";
 import { CompanyFile, useCompanies } from "./Company";
 import { LessonCard } from "./Guide";
+import { Follow } from "./MyList";
+import { BetPast, PassagePast } from "./Past";
 import { Glyph } from "../map/shapes";
 import { Fact, LevelTag, Out, Section, SignalRow } from "./parts";
 import { Books, PriceChart } from "./TradingView";
@@ -125,6 +127,7 @@ function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
       <Head kind="Shipping passage" title={p.passage.name} level={p.level} sub={s.detail} />
       <div className="columns">
         <ChainView chain={chain} />
+        <PassagePast p={p} />
         <Section title="Ships a day, one year" aside={<span>Weekly average to {shortDay(p.through)}</span>}><ShipChart days={days} range={p} /></Section>
         <Section title="Compared with its own year">
           <dl className="facts">
@@ -157,6 +160,7 @@ function BetView({ s }: { s: Signal & { layer: "money" } }) {
           <p className="hint">Extreme bets show what funds believe, not what will happen. When many are on one side, a surprise can force them all out at once.</p>
         </Section>
         <ChainView chain={betChain(b, bets, states)} />
+        <BetPast b={b} />
         <Section title="Net bet, three years" aside={<span>% of open contracts</span>}>
           <LineChart h={180} data={data} dataKey="date" series={[{ name: "Net", color: b.level ? "orange.4" : "gray.4" }]} withDots={false} gridAxis="none" strokeWidth={1.5} unit="%" curveType="linear" yAxisProps={{ width: 44 }} xAxisProps={{ interval: Math.floor(data.length / 3) }}
             referenceLines={[{ y: 0, color: "gray.7" }, { y: b.usual, color: "orange.3", label: "usual", labelPosition: "insideTopRight" }]} />
@@ -346,6 +350,8 @@ export default function Inspector({ id }: { id: string }) {
     <div className={`panel-body inspector${wide ? " wide" : ""}`}>
       <nav>
         <Button variant="subtle" color="gray" size="compact-sm" leftSection={<IconArrowLeft size={14} />} onClick={() => select(null)}>World</Button>
+        <span className="grow" />
+        <Follow id={id} />
         <Tooltip label={wide ? "Smaller panel" : "Open as workspace"}>
           <ActionIcon variant="subtle" color="gray" visibleFrom="md" aria-label={wide ? "Smaller panel" : "Open as workspace"} onClick={() => set({ wide: !wide })}>
             {wide ? <IconArrowsDiagonalMinimize2 size={16} /> : <IconArrowsDiagonal size={16} />}

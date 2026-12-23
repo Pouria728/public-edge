@@ -39,3 +39,9 @@ def test_a_failed_series_keeps_its_last_copy(tmp_path, monkeypatch):
 
     monkeypatch.setattr(economy.urllib.request, "urlopen", fail)
     assert economy.update(path, date(2026, 12, 23)) == [{"id": "RSAFS", "value": 1}]
+
+
+def test_weekly_prices_start_each_week_and_skip_impossible_values():
+    rows = [("2020-04-20", -36.98), ("2020-04-21", 8.0), ("2020-04-22", 9.0), ("2020-04-27", 12.5)]
+    assert economy.by_week(rows) == [["2020-04-20", 8.0], ["2020-04-27", 12.5]]
+    assert economy.by_week([("2026-01-05", 160.0)], invert=True) == [["2026-01-05", 0.00625]]

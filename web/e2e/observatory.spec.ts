@@ -14,6 +14,9 @@ async function open(page: Page, hash = "", broken: string[] = []) {
     const features = (rows: object[]) => route.fulfill(json({ features: rows.map((attributes) => ({ attributes })) }));
     if (url.includes("PortWatch_chokepoints_database"))
       return features(PASSAGES.map(([portid, portname, lat, lon]) => ({ ...PORT, portid, portname, lat, lon })));
+    // The long history of one passage: a week of low traffic a year ago, and the one running now.
+    if (url.includes("Daily_Chokepoints_Data") && url.includes("portid ="))
+      return features(Array.from({ length: 900 }, (_, i) => 903 - i).map((b) => ({ date: day(b), n_total: b < 10 || (b > 380 && b < 400) ? 36 : 60 + (b % 3) })));
     if (url.includes("Daily_Chokepoints_Data")) {
       const cut = day(230);
       const old = url.includes(" AND ");
@@ -143,6 +146,32 @@ test("any US company can be opened by name", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /\(XOM\)/ })).toBeVisible();
   await expect(page.getByText("Last insider purchase")).toBeVisible();
   await expect(page.getByText("None on file")).toHaveCount(0);
+});
+
+test("an unusual passage shows how earlier times went", async ({ page }) => {
+  await open(page, "#/passage:p1");
+  const past = page.locator(".section", { hasText: "Earlier times with fewer ships" });
+  await expect(past).toContainText("Typically lasted");
+  await expect(past).toContainText("Few examples");
+  await expect(past.locator(".pair")).toHaveCount(1);
+});
+
+test("followed things stay on the list and say what changed", async ({ page }) => {
+  await open(page, "#/passage:p1");
+  await page.getByRole("button", { name: "Follow" }).click();
+  await page.getByRole("button", { name: "World", exact: true }).click();
+  await page.getByRole("tab", { name: "My list" }).click();
+  await expect(page.locator(".watch")).toContainText("Suez Canal");
+  await expect(page.getByText("Nothing changed on your list of 1")).toBeVisible();
+  // As if the last visit had seen another value.
+  await page.evaluate(() => localStorage.setItem("public-edge:list", JSON.stringify([{ id: "passage:p1", seen: "+3%", at: "2026-01-05T00:00:00Z" }])));
+  await page.reload();
+  await page.getByRole("tab", { name: /My list\s*1/ }).click();
+  await expect(page.locator(".watch")).toContainText("Was +3% on 5 Jan");
+  await page.getByRole("button", { name: "Mark as read" }).click();
+  await expect(page.getByText("Nothing changed on your list of 1")).toBeVisible();
+  await page.getByRole("button", { name: "Stop following Suez Canal" }).click();
+  await expect(page.locator(".watch")).toHaveCount(0);
 });
 
 test("a source that is down is named, and the rest keeps working", async ({ page }) => {

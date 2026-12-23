@@ -4,8 +4,10 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Signal } from "../core/model";
 import { useStore, type Window } from "../core/store";
 import { isNew, usePicture } from "../core/useWorld";
+import { changed, useItems } from "../core/watch";
 import { Brief } from "./Brief";
 import { Ideas, Lessons } from "./Guide";
+import { MyList } from "./MyList";
 import { SignalRow } from "./parts";
 
 const BRIEF = "brief";
@@ -14,13 +16,15 @@ const Row = ({ r }: { r: Signal | string }) => (r === BRIEF ? <Brief /> : typeof
 const SPAN: Record<Window, string> = { 1: "the last day", 7: "the last 7 days", 30: "the last 30 days" };
 
 export default function SidePanel() {
-  const { panel, set } = useStore();
+  const { panel, back, set } = useStore();
+  const items = useItems(usePicture());
+  const news = back ? 0 : items.filter(changed).length;
   return (
     <div className="panel-body">
       <Tabs value={panel} onChange={(v) => set({ panel: v as typeof panel })}>
-        <Tabs.List grow><Tabs.Tab value="now">Now</Tabs.Tab><Tabs.Tab value="ideas">Ideas</Tabs.Tab><Tabs.Tab value="lessons">Lessons</Tabs.Tab></Tabs.List>
+        <Tabs.List grow><Tabs.Tab value="now">Now</Tabs.Tab><Tabs.Tab value="ideas">Ideas</Tabs.Tab><Tabs.Tab value="lessons">Lessons</Tabs.Tab><Tabs.Tab value="list">My list{news > 0 && <b className="badge">{news}</b>}</Tabs.Tab></Tabs.List>
       </Tabs>
-      {panel === "now" ? <Feed /> : panel === "ideas" ? <Ideas /> : <Lessons />}
+      {panel === "now" ? <Feed /> : panel === "ideas" ? <Ideas /> : panel === "lessons" ? <Lessons /> : <MyList />}
     </div>
   );
 }

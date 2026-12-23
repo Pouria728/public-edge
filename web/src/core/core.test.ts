@@ -2,6 +2,8 @@ import type { PassageState } from "./model";
 import { describe, expect, it } from "vitest";
 import type { DailyShips, Passage, World } from "./model";
 import { brief } from "./brief";
+import { after, episodes, split } from "./past";
+import { read } from "./saved";
 import { passageChain } from "./chain";
 import { ago, money, signed } from "./format";
 import { arc, km } from "./geo";
@@ -56,6 +58,30 @@ describe("chain", () => {
   it("puts the busiest disturbed passage in the brief", () => {
     const suez = { ...at("Suez Canal", -0.15, 1), usual: 60, now: 51 };
     expect(brief(undefined, [mona, suez], [], [])[0].text).toMatch(/^15% fewer ships than usual at Suez Canal.*1 other passage is unusual too/);
+  });
+});
+
+describe("earlier times", () => {
+  it("joins short pauses, keeps directions apart and leaves out the running one", () => {
+    const at = (d: string, size: number) => ({ date: d, size });
+    const all = episodes([at("2026-01-01", -0.2), at("2026-01-02", 0), at("2026-01-04", -0.3), at("2026-02-01", 0.4), at("2026-03-01", -0.1)], 7, 1);
+    expect(all.map((e) => [e.start, e.days, e.peak])).toEqual([["2026-01-01", 4, -0.3], ["2026-02-01", 1, 0.4], ["2026-03-01", 1, -0.1]]);
+    expect(split(all, false, "2026-03-05", 7)).toMatchObject({ current: { start: "2026-03-01" }, earlier: [{ start: "2026-01-01" }] });
+    expect(split(all, false, "2026-04-05", 7)).toMatchObject({ current: null, earlier: { length: 2 } });
+  });
+  it("measures the price only from the Monday after the report was public", () => {
+    // Positions of Tuesday 6 January come out on Friday the 9th; Monday the 12th is the first chance.
+    const weeks = Array.from({ length: 20 }, (_, i): [string, number] => [new Date(Date.UTC(2026, 0, 5 + i * 7)).toISOString().slice(0, 10), i === 0 ? 1 : 100 + i]);
+    expect(after(weeks, "2026-01-06")).toBeCloseTo(114 / 101 - 1);
+    expect(after(weeks, "2026-04-28")).toBeNull();
+  });
+});
+
+describe("my list", () => {
+  it("survives a damaged or foreign entry", () => {
+    expect(read("not json")).toEqual([]);
+    expect(read('{"a":1}')).toEqual([]);
+    expect(read('[{"id":"bet:1","seen":null,"at":""},{"id":"news:1"},null]')).toHaveLength(1);
   });
 });
 

@@ -29,6 +29,12 @@ whether a storm is near. **On file** gathers insider purchases, large investors'
 and accounts for any of about 12,000 US companies. The chain shows what moved together, not what
 caused what.
 
+**Earlier times** answers the next question: how often this happened before, how long it lasted and,
+for oil, natural gas, the euro and the yen, what the price did in the three months after the report
+was public, next to what it does in any three months. **My list** follows companies, passages,
+bets, investors and countries and shows only what changed since the last look. It never leaves the
+browser.
+
 Around them: market prices and company accounts (TradingView), interest rates (US Treasury), economic figures (via FRED, St. Louis Fed), country figures (World Bank), city lights and yesterday's
 satellite picture (NASA GIBS). Everything opens in the same side panel, links to its original
 source, and lists what else is happening nearby. The date slider moves the whole screen back up to
