@@ -1,5 +1,6 @@
 """Tests for the alert feed: rules, wording, EDGAR parsing and the daily update."""
 
+import json
 from datetime import date, timedelta
 
 import numpy as np
@@ -322,6 +323,28 @@ def test_missing_industries_are_filled_largest_first(folder):
     assert asked[1:] == ["https://data.sec.gov/submissions/CIK0000000001.json"]
     assert feed.companies(feed.State(folder))["groups"] == {"ACME": "oil"}
     assert feed.fill_industries(feed.State(folder), Sec()) == 0  # known now
+
+
+@pytest.mark.parametrize(("title", "found"), [("Acme Corp Holdings", 1), ("Other Inc", 0)])
+def test_a_reorganised_company_is_found_by_its_ticker(folder, title, found):
+    class Sec:
+        def get(self, path):
+            if path.endswith("company_tickers.json"):
+                return json.dumps({"0": {"cik_str": 999, "ticker": "ACME", "title": title}})
+            assert path == "https://data.sec.gov/submissions/CIK0000000999.json"
+            return '{"sic": "2911"}'
+
+    state = feed.State(folder)
+    state.companies["company"] = "ACMECORP INC"
+    assert feed.fill_industries(state, Sec()) == found
+
+
+def test_a_ticker_belongs_to_the_company_using_it_now(folder):
+    state = feed.State(folder)
+    old = {"cik": 5, "company": "Great Wolf Resorts", "first_filed": "2020-01-01", "sic": ""}
+    now = {"cik": 6, "company": "Wolfspeed", "first_filed": "2006-01-01", "sic": "3674"}
+    state.companies = pd.DataFrame([now, old]).assign(ticker="WOLF", best=1.0, last="2010-01-01")
+    assert feed.companies(state)["companies"]["WOLF"][0] == "Wolfspeed"
 
 
 def test_study_measures_against_similar_stocks():

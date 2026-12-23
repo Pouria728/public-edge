@@ -159,6 +159,25 @@ def summarise(key: str, filed: str, path: str, now: tuple, before: dict[str, dic
     }
 
 
+def with_full_names(investors: list[dict], known: list[str]) -> list[dict]:
+    """Holdings under the names our company pages use, so each page finds its large owners."""
+    short = [n for f in investors for n in [*(h[0] for h in f["held"]), *_named(f)]]
+    full = wording.full_names(short, known)
+    return [
+        f
+        | {"held": [[full.get(n, n), v] for n, v in f["held"]]}
+        | {
+            k: [m | {"name": full.get(m["name"], m["name"])} for m in f[k]]
+            for k in ("top", "moves")
+        }
+        for f in investors
+    ]
+
+
+def _named(f: dict) -> list[str]:
+    return [m["name"] for k in ("top", "moves") for m in f[k]]
+
+
 def fetch_investors(edgar: Edgar, period: date, known: list[dict]) -> list[dict]:
     have = {f["name"]: f for f in known}
     current = reports(edgar, period)

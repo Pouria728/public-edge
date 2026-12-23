@@ -48,6 +48,53 @@ def company_name(name: str) -> str:
         if len(shorter) < 3:
             break
         out = shorter
+    # 'UNITED THERAPEUTICS Corp' is only shouting once its suffix is gone.
+    return _capitalise(out) if " " in out else out
+
+
+_FILLER = re.compile(
+    r"the|inc|incorporated|corp|corporation|cos?|company|companies|ltd|limited|plc|llc|lp|holdings?|"
+    r"hldgs?|hldngs|group|grp|class|cl|com|new|del|sa|nv|ag|spa|pl|in|formerly|[abci]"
+)
+
+
+def _name_words(name: str) -> tuple[str, ...]:
+    text = re.sub(r"[^a-z0-9 ]", " ", name.lower().replace("&", " and ").replace("'", ""))
+    return tuple(w for w in text.split() if not _FILLER.fullmatch(w))
+
+
+def _shortened(short: str, full: str) -> bool:
+    """'finl' for 'financial', 'pete' for 'petroleum': same start, letters in the same order."""
+    if short == full:
+        return True
+    rest = iter(full)
+    return len(short) >= 3 and short[0] == full[0] and all(ch in rest for ch in short)
+
+
+def full_names(short: list[str], known: list[str]) -> dict[str, str]:
+    """Fund reports shorten names ('OCCIDENTAL PETE'). Give the company's own name, but only
+    when exactly one known company fits: a wrong owner would be worse than a missing one."""
+    exact: dict[tuple[str, ...], str] = {}
+    loose: dict[str, str] = {}  # 'SIRIUSXM' and 'D R HORTON' for 'Sirius XM' and 'Horton D R'
+    first: dict[tuple[str, int], set[tuple[str, ...]]] = {}
+    for name in known:
+        if words := _name_words(name):
+            exact.setdefault(words, name)
+            loose.setdefault("".join(words), name)
+            loose.setdefault(" ".join(sorted(words)), name)
+            first.setdefault((words[0], len(words)), set()).add(words)
+    out = {}
+    for name in dict.fromkeys(short):
+        words = _name_words(name)
+        if not words:
+            continue
+        found = exact.get(words) or loose.get(" ".join(sorted(words))) or loose.get("".join(words))
+        if not found:
+            near = first.get((words[0], len(words)), ())
+            fits = [k for k in near if all(map(_shortened, words, k))]
+            found = exact[fits[0]] if len(fits) == 1 else None
+        if found:
+            out[name] = found
     return out
 
 

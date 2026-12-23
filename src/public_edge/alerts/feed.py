@@ -160,14 +160,30 @@ def fill_places(state: State, edgar: Edgar) -> int:
     return len(found)
 
 
+def _start(name: str) -> str:
+    return "".join(ch for ch in name.lower() if ch.isalnum())[:6]
+
+
 def fill_industries(state: State, edgar: Edgar, limit: int = 1500) -> int:
     """Industry codes for the companies without one, the largest first, a part each night.
     The insider filings only name the industry of companies that happened to trade."""
     listed = json.loads(edgar.get("https://www.sec.gov/files/company_tickers.json") or "{}")
     c = state.companies.set_index("cik")
     missing = set(c.index[c["sic"].fillna("") == ""])
-    todo = [k for k in dict.fromkeys(x["cik_str"] for x in listed.values()) if k in missing][:limit]
-    urls = [f"https://data.sec.gov/submissions/CIK{cik:010d}.json" for cik in todo]
+    # A company that reorganised is listed under a new number: find ours by its ticker.
+    ours = {t: k for k, t in c["ticker"].items() if k in missing and isinstance(t, str) and t}
+    pairs: dict[int, int] = {}
+    for x in listed.values():
+        own = number = x["cik_str"]
+        if number not in c.index:
+            own = ours.get(x.get("ticker"))
+            # The ticker may have gone to somebody else: the names must start alike too.
+            if own is None or _start(c.at[own, "company"]) != _start(x["title"]):
+                continue
+        if own in missing:
+            pairs.setdefault(own, number)
+    todo = list(pairs)[:limit]
+    urls = [f"https://data.sec.gov/submissions/CIK{pairs[k]:010d}.json" for k in todo]
     found = 0
     with ThreadPoolExecutor(WORKERS) as pool:
         for cik, raw in zip(todo, pool.map(edgar.get, urls), strict=True):
@@ -271,8 +287,12 @@ def companies(state: State) -> dict:
     b = state.buys[state.buys["planned"].fillna(0) != 1]
     total = b.groupby(["cik", "filed"], as_index=False)["value"].sum()
     recent = total.groupby("cik").agg(last=("filed", "max"), best=("value", "max"))
-    c = state.companies.sort_values("first_filed")
-    c = c[c["ticker"].str.fullmatch(r"[A-Z]{1,5}")].drop_duplicates("ticker", keep="last")
+    # Tickers are handed on to other companies. Only companies seen lately have an industry
+    # code, so they come first; then the one seen last.
+    c = state.companies
+    seen = c["last"].fillna("").astype(str).str[:10].combine(c["first_filed"].astype(str), max)
+    c = c.assign(live=c["sic"].fillna("") != "", seen=seen).sort_values(["live", "seen"])
+    c = c[c["ticker"].str.fullmatch(r"[A-Z]{1,5}(\.[A-Z])?")].drop_duplicates("ticker", keep="last")
     rows = {}
     for cik, ticker, name, best, last in zip(
         c["cik"], c["ticker"], c["company"], c["best"], c["last"], strict=True

@@ -115,3 +115,22 @@ def test_yields_skip_incomplete_days():
         'Date,"3 Mo","2 Yr","10 Yr","30 Yr"\n12/22/2026,4.45,4.85,5.02,5.41\n12/21/2026,4.4,,5,5\n'
     )
     assert bm.parse_yields(text) == [["2026-12-22", 4.45, 4.85, 5.02, 5.41]]
+
+
+def test_shortened_fund_names_become_the_company_name():
+    from public_edge.alerts.wording import full_names
+
+    known = ["Occidental Petroleum", "Bank Of America", "Walt Disney", "Sirius XM", "Horton D R"]
+    known += ["American Express", "American Electric Power", "Union Pacific", "Union Pacer"]
+    short = ["Occidental Pete", "Bank Of Amer", "Disney Walt", "Siriusxm", "D R Horton"]
+    assert list(full_names(short, known).values()) == known[:5]
+    # Two companies fit, or none does: leave the name as the fund wrote it.
+    assert full_names(["Union Pac", "American Intl"], known) == {}
+
+
+def test_holdings_use_the_names_of_the_company_pages():
+    row = {"name": "Occidental Pete", "value": 5}
+    fund = {"held": [["Occidental Pete", 5], ["Odd Trust", 1]], "top": [row], "moves": [row]}
+    out = bm.with_full_names([fund], ["Occidental Petroleum"])[0]
+    assert out["held"] == [["Occidental Petroleum", 5], ["Odd Trust", 1]]
+    assert out["top"][0]["name"] == out["moves"][0]["name"] == "Occidental Petroleum"
