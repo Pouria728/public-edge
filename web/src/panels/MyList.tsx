@@ -49,6 +49,7 @@ export function MyList() {
         </div>
       ))}
       {items.length > 0 && <p className="hint pad">Your list is stored in this browser only.</p>}
+      <p className="hint pad">New insider alerts also come as a <a href={`${import.meta.env.BASE_URL}data/alerts.xml`} target="_blank" rel="noreferrer">feed for news readers (RSS)</a>.</p>
     </div>
   );
 }

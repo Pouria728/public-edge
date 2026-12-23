@@ -14,10 +14,10 @@ import { side } from "../core/words";
 import { LESSON_FOR, LESSONS } from "../core/lessons";
 import { betChain, passageChain } from "../core/chain";
 import { ChainView } from "./Brief";
-import { CompanyFile, useCompanies } from "./Company";
+import { CompanyFile, Drivers, useCompanies } from "./Company";
 import { LessonCard } from "./Guide";
 import { Follow } from "./MyList";
-import { BetPast, PassagePast } from "./Past";
+import { BetPast, PassagePast, PassageYears } from "./Past";
 import { Glyph } from "../map/shapes";
 import { Fact, LevelTag, Out, Section, SignalRow } from "./parts";
 import { Books, PriceChart } from "./TradingView";
@@ -103,6 +103,7 @@ function Insider({ s }: { s: Signal & { layer: "insider" } }) {
           </Section>
         )}
         <CompanyFile ticker={a.ticker} except={s.id} />
+        <Drivers ticker={a.ticker} />
         <Nearby id={s.id} />
       </div>
     </>
@@ -120,22 +121,23 @@ function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
   const chain = useMemo(() => passageChain(p, days, states, bets, signals), [p, days, states, bets, signals]);
   const kinds = (["tanker", "container"] as const).map((k) => {
     const w = weekly(days, k), h = w.slice(6, -7).sort((a, b) => a - b);
-    return { k, now: w.at(-1)!, usual: h[Math.floor(h.length / 2)] };
+    return { k, now: w.at(-1)!, usual: p.lasting ? p.lasting[k] : h[Math.floor(h.length / 2)] };
   });
   return (
     <>
       <Head kind="Shipping passage" title={p.passage.name} level={p.level} sub={s.detail} />
       <div className="columns">
         <ChainView chain={chain} />
+        <PassageYears years={passages.find((x) => x.passage.id === p.passage.id)!.years} lasting={p.lasting} />
         <PassagePast p={p} />
         <Section title="Ships a day, one year" aside={<span>Weekly average to {shortDay(p.through)}</span>}><ShipChart days={days} range={p} /></Section>
-        <Section title="Compared with its own year">
+        <Section title={p.lasting ? `Compared with ${p.lasting.from} to ${p.lasting.to}` : "Compared with its own year"}>
           <dl className="facts">
             <Fact label="Last week">{count(p.now)}</Fact><Fact label="Usual">{count(p.usual)}</Fact>
-            <Fact label="Normal range">{count(p.low)} to {count(p.high)}</Fact><Fact label="Difference"><span className={`metric l${p.level}`}>{signed(p.change)}</span></Fact>
+            <Fact label={p.lasting ? "Range in the past year" : "Normal range"}>{count(p.low)} to {count(p.high)}</Fact><Fact label="Difference"><span className={`metric l${p.level}`}>{signed(p.change)}</span></Fact>
             {kinds.map((x) => <Fact key={x.k} label={x.k === "tanker" ? "Tankers" : "Container ships"}>{count(x.now)}, {x.usual ? signed(x.now / x.usual - 1) : "no change"}</Fact>)}
           </dl>
-          <p className="hint">Unusual means outside the range of 95% of the weeks in the year before. Holidays and weather can do that too.</p>
+          <p className="hint">{p.lasting ? "The past year is at least a quarter away from the years before it, and so is the last week." : "Unusual means outside the range of 95% of the weeks in the year before. Holidays and weather can do that too."}</p>
         </Section>
         {p.passage.industries.length > 0 && <Section title="What usually passes"><p>{p.passage.industries.join(", ")}</p></Section>}
         <Nearby id={s.id} radius={800} />
@@ -317,6 +319,7 @@ function StockView({ ticker }: { ticker: string }) {
       <Head kind="Company" title={name ? `${name} (${ticker})` : ticker} />
       <div className="columns">
         <CompanyFile ticker={ticker} />
+        <Drivers ticker={ticker} />
         <Section title="Price, last 12 months" aside={<Out href={`https://www.tradingview.com/symbols/${ticker}/`}>TradingView</Out>}><PriceChart ticker={ticker} /></Section>
         <Section title="The books"><Books ticker={ticker} /></Section>
       </div>

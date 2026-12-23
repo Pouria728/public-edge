@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import type { BetState, PassageState } from "../core/model";
+import { BarChart } from "@mantine/charts";
+import type { BetState, PassageState, YearShips } from "../core/model";
 import { day, percent, signed } from "../core/format";
 import { BET_GAP, betEpisodes, middle, priceRecord, SHIP_GAP, shipEpisodes, split, type Episode } from "../core/past";
 import { useBetHistory, usePassageHistory, usePrices } from "../core/sources";
@@ -24,7 +25,7 @@ export function PassagePast({ p }: { p: PassageState }) {
   const h = usePassageHistory(p.passage.id);
   const up = p.change > 0;
   const found = useMemo(() => h.data && split(shipEpisodes(p.passage, h.data.filter((d) => d.date <= p.through)), up, p.through, SHIP_GAP), [h.data, p, up]);
-  if (!p.level) return null;
+  if (!p.level || p.lasting) return null;
   return (
     <Section title={`Earlier times with ${up ? "more" : "fewer"} ships`}>
       {!found ? <p className="empty">{h.isError ? "The long history could not be loaded." : "Reading the years before"}</p> : (
@@ -36,6 +37,17 @@ export function PassagePast({ p }: { p: PassageState }) {
           <p className="hint">{found.earlier.length < FEW ? "Few examples, so read this as history, not as a rule. " : ""}A pause shorter than a week counts as the same episode. The cause may have been different each time.</p>
         </>
       )}
+    </Section>
+  );
+}
+
+/** Years side by side show a change that a single year cannot. */
+export function PassageYears({ years, lasting }: { years: YearShips[]; lasting: PassageState["lasting"] }) {
+  if (years.length < 3) return null;
+  return (
+    <Section title="Ships a day, year by year" aside={<span>{years.at(-1)!.year} so far</span>}>
+      <BarChart h={150} data={years.map((y) => ({ year: String(y.year), Ships: +y.total.toFixed(1) }))} dataKey="year" gridAxis="none" series={[{ name: "Ships", color: "gray.5" }]} yAxisProps={{ width: 34 }} />
+      {lasting && <p className="hint">Compared with the middle of {lasting.from} to {lasting.to}, because the past year itself is no longer normal.</p>}
     </Section>
   );
 }

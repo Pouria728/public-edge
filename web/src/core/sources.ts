@@ -2,7 +2,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { unzipSync } from "fflate";
 import type { Feed } from "../types";
-import type { BetMarket, DailyShips, EarthItem, NewsItem, Passage, Port, Signal, World } from "./model";
+import type { BetMarket, DailyShips, EarthItem, NewsItem, Passage, Port, Signal, World, YearShips } from "./model";
 import type { Prices } from "./past";
 import { natureLevel, quakeLevel } from "./unusual";
 import { iso } from "./format";
@@ -43,10 +43,13 @@ async function fetchPassages({ signal }: { signal: AbortSignal }) {
   const mid = daysAgo(230);
   const fields = "date,portid,n_total,n_tanker,n_container";
   type Row = { date: string; portid: string; n_total: number; n_tanker: number; n_container: number };
-  const [meta, a, b] = await Promise.all([
+  type YearRow = { portid: string; year: number; total: number; tanker: number; container: number };
+  const average = (field: string, name: string) => ({ statisticType: "avg", onStatisticField: field, outStatisticFieldName: name });
+  const [meta, a, b, years] = await Promise.all([
     portwatch<RawPort>("PortWatch_chokepoints_database", { outFields: PORT_FIELDS }, signal),
     portwatch<Row>("Daily_Chokepoints_Data", { where: `date >= DATE '${from}' AND date < DATE '${mid}'`, outFields: fields, orderByFields: "date" }, signal),
     portwatch<Row>("Daily_Chokepoints_Data", { where: `date >= DATE '${mid}'`, outFields: fields, orderByFields: "date" }, signal),
+    portwatch<YearRow>("Daily_Chokepoints_Data", { groupByFieldsForStatistics: "portid,year", orderByFields: "year", outStatistics: JSON.stringify([average("n_total", "total"), average("n_tanker", "tanker"), average("n_container", "container")]) }, signal),
   ]);
   const days = new Map<string, DailyShips[]>();
   for (const r of [...a, ...b]) {
@@ -58,6 +61,7 @@ async function fetchPassages({ signal }: { signal: AbortSignal }) {
     .map((m) => ({
       passage: { id: m.portid, name: m.portname, lat: m.lat, lon: m.lon, industries: industries(m) } satisfies Passage,
       days: days.get(m.portid)!,
+      years: years.filter((y) => y.portid === m.portid).map(({ year, total, tanker, container }): YearShips => ({ year, total, tanker, container })),
     }));
 }
 
@@ -137,8 +141,10 @@ const KIND: Record<string, string> = {
   landslides: "Landslide", drought: "Drought", dustHaze: "Dust", snow: "Snow",
 };
 async function fetchNature({ signal }: { signal: AbortSignal }): Promise<Signal[]> {
-  const d = await json<{ events: Eonet[] }>(`https://eonet.gsfc.nasa.gov/api/v3/events?status=all&days=${HISTORY + 30}&limit=1500`, signal);
-  return d.events.flatMap((e): Signal[] => {
+  // Thousands of small fires would fill the list, and floods come as heavy outlines instead of points.
+  const list = (q: string) => json<{ events: Eonet[] }>(`https://eonet.gsfc.nasa.gov/api/v3/events?status=all&days=${HISTORY + 30}&${q}`, signal);
+  const parts = await Promise.all([list("category=severeStorms,volcanoes,seaLakeIce"), list("category=wildfires&magID=ac&magMin=5000")]);
+  return parts.flatMap((d) => d.events).flatMap((e): Signal[] => {
     const g = e.geometry.filter((x) => x.type === "Point").at(-1);
     const c = e.categories[0]?.id;
     if (!g || c === "earthquakes") return [];
@@ -237,8 +243,8 @@ export const SOURCES: Record<SourceId, { name: string; covers: string; cadence: 
   world: { name: "UN Comtrade and World Bank", covers: "Trade and countries", cadence: "Yearly statistics", every: Infinity, url: "https://comtradeplus.un.org",
     note: "Goods trade reported by 38 large economies. Partner figures rarely match exactly." },
   quakes: { name: "USGS", covers: "Earthquakes", cadence: "Every few minutes", every: 5 * MIN, url: "https://earthquake.usgs.gov", note: "Magnitude 5 and above." },
-  nature: { name: "NASA EONET", covers: "Storms, fires, volcanoes", cadence: "Several times a day", every: 30 * MIN, url: "https://eonet.gsfc.nasa.gov",
-    note: "A curated list, so not every event is on it." },
+  nature: { name: "NASA EONET", covers: "Storms, large fires, volcanoes", cadence: "Several times a day", every: 30 * MIN, url: "https://eonet.gsfc.nasa.gov",
+    note: "A curated list, so not every event is on it. Fires are listed for North America only, from 20 square kilometres." },
   news: { name: "GDELT", covers: "World events", cadence: "Every 15 minutes", every: 15 * MIN, url: "https://www.gdeltproject.org",
     note: "The last two hours, sorted by machine. Places and event types are sometimes wrong, and a report is not proof." },
 };

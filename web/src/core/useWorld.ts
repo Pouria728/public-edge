@@ -4,10 +4,10 @@ import type { CountryShape } from "./geo";
 import { anchor, loadCountries } from "./geo";
 import type { BetState, PassageState, Signal } from "./model";
 import { HISTORY, useSources } from "./sources";
-import { betState, passageState, tradeShifts, weekly } from "./unusual";
+import { betState, passageState, tradeShifts, weekly, withLasting } from "./unusual";
 import { addDays, count, iso, money, percent } from "./format";
 import { useStore } from "./store";
-import { betTitle, side } from "./words";
+import { betTitle, lastingFor, side } from "./words";
 
 const SEEN = "public-edge:last-visit";
 const lastVisit = (() => {
@@ -26,8 +26,8 @@ function passageSignal(p: PassageState): Signal {
   return {
     id: `passage:${p.passage.id}`, layer: "shipping", data: p, level: p.level, time: p.through,
     lat: p.passage.lat, lon: p.passage.lon, metric: `${less ? "\u2212" : "+"}${percent(Math.abs(p.change))}`,
-    title: p.level ? `${percent(Math.abs(p.change))} ${less ? "fewer" : "more"} ships than usual, ${p.passage.name}` : `${p.passage.name}, normal traffic`,
-    detail: `${count(p.now)} ships a day in the last week, usually ${count(p.usual)}${p.record && p.level ? `. The ${p.record === "lowest" ? "quietest" : "busiest"} week in a year` : ""}`,
+    title: p.level ? `${percent(Math.abs(p.change))} ${less ? "fewer" : "more"} ships than ${p.lasting ? "normal" : "usual"}${p.lasting ? ` ${lastingFor(p.lasting.since)}` : ""}, ${p.passage.name}` : `${p.passage.name}, normal traffic`,
+    detail: `${count(p.now)} ships a day in the last week, ${p.lasting ? `in ${p.lasting.from} to ${p.lasting.to} it was` : "usually"} ${count(p.usual)}${p.record && p.level ? `. The ${p.record === "lowest" ? "quietest" : "busiest"} week in a year` : ""}`,
   };
 }
 
@@ -72,7 +72,8 @@ export function useWorldPicture() {
     () =>
       passages.flatMap((p) => {
         const end = p.days.findLastIndex((d) => d.date <= asOf);
-        return passageState(p.passage, p.days, p.weeks, end) ?? [];
+        const s = passageState(p.passage, p.days, p.weeks, end);
+        return s ? withLasting(s, p.years, p.days, p.weeks) : [];
       }),
     [passages, asOf],
   );

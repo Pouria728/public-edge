@@ -37,6 +37,8 @@ export type Signal = Base &
 
 export type Passage = { id: string; name: string; lat: number; lon: number; industries: string[] };
 export type DailyShips = { date: string; total: number; tanker: number; container: number };
+/** Average ships a day in one calendar year. */
+export type YearShips = { year: number; total: number; tanker: number; container: number };
 export type PassageState = {
   passage: Passage;
   through: string;
@@ -47,6 +49,9 @@ export type PassageState = {
   change: number;
   level: Level;
   record: "lowest" | "highest" | null;
+  /** Set when the passage has been far from its older normal for most of a year; `usual` and `change` then refer to these years. */
+  lasting?: { from: number; to: number; tanker: number; container: number; since: string | null };
+  before?: number; // middle of the older years, known for every passage with enough history
 };
 
 /** What speculative funds hold in one futures market; positive net means they gain if it rises. */

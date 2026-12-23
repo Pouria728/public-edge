@@ -1,5 +1,5 @@
 /** Every rule that decides what counts as unusual, in one place. */
-import type { BetMarket, BetState, DailyShips, Level, Passage, PassageState, TradeShift, World } from "./model";
+import type { BetMarket, BetState, DailyShips, Level, Passage, PassageState, TradeShift, World, YearShips } from "./model";
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 export const quantile = (sorted: number[], q: number) => {
@@ -29,6 +29,33 @@ export function passageState(passage: Passage, days: DailyShips[], weeks: number
   // Under 5 ships a day one ship more or less already looks dramatic.
   if (usual >= 5 && (now < low || now > high) && Math.abs(change) >= 0.1) level = record && Math.abs(change) >= 0.2 ? 2 : 1;
   return { passage, through: days[end].date, now, usual, low, high, change, level, record };
+}
+
+/**
+ * After a year, a blocked strait looks normal next to its own past year. So the past year is also
+ * held against the years before it: a quarter away from them is unusual, half is very unusual, the
+ * same steps as for trade. The two newest years are left out, because they may be the new state.
+ */
+export function withLasting(s: PassageState, years: YearShips[], days: DailyShips[] = [], weeks: number[] = []): PassageState {
+  const end = +s.through.slice(0, 4) - 2;
+  const old = years.filter((y) => y.year <= end);
+  if (old.length < 3) return s;
+  const mid = (k: "total" | "tanker" | "container") => quantile(old.map((y) => y[k]).sort((a, b) => a - b), 0.5);
+  const before = mid("total");
+  if (before < 5) return s;
+  const change = s.now / before - 1;
+  const known = { ...s, before };
+  // Both the past year and the past week must be far off, on the same side.
+  const size = Math.min(Math.abs(s.usual / before - 1), Math.abs(change));
+  if (size < 0.25 || Math.sign(s.usual - before) !== Math.sign(change)) return known;
+  const level: Level = size >= 0.5 ? 2 : 1;
+  if (level < s.level) return known;
+  // The day after the last week that was still close to the older years.
+  const last = days.findLastIndex((d) => d.date <= s.through);
+  let i = last;
+  while (i >= 6 && Math.abs(weeks[i] / before - 1) >= 0.25) i--;
+  const since = i >= 6 && i < last ? days[i + 1].date : null;
+  return { ...known, level, change, usual: before, record: null, lasting: { from: old[0].year, to: old[old.length - 1].year, tanker: mid("tanker"), container: mid("container"), since } };
 }
 
 /** A bet is unusual outside the range of 95% of the last three years, very unusual at a new extreme. */

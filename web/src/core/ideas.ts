@@ -43,5 +43,5 @@ export const betIdeas = (bets: BetState[]): Idea[] =>
 export const supplyIdeas = (states: PassageState[]): Idea[] =>
   states.filter((s) => s.level).sort((a, b) => b.level - a.level || b.usual - a.usual).map((s) => ({
     id: `passage:${s.passage.id}`, title: `${s.passage.name}: ${percent(Math.abs(s.change))} ${s.change < 0 ? "fewer" : "more"} ships`, date: s.through, score: s.level,
-    why: [`${count(s.now)} ships a day, usually ${count(s.usual)}`, ...(s.passage.industries.length ? [`Usually carries ${s.passage.industries.join(", ").toLowerCase()}`] : [])],
+    why: [`${count(s.now)} ships a day, ${s.lasting ? `in ${s.lasting.from} to ${s.lasting.to} it was` : "usually"} ${count(s.usual)}`, ...(s.passage.industries.length ? [`Usually carries ${s.passage.industries.join(", ").toLowerCase()}`] : [])],
   }));

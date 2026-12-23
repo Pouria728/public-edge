@@ -35,6 +35,11 @@ was public, next to what it does in any three months. **My list** follows compan
 bets, investors and countries and shows only what changed since the last look. It never leaves the
 browser.
 
+A long crisis does not fade into the background: each sea passage is also held against its older
+years, so the Strait of Hormuz still counts as unusual months after its traffic collapsed.
+**What moves its business** ties a company to the prices, passages and spending its industry
+depends on. New insider alerts are also available as an RSS feed (`data/alerts.xml`).
+
 Around them: market prices and company accounts (TradingView), interest rates (US Treasury), economic figures (via FRED, St. Louis Fed), country figures (World Bank), city lights and yesterday's
 satellite picture (NASA GIBS). Everything opens in the same side panel, links to its original
 source, and lists what else is happening nearby. The date slider moves the whole screen back up to

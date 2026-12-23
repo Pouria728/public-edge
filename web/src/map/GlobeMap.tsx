@@ -116,7 +116,7 @@ export default function GlobeMap() {
     <div className="map" role="application" aria-label="Globe. Everything on it is also in the lists beside it.">
       <Map
         ref={map}
-        initialViewState={{ longitude: -32, latitude: 24, zoom: 1.75 }}
+        initialViewState={{ longitude: -10, latitude: 24, zoom: 1.75 }}
         minZoom={0.8}
         mapStyle={BASE_STYLE}
         attributionControl={false}
@@ -140,9 +140,11 @@ export default function GlobeMap() {
         <AttributionControl position="bottom-right" compact customAttribution='Imagery <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a> | Shipping <a href="https://portwatch.imf.org">IMF PortWatch</a>' />
         {ready && (
           <>
+            {/* Same dark floor under every tile, so half-loaded pictures do not look like patches. */}
+            <Layer id="night-floor" type="background" beforeId="states" layout={{ visibility: view === "night" ? "visible" : "none" }} paint={{ "background-color": "#0b0d14", "background-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.82, 7, 0.45, 9, 0] }} />
             {view === "night" && (
               <Source id="night" type="raster" tileSize={256} maxzoom={8} tiles={[`${GIBS}/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png`]}>
-                <Layer id="night" type="raster" beforeId="states" paint={{ "raster-saturation": -0.6, "raster-contrast": 0.35, "raster-brightness-min": 0.07, "raster-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.9, 7, 0.45, 9, 0] }} />
+                <Layer id="night" type="raster" beforeId="states" paint={{ "raster-saturation": -0.35, "raster-contrast": 0.3, "raster-brightness-min": 0.05, "raster-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.82, 7, 0.45, 9, 0] }} />
               </Source>
             )}
             {view === "satellite" && (
@@ -151,6 +153,8 @@ export default function GlobeMap() {
               </Source>
             )}
             <Source id="countries" type="geojson" data={countries}>
+              {/* The night picture alone leaves dark land and sea the same black. */}
+              <Layer id="land-lift" type="fill" beforeId="states" layout={{ visibility: view === "night" ? "visible" : "none" }} paint={{ "fill-color": "#8ea2c6", "fill-antialias": false, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 3, 0.17, 7, 0] }} />
               <Layer id="country-fill" type="fill" beforeId="states" paint={{ "fill-color": "#dfe4ee", "fill-opacity": ["case", ["==", ["get", "iso3"], country ?? "-"], 0.13, ["==", ["get", "iso3"], hovered || "-"], 0.07, 0] }} />
               <Layer id="country-line" type="line" beforeId="states" filter={["==", ["get", "iso3"], country ?? "-"]} paint={{ "line-color": "#dfe4ee", "line-width": 1.2 }} />
             </Source>

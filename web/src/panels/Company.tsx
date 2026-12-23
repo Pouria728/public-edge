@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { day, money, percent } from "../core/format";
+import { drivers } from "../core/drivers";
 import { sameName } from "../core/ideas";
 import { useStore } from "../core/store";
 import { usePicture } from "../core/useWorld";
+import { Glyph } from "../map/shapes";
 import { Fact, Out, Section, SignalRow } from "./parts";
 
-type File = { through: string; companies: Record<string, [name: string, last?: string, best?: number]> };
+type File = { through: string; companies: Record<string, [name: string, last?: string, best?: number]>; groups?: Record<string, string> };
 /** Every US company with insider reports. Loaded only when someone searches or opens one. */
 export const useCompanies = (enabled = true) =>
   useQuery({ queryKey: ["companies"], enabled, staleTime: Infinity, queryFn: async ({ signal }) => {
@@ -35,6 +37,24 @@ export function CompanyFile({ ticker, except }: { ticker: string; except?: strin
       ))}
       <p className="hint">{funds.length ? (owners.length ? "" : `None of the ${funds.length} investors we follow has it among their 150 largest holdings. `) : "Large investors' holdings are added by the next nightly update. "}{file.data && `Insider records to ${day(file.data.through)}.`}</p>
       {alerts.map((o) => <SignalRow key={o.id} s={o} />)}
+    </Section>
+  );
+}
+
+/** Ties a company to the ships, prices and spending its industry depends on. */
+export function Drivers({ ticker }: { ticker: string }) {
+  const { q, bets, states } = usePicture();
+  const { select } = useStore();
+  const found = drivers(useCompanies().data?.groups?.[ticker], bets, states, q.insider.data?.economy ?? [], q.insider.data?.yields ?? []);
+  if (!found) return null;
+  return (
+    <Section title="What moves its business" aside={<span>Industry: {found.industry}</span>}>
+      <p>{found.why}</p>
+      {found.list.map((d) => {
+        const body = <><Glyph layer={d.id?.startsWith("passage") ? "shipping" : "money"} level={d.level} /><span className="row-main"><span className="row-title">{d.name}</span><span className="row-sub">{d.text}</span></span><span className={`metric l${d.level}`}>{d.value}</span></>;
+        return d.id ? <button key={d.name} className="row" onClick={() => select(d.id)}>{body}</button> : <div key={d.name} className="row still">{body}</div>;
+      })}
+      <p className="hint">Chosen by the industry code in its SEC filings. One company can differ from its industry, and its shares can ignore all of this.</p>
     </Section>
   );
 }

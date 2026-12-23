@@ -2,7 +2,7 @@
 import type { Feed } from "../types";
 import type { BetState, PassageState, Signal } from "./model";
 import { count, money, percent, shortDay } from "./format";
-import { betTitle, side } from "./words";
+import { betTitle, lastingFor, side } from "./words";
 import { passageShare } from "./chain";
 
 export type Line = { id: string | null; topic: string; text: string };
@@ -13,7 +13,7 @@ export function brief(feed: Feed | undefined, states: PassageState[], bets: BetS
 
   // The busiest unusual passage matters more than the largest percentage.
   const odd = states.filter((s) => s.level).sort((a, b) => b.usual * Math.abs(b.change) - a.usual * Math.abs(a.change));
-  if (odd[0]) add("Ships", `${passageShare(odd[0])} than usual at ${odd[0].passage.name}, ${count(odd[0].now)} a day instead of ${count(odd[0].usual)}.${odd.length > 1 ? ` ${odd.length - 1} other ${odd.length === 2 ? "passage is" : "passages are"} unusual too.` : ""}`, `passage:${odd[0].passage.id}`);
+  if (odd[0]) add("Ships", `${passageShare(odd[0])} than ${odd[0].lasting ? "normal" : "usual"} at ${odd[0].passage.name}${odd[0].lasting ? ` ${lastingFor(odd[0].lasting.since)}` : ""}, ${count(odd[0].now)} a day instead of ${count(odd[0].usual)}.${odd.length > 1 ? ` ${odd.length - 1} other ${odd.length === 2 ? "passage is" : "passages are"} unusual too.` : ""}`, `passage:${odd[0].passage.id}`);
   else if (states.length) add("Ships", `All ${states.length} sea passages look normal.`);
 
   const bet = bets.filter((b) => b.level).sort((a, b) => b.level - a.level)[0];

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DailyShips, Passage, World } from "./model";
 import { brief } from "./brief";
 import { after, episodes, split } from "./past";
+import { drivers } from "./drivers";
 import { read } from "./saved";
 import { passageChain } from "./chain";
 import { ago, money, signed } from "./format";
@@ -10,7 +11,7 @@ import { arc, km } from "./geo";
 import { companyIdeas, sameName } from "./ideas";
 import { LESSON_FOR, LESSONS } from "./lessons";
 import { headline, parseGdelt } from "./sources";
-import { betState, natureLevel, passageState, quakeLevel, tradeShifts, weekly } from "./unusual";
+import { betState, natureLevel, passageState, quakeLevel, tradeShifts, weekly, withLasting } from "./unusual";
 
 const passage: Passage = { id: "p", name: "Test Strait", lat: 0, lon: 0, industries: [] };
 /** 400 days that wobble by a few ships, then a last week at a chosen level. */
@@ -74,6 +75,43 @@ describe("earlier times", () => {
     const weeks = Array.from({ length: 20 }, (_, i): [string, number] => [new Date(Date.UTC(2026, 0, 5 + i * 7)).toISOString().slice(0, 10), i === 0 ? 1 : 100 + i]);
     expect(after(weeks, "2026-01-06")).toBeCloseTo(114 / 101 - 1);
     expect(after(weeks, "2026-04-28")).toBeNull();
+  });
+});
+
+describe("a lasting change", () => {
+  const years = (xs: number[]) => xs.map((total, i) => ({ year: 2019 + i, total, tanker: total / 2, container: 0 }));
+  const state = (now: number, usual: number, level: 0 | 1 | 2 = 0) => ({ passage: { id: "h", name: "H", lat: 0, lon: 0, industries: [] }, through: "2026-12-20", now, usual, low: 0, high: 9, change: now / usual - 1, level, record: null }) as PassageState;
+  it("still sees a blockade after a year of it", () => {
+    const s = withLasting(state(4, 5), years([70, 74, 80, 94, 92, 90, 86, 16]));
+    expect(s).toMatchObject({ level: 2, usual: 85, lasting: { from: 2019, to: 2024 } });
+    expect(s.change).toBeCloseTo(4 / 85 - 1);
+  });
+  it("says since when", () => {
+    const ds = Array.from({ length: 300 }, (_, i) => ({ date: new Date(Date.UTC(2026, 1, 24) + i * 864e5).toISOString().slice(0, 10), total: i < 20 ? 85 : 4, tanker: 0, container: 0 }));
+    const y = years([70, 74, 80, 94, 92, 90, 86, 16]);
+    expect(withLasting(state(4, 5), y, ds, weekly(ds)).lasting?.since?.slice(0, 7)).toBe("2026-03");
+    expect(withLasting(state(4, 5), y, ds.slice(30), weekly(ds.slice(30))).lasting?.since).toBeNull();
+  });
+  it("leaves alone a normal passage, a recovery and a small one", () => {
+    expect(withLasting(state(82, 84), years([70, 74, 80, 94, 92, 90, 86, 84])).lasting).toBeUndefined();
+    expect(withLasting(state(84, 40), years([70, 74, 80, 94, 92, 90, 40, 40])).lasting).toBeUndefined();
+    expect(withLasting(state(1, 1), years([4, 4, 4, 4, 4, 4, 1, 1])).lasting).toBeUndefined();
+  });
+  it("does not hide a stronger alert of this week", () => {
+    expect(withLasting(state(30, 55, 2), years([80, 80, 80, 80, 80, 80, 55, 55])).lasting).toBeUndefined();
+  });
+});
+
+describe("company drivers", () => {
+  const passage = { passage: { id: "x", name: "Taiwan Strait" }, now: 90, usual: 120, change: -0.25, level: 1 } as never;
+  it("links an industry only to what was measured", () => {
+    expect(drivers("chips", [], [passage], [], [])?.list).toMatchObject([{ id: "passage:x", value: "\u221225%", level: 1 }]);
+    expect(drivers("chips", [], [], [], [])).toBeNull();
+    expect(drivers(undefined, [], [passage], [], [])).toBeNull();
+  });
+  it("compares interest with a month of trading days ago", () => {
+    const yields = Array.from({ length: 30 }, (_, i): [string, number, number, number, number] => [String(i), 0, 0, i === 29 ? 5 : 4.75, 0]);
+    expect(drivers("banks", [], [], [], yields)?.list[0]).toMatchObject({ value: "5.00%", text: "0.25 points higher than a month ago" });
   });
 });
 

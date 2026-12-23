@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /** Outside services are replaced with small fixed answers, so a failure here is always ours. */
@@ -14,6 +15,8 @@ async function open(page: Page, hash = "", broken: string[] = []) {
     const features = (rows: object[]) => route.fulfill(json({ features: rows.map((attributes) => ({ attributes })) }));
     if (url.includes("PortWatch_chokepoints_database"))
       return features(PASSAGES.map(([portid, portname, lat, lon]) => ({ ...PORT, portid, portname, lat, lon })));
+    if (url.includes("outStatistics"))
+      return features(PASSAGES.flatMap(([portid, , , , usual]) => [2019, 2020, 2021, 2022, 2023].map((year) => ({ portid, year, total: usual, tanker: 10, container: 10 }))));
     // The long history of one passage: a week of low traffic a year ago, and the one running now.
     if (url.includes("Daily_Chokepoints_Data") && url.includes("portid ="))
       return features(Array.from({ length: 900 }, (_, i) => 903 - i).map((b) => ({ date: day(b), n_total: b < 10 || (b > 380 && b < 400) ? 36 : 60 + (b % 3) })));
@@ -173,6 +176,33 @@ test("followed things stay on the list and say what changed", async ({ page }) =
   await page.getByRole("button", { name: "Stop following Suez Canal" }).click();
   await expect(page.locator(".watch")).toHaveCount(0);
 });
+
+test("a blockade that has lasted a year is still called unusual", async ({ page }) => {
+  await open(page);
+  await page.route(/outStatistics/, (r) => r.fulfill(json({ features: [2019, 2020, 2021, 2022, 2023].map((year) => ({ attributes: { portid: "p2", year, total: 100, tanker: 60, container: 10 } })) })));
+  await page.goto("./#/passage:p2");
+  await page.reload();
+  await expect(page.locator(".subject")).toContainText("in 2019 to 2023 it was 100");
+  await expect(page.locator(".read")).toContainText("This is no passing dip");
+  await expect(page.locator(".section", { hasText: "Compared with 2019 to 2023" })).toContainText("\u221265%");
+});
+
+test("a company is tied to what moves its industry", async ({ page }) => {
+  await page.route("**/data/companies.json", (r) => r.fulfill(json({ through: day(1), companies: { GLD1: ["Test Gold"] }, groups: { GLD1: "gold" } })));
+  await open(page, "#/stock:GLD1");
+  const box = page.locator(".section", { hasText: "What moves its business" });
+  await expect(box).toContainText("Funds' bet on Gold");
+  await box.locator("button.row").first().click();
+  await expect(page.getByRole("heading", { name: /bet on Gold/ })).toBeVisible();
+});
+
+for (const [name, hash] of [["first screen", ""], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"]] as const)
+  test(`readable with a screen reader and in low contrast: ${name}`, async ({ page }) => {
+    await open(page, hash);
+    await expect(page.locator(hash ? ".subject" : ".brief button").first()).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude("iframe").analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => `${n.target} ${n.any[0]?.message ?? ""}`).join(" | ")}`)).toEqual([]);
+  });
 
 test("a source that is down is named, and the rest keeps working", async ({ page }) => {
   await open(page, "", ["earthquake.usgs.gov"]);

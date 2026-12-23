@@ -3,7 +3,7 @@ import type { BetState, DailyShips, PassageState, Signal } from "./model";
 import { km } from "./geo";
 import { count, percent, signed } from "./format";
 import { weekly } from "./unusual";
-import { betMove, side } from "./words";
+import { betMove, lastingFor, side } from "./words";
 
 export type Step = { ask: string; answer: string; sign: boolean; go?: { id: string; label: string } };
 export type Chain = { steps: Step[]; read: string };
@@ -47,17 +47,19 @@ export function passageChain(p: PassageState, days: DailyShips[], states: Passag
   const fewer = p.change < 0;
   const steps: Step[] = [];
 
-  const types = byType(days).map((t) => ({ ...t, diff: t.now - t.usual })).sort((a, b) => (fewer ? a.diff - b.diff : b.diff - a.diff));
+  const old = p.lasting && { tankers: p.lasting.tanker, "container ships": p.lasting.container, "other ships": p.usual - p.lasting.tanker - p.lasting.container };
+  const types = byType(days).map((t) => (old ? { ...t, usual: old[t.name] } : t)).map((t) => ({ ...t, diff: t.now - t.usual })).sort((a, b) => (fewer ? a.diff - b.diff : b.diff - a.diff));
   const lead = types[0];
   steps.push({ ask: fewer ? "Which ships are missing?" : "Which ships are coming?", sign: false,
-    answer: `Mostly ${lead.name}: ${count(lead.now)} a day, usually ${count(lead.usual)}.` });
+    answer: `Mostly ${lead.name}: ${count(lead.now)} a day, ${p.lasting ? "earlier" : "usually"} ${count(lead.usual)}.` });
 
   const names = DETOUR[p.passage.name];
-  const routes = states.filter((s) => names?.includes(s.passage.name));
+  // A lasting change has to be compared with the same older years on every route.
+  const routes = states.filter((s) => names?.includes(s.passage.name)).map((s) => (p.lasting && s.before ? { ...s, change: s.now / s.before - 1 } : s));
   const detour = routes.filter((s) => (fewer ? s.change >= 0.08 : s.change <= -0.08));
   if (names) steps.push({ ask: "Are they going another way?", sign: detour.length > 0,
     answer: !names.length ? "There is no other sea route that we count."
-      : `${detour.length ? "Perhaps. " : "No sign of it. "}${list(routes.map((r) => `${r.passage.name} is at ${signed(r.change)}`))} against its usual traffic.`,
+      : `${detour.length ? "Perhaps. " : "No sign of it. "}${list(routes.map((r) => `${r.passage.name} is at ${signed(r.change)}`))} against ${p.lasting ? "what it had before" : "its usual traffic"}.`,
     go: routes[0] && { id: `passage:${(detour[0] ?? routes[0]).passage.id}`, label: (detour[0] ?? routes[0]).passage.name } });
 
   const goods = p.passage.industries.flatMap((g) => (GOODS[g] ? [GOODS[g]] : []));
@@ -74,6 +76,7 @@ export function passageChain(p: PassageState, days: DailyShips[], states: Passag
   steps.push({ ask: "Is nature in the way?", sign: !!near, answer: near ? `${near.title}, ${Math.round(km(p.passage, near))} km away.` : "No strong storm or earthquake within 1,000 km.", go: near && { id: near.id, label: "Open" } });
 
   const read = !p.level ? "Traffic is normal, so there is nothing to follow."
+    : p.lasting ? `This is no passing dip. ${fewer ? (detour.length ? `It has been like this ${lastingFor(p.lasting.since)}, and ships seem to have taken another way, which costs time and fuel.` : `It has been like this ${lastingFor(p.lasting.since)}, and we see no other way being used, so what passed here has to come from elsewhere.`) : detour.length ? `Ships that avoid another passage have been coming this way ${lastingFor(p.lasting.since)}.` : "The higher traffic has become the new normal."}`
     : near ? "Nature nearby may explain it, so it could pass quickly."
     : detour.length ? "It looks more like a change of route than lost trade."
     : moving.length ? "Traffic and money both moved, but that alone does not link them. Look for the cause first."

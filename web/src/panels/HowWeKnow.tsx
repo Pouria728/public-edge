@@ -24,6 +24,20 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
   const n = evidence(feed, "all", "reaction")?.n ?? 0;
   return (
     <Stack gap="md">
+      <Text size="sm" fw={600}>When something turns orange</Text>
+      <List size="sm" spacing={4}>
+        <List.Item><b>Ships:</b> the last week lies outside the range of 95% of the weeks of the year before, and differs by at least 10%. Or the whole past year is a quarter away from the years before, so a long blockade never starts to look normal.</List.Item>
+        <List.Item><b>Funds' bets:</b> outside the range of 95% of the last three years. A new extreme is very unusual.</List.Item>
+        <List.Item><b>Economy:</b> the change in a year lies outside the range of 95% of the last ten years.</List.Item>
+        <List.Item><b>Trade:</b> exports of at least $10 billion that moved by a quarter in a year.</List.Item>
+        <List.Item><b>Earth:</b> earthquakes from magnitude 6, hurricane-force storms, North American fires over 100 square kilometres.</List.Item>
+        <List.Item><b>World events</b> never turn orange. A machine sorts them, and a report is not proof.</List.Item>
+      </List>
+      <Text size="sm">
+        With 28 passages and 15 markets, a few are orange in most weeks by chance alone. That is why each one shows
+        what else moved with it and how earlier times ended.
+      </Text>
+      <Text size="sm" fw={600}>Insider buying</Text>
       <Text size="sm">
         Directors and executives of US companies must report their own trades to the SEC, usually within two
         days. We read every report. Of {e.purchases.toLocaleString("en-US")} purchases since 2006, only{" "}
