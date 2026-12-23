@@ -33,7 +33,7 @@ a { color: var(--text); text-underline-offset: 2px; }
 kbd { font: 11px var(--mono); color: var(--faint); }
 .source-button { display: flex; align-items: center; gap: 7px; color: var(--soft); }
 .source-button:hover { color: #fff; }
-.ticker { height: 45px; flex: none; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--panel); }
+.ticker { height: 48px; flex: none; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--panel); }
 .work { flex: 1; min-height: 0; }
 .split { background: var(--line); outline: none; transition: background 0.15s; }
 .split.v { width: 1px; } .split.h { height: 1px; }
@@ -90,6 +90,7 @@ kbd { font: 11px var(--mono); color: var(--faint); }
 .row-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
 .row-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: 11.5px; margin-top: 1px; }
 .row .metric { margin-top: 1px; }
+.divider { padding: 16px 14px 7px; color: var(--faint); font-weight: 500; border-bottom: 1px solid var(--line); }
 .new { font-style: normal; font-weight: 600; color: #fff; margin-right: 7px; }
 
 .inspector nav { display: flex; justify-content: space-between; padding: 7px 8px; border-bottom: 1px solid var(--line); }

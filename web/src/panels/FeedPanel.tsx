@@ -1,9 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 import { SegmentedControl } from "@mantine/core";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import type { Signal } from "../core/model";
 import { useStore, type Window } from "../core/store";
 import { isNew, usePicture } from "../core/useWorld";
 import { SignalRow } from "./parts";
+
+const Row = ({ r }: { r: Signal | string }) => (typeof r === "string" ? <h3 className="divider">{r}</h3> : <SignalRow s={r} />);
 
 const SPAN: Record<Window, string> = { 1: "the last day", 7: "the last 7 days", 30: "the last 30 days" };
 
@@ -15,11 +18,15 @@ export default function FeedPanel() {
 
   const visible = useMemo(() => signals.filter((s) => layers[s.layer]), [signals, layers]);
   const unusual = useMemo(() => visible.filter((s) => s.level).sort((a, b) => b.level - a.level || b.time.localeCompare(a.time)), [visible]);
-  const rows = tab === "unusual" ? unusual : visible;
+  const rows = useMemo((): (Signal | string)[] => {
+    if (tab === "all") return visible;
+    const latest = visible.filter((s) => !s.level && s.layer !== "shipping").slice(0, 25);
+    return latest.length ? [...unusual, "Latest reports", ...latest] : unusual;
+  }, [tab, visible, unusual]);
   const fresh = visible.filter(isNew).length;
   const loading = q.insider.isPending || q.passages.isPending || q.quakes.isPending;
 
-  const list = useVirtualizer({ count: rows.length, getScrollElement: () => box.current, estimateSize: () => 62, overscan: 8, getItemKey: (i) => rows[i].id });
+  const list = useVirtualizer({ count: rows.length, getScrollElement: () => box.current, estimateSize: () => 62, overscan: 8, getItemKey: (i) => { const r = rows[i]; return typeof r === "string" ? r : r.id; } });
   return (
     <div className="panel-body">
       <header className="panel-head">
@@ -39,7 +46,7 @@ export default function FeedPanel() {
         <div style={{ height: list.getTotalSize(), position: "relative" }}>
           {list.getVirtualItems().map((v) => (
             <div key={v.key} data-index={v.index} ref={list.measureElement} style={{ position: "absolute", top: 0, left: 0, right: 0, transform: `translateY(${v.start}px)` }}>
-              <SignalRow s={rows[v.index]} />
+              <Row r={rows[v.index]} />
             </div>
           ))}
         </div>

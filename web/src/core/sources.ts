@@ -147,6 +147,8 @@ export function parseGdelt(text: string): Signal[] {
     const f = line.split("\t");
     // 3 and 4 are cities; anything coarser would pin a whole country to its middle.
     if (f.length < 61 || !EVENT_KIND[f[28]] || !["3", "4"].includes(f[51])) continue;
+    // Between two countries, or a protest, sanctions, troops or fighting. The rest is mostly local crime.
+    if (!(f[7] && f[17] && f[7] !== f[17]) && !["14", "15", "16", "19", "20"].includes(f[28])) continue;
     const url = f[60].trim();
     const articles = Number(f[33]);
     const old = byUrl.get(url);
@@ -199,7 +201,7 @@ export const SOURCES: Record<SourceId, { name: string; covers: string; cadence: 
     note: "Goods trade reported by the 40 largest economies. Partner figures rarely match exactly." },
   quakes: { name: "USGS", covers: "Earthquakes", cadence: "Every few minutes", every: 5 * MIN, url: "https://earthquake.usgs.gov", note: "Magnitude 5 and above." },
   nature: { name: "NASA EONET", covers: "Storms, fires, volcanoes", cadence: "Several times a day", every: 30 * MIN, url: "https://eonet.gsfc.nasa.gov",
-    note: "A curated list. Wildfires outside the US are largely missing." },
+    note: "A curated list, so not every event is on it." },
   news: { name: "GDELT", covers: "World events", cadence: "Every 15 minutes", every: 15 * MIN, url: "https://www.gdeltproject.org",
     note: "The last two hours, sorted by machine. Places and event types are sometimes wrong, and a report is not proof." },
 };

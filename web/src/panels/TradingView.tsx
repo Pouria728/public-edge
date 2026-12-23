@@ -29,8 +29,8 @@ export const Ticker = memo(() => (
   <Widget script="ticker-tape" height={44} config={{
     displayMode: "compact", showSymbolLogo: false,
     symbols: [
-      ["FOREXCOM:SPXUSD", "S&P 500"], ["FOREXCOM:NSXUSD", "Nasdaq 100"], ["INDEX:STOXX50E", "Euro Stoxx 50"], ["INDEX:NKY", "Nikkei 225"],
-      ["TVC:UKOIL", "Brent oil"], ["TVC:GOLD", "Gold"], ["FX:EURUSD", "Euro"], ["FX_IDC:USDCNY", "Dollar in yuan"], ["TVC:US10Y", "US 10-year"], ["BITSTAMP:BTCUSD", "Bitcoin"],
+      ["FOREXCOM:SPXUSD", "S&P 500"], ["FOREXCOM:NSXUSD", "Nasdaq 100"], ["OANDA:EU50EUR", "Euro Stoxx 50"], ["INDEX:NKY", "Nikkei 225"],
+      ["TVC:UKOIL", "Brent oil"], ["TVC:GOLD", "Gold"], ["FX:EURUSD", "Euro"], ["FX_IDC:USDCNY", "Dollar in yuan"], ["FX:USDJPY", "Dollar in yen"], ["BITSTAMP:BTCUSD", "Bitcoin"],
     ].map(([proName, title]) => ({ proName, title })),
   }} />
 ));
@@ -46,7 +46,7 @@ export const Markets = memo(() => (
     height: "100%", dateRange: "1M", showChart: false, showSymbolLogo: false, showFloatingTooltip: false,
     tabs: [
       { title: "Resources", symbols: [["TVC:UKOIL", "Brent oil"], ["TVC:USOIL", "US oil"], ["CAPITALCOM:NATURALGAS", "Natural gas"], ["TVC:GOLD", "Gold"], ["CAPITALCOM:COPPER", "Copper"], ["CAPITALCOM:WHEAT", "Wheat"]] },
-      { title: "Shares", symbols: [["FOREXCOM:SPXUSD", "S&P 500"], ["FOREXCOM:NSXUSD", "Nasdaq 100"], ["INDEX:STOXX50E", "Euro Stoxx 50"], ["INDEX:NKY", "Nikkei 225"], ["AMEX:FXI", "China large caps"]] },
+      { title: "Shares", symbols: [["FOREXCOM:SPXUSD", "S&P 500"], ["FOREXCOM:NSXUSD", "Nasdaq 100"], ["OANDA:EU50EUR", "Euro Stoxx 50"], ["INDEX:NKY", "Nikkei 225"], ["AMEX:FXI", "China large caps"]] },
       { title: "Shipping", symbols: [["NYSE:ZIM", "ZIM"], ["NYSE:MATX", "Matson"], ["NYSE:FRO", "Frontline"], ["NYSE:STNG", "Scorpio Tankers"], ["AMEX:BDRY", "Dry bulk freight"]] },
     ].map((t) => ({ title: t.title, symbols: t.symbols.map(([s, d]) => ({ s, d })) })),
   }} />

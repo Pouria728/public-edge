@@ -21,6 +21,9 @@ const point = (lon: number, lat: number, properties: object): Feature => ({ type
 const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
 const CLICKABLE = ["marks", "ports", "arcs-hit", "country-fill"];
 
+/** Zoom at which the globe just fits the space it has. */
+const wholeGlobe = (el: HTMLElement) => Math.log2((0.94 * Math.min(el.clientWidth, el.clientHeight)) / 132);
+
 type Tip = { x: number; y: number; title: string; detail: string };
 
 export default function GlobeMap() {
@@ -82,11 +85,18 @@ export default function GlobeMap() {
   // Fly to whatever was opened, from wherever it was opened.
   const spot = locate(selected, pic);
   const target = spot ? `${selected}|${spot.lat}` : "";
+  const opened = useRef(false);
   useEffect(() => {
-    if (!ready || !spot) return;
+    if (!ready) return;
+    if (!selected && opened.current) {
+      opened.current = false;
+      map.current?.flyTo({ zoom: wholeGlobe(map.current.getContainer()), duration: still ? 0 : 1400 });
+    }
+    if (!spot) return;
+    opened.current = true;
     const zoom = type === "country" ? 3 : type === "port" ? 9 : type === "passage" ? 5 : 4.6;
     map.current?.flyTo({ center: [spot.lon, spot.lat], zoom, duration: still ? 0 : 1800 });
-  }, [ready, target]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, target, selected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onMove = (e: MapLayerMouseEvent) => {
     const f = e.features?.[0];
@@ -106,15 +116,20 @@ export default function GlobeMap() {
     <div className="map" role="application" aria-label="Globe. Everything on it is also in the lists beside it.">
       <Map
         ref={map}
-        initialViewState={{ longitude: 25, latitude: 22, zoom: 1.75 }}
+        initialViewState={{ longitude: -32, latitude: 24, zoom: 1.75 }}
         minZoom={0.8}
         mapStyle={BASE_STYLE}
         attributionControl={false}
         interactiveLayerIds={ready ? CLICKABLE : []}
         cursor={tip ? "pointer" : "grab"}
-        onLoad={({ target: m }) => {
+        onStyleData={({ target: m }) => {
+          // Earlier than "load", which waits for every tile of the base map.
+          if (ready || !m.getLayer("states")) return;
           for (const l of Object.keys(SHAPES) as LayerId[])
             for (const n of [0, 1, 2] as Level[]) if (!m.hasImage(`${l}-${n}`)) m.addImage(`${l}-${n}`, glyphImage(l, n), { pixelRatio: 2 });
+          m.jumpTo({ zoom: wholeGlobe(m.getContainer()) });
+          // The credits fold into their button once they have been readable for a while.
+          setTimeout(() => m.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"), 8000);
           setReady(true);
         }}
         onMouseMove={onMove}
@@ -127,7 +142,7 @@ export default function GlobeMap() {
           <>
             {view === "night" && (
               <Source id="night" type="raster" tileSize={256} maxzoom={8} tiles={[`${GIBS}/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png`]}>
-                <Layer id="night" type="raster" beforeId="states" paint={{ "raster-saturation": -0.6, "raster-contrast": 0.35, "raster-brightness-min": 0.07, "raster-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.9, 8, 0.25] }} />
+                <Layer id="night" type="raster" beforeId="states" paint={{ "raster-saturation": -0.6, "raster-contrast": 0.35, "raster-brightness-min": 0.07, "raster-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.9, 7, 0.45, 9, 0] }} />
               </Source>
             )}
             {view === "satellite" && (
@@ -151,7 +166,7 @@ export default function GlobeMap() {
             <Source id="marks" type="geojson" data={marks}>
               <Layer id="halo" type="circle" filter={["==", ["get", "level"], 2]} paint={{ "circle-color": HEAT[2], "circle-opacity": 0.28, "circle-blur": 1, "circle-radius": 22 }} />
               <Layer id="chosen" type="circle" filter={["==", ["get", "id"], selected ?? ""]} paint={{ "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5, "circle-radius": 14 }} />
-              <Layer id="marks" type="symbol" layout={{ "icon-image": ["get", "icon"], "icon-size": ["match", ["get", "level"], 0, 0.62, 0.86], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] }} />
+              <Layer id="marks" type="symbol" layout={{ "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, 0.42, 0.86], 5, ["match", ["get", "level"], 0, 0.7, 0.95]], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] }} paint={{ "icon-opacity": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, ["case", ["==", ["get", "icon"], "earth-0"], 0.28, 0.6], 1], 5, 1] }} />
               <Layer id="mark-names" type="symbol" filter={["all", ["!=", ["get", "name"], ""], [">=", ["get", "level"], ["step", ["zoom"], 1, 4, 0]]]}
                 layout={{ "text-field": ["concat", ["get", "name"], "  ", ["get", "metric"]], "text-font": ["Noto Sans Regular"], "text-size": 11.5, "text-anchor": "left", "text-offset": [1.1, 0], "symbol-sort-key": ["get", "order"], "text-optional": true }}
                 paint={{ "text-color": ["match", ["get", "level"], 2, "#ffd9c2", 1, "#f3e3cf", "#aab1bd"], "text-halo-color": "rgba(9,10,12,0.92)", "text-halo-width": 1.6 }} />

@@ -62,7 +62,7 @@ export default function LayerRail() {
         data={[{ value: "graphite", label: "Plain" }, { value: "night", label: "City lights" }, { value: "satellite", label: "Satellite" }]}
       />
       <p className="hint">
-        {view === "satellite" ? `NASA satellite picture of ${shortDay(back ? asOf : new Date(Date.now() - 864e5).toISOString())}.` : view === "night" ? "City lights photographed by NASA, 2016." : "Base map without pictures."}
+        {view === "satellite" ? `NASA satellite picture of ${shortDay(back ? asOf : new Date(Date.now() - 864e5).toISOString())}. The far north is dark in winter.` : view === "night" ? "City lights photographed by NASA, 2016." : "Base map without pictures."}
       </p>
       <h2>Colours</h2>
       <ul className="legend">

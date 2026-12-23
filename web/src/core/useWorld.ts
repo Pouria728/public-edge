@@ -97,12 +97,15 @@ export function useWorldPicture() {
       n.set(d, x);
     };
     for (const s of [...insider, ...(quakes ?? []), ...(nature ?? [])]) add(s.time.slice(0, 10), s.level);
-    for (const p of passages)
-      for (let i = Math.max(0, p.days.length - HISTORY); i < p.days.length; i++) {
+    for (const p of passages) {
+      let before = 0;
+      for (let i = Math.max(0, p.days.length - HISTORY - 1); i < p.days.length; i++) {
         const now = passageState(p.passage, p.days, p.weeks, i)?.level ?? 0;
         // Count the day it became unusual, not every day it stayed so.
-        if (now && !passageState(p.passage, p.days, p.weeks, i - 1)?.level) add(p.days[i].date, now);
+        if (now && !before) add(p.days[i].date, now);
+        before = now;
       }
+    }
     return Array.from({ length: HISTORY + 1 }, (_, i) => {
       const date = addDays(today, i - HISTORY);
       return { date, n: n.get(date) ?? [0, 0] };

@@ -52,7 +52,7 @@ describe("world events", () => {
   const row = (o: Record<number, string>) => Array.from({ length: 61 }, (_, i) => o[i] ?? "").join("\t");
   const base = { 0: "1", 6: "ITALY", 28: "14", 33: "4", 34: "-2", 51: "4", 52: "Genoa, Liguria, Italy", 56: "44.4", 57: "8.9", 59: "20261223101500", 60: "https://x.com/port-workers-begin-strike-in-genoa" };
   it("keeps one entry per article, and only events pinned to a city", () => {
-    const out = parseGdelt([row(base), row({ ...base, 0: "2", 33: "9" }), row({ ...base, 51: "1", 60: "https://x.com/something-else-happened-over-there" }), row({ ...base, 28: "01", 60: "https://x.com/a-politician-said-a-few-words" }), ""].join("\n"));
+    const out = parseGdelt([row(base), row({ ...base, 0: "2", 33: "9" }), row({ ...base, 51: "1", 60: "https://x.com/something-else-happened-over-there" }), row({ ...base, 28: "17", 60: "https://x.com/man-held-after-shop-theft-in-genoa" }), row({ ...base, 28: "01", 60: "https://x.com/a-politician-said-a-few-words" }), ""].join("\n"));
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ id: "news:2", time: "2026-12-23T10:15:00Z", lat: 44.4, metric: "9 reports", data: { kind: "Protest", actors: ["Italy"] } });
   });

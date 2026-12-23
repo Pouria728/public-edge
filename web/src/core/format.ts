@@ -16,5 +16,5 @@ export function money(x: number) {
 export function ago(time: string, now = Date.now()) {
   if (time.length <= 10) return shortDay(time);
   const m = Math.max(0, Math.round((now - Date.parse(time)) / 6e4));
-  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : shortDay(time);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : shortDay(time);
 }
