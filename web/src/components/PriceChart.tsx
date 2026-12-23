@@ -4,7 +4,7 @@ import { useComputedColorScheme } from "@mantine/core";
 /** TradingView's free official widget: live price of one stock, loaded only when a card opens. */
 export default function PriceChart({ ticker }: { ticker: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const colorTheme = useComputedColorScheme("light");
+  const colorTheme = useComputedColorScheme("light", { getInitialValueInEffect: false });
 
   useEffect(() => {
     const host = box.current;
@@ -19,7 +19,7 @@ export default function PriceChart({ ticker }: { ticker: string }) {
       height: 220,
       dateRange: "12M",
       colorTheme,
-      isTransparent: true,
+      isTransparent: false, // a transparent frame turns white on dark pages
       locale: "en",
     });
     host.appendChild(script);
