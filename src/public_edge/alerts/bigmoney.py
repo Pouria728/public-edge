@@ -37,6 +37,10 @@ INVESTORS = {
     "tiger global management": ("Tiger Global", "Chase Coleman"),
     "himalaya capital management": ("Himalaya Capital", "Li Lu"),
 }
+# Different funds of one provider share an issuer name, so their own title has to tell them apart.
+_FUND_FAMILY = re.compile(
+    r"\b(etfs?|ishares|spdr|vanguard|invesco|proshares|select sector)\b", re.I
+)
 DEADLINE = timedelta(days=46)
 GIVE_UP = timedelta(days=75)  # a fund that has not filed by then probably will not
 TREASURY = (
@@ -86,9 +90,10 @@ def parse_13f(text: str) -> tuple[str, dict[str, dict]]:
         cell = {e.tag.rsplit("}", 1)[-1]: (e.text or "").strip() for e in row.iter()}
         if cell.get("putCall") or cell.get("sshPrnamtType") != "SH":
             continue
-        held = out.setdefault(
-            cell["cusip"].upper(), {"name": cell["nameOfIssuer"], "value": 0.0, "shares": 0.0}
-        )
+        name, title = cell["nameOfIssuer"], cell.get("titleOfClass", "")
+        if _FUND_FAMILY.search(f"{name} {title}"):
+            name = f"{name} {title}".strip()
+        held = out.setdefault(cell["cusip"].upper(), {"name": name, "value": 0.0, "shares": 0.0})
         held["value"] += float(cell["value"])
         held["shares"] += float(cell["sshPrnamt"])
     out = {k: v for k, v in out.items() if v["shares"]}
@@ -101,8 +106,9 @@ def parse_13f(text: str) -> tuple[str, dict[str, dict]]:
 
 
 def moves(now: dict[str, dict], before: dict[str, dict]) -> list[dict]:
-    """What was bought and sold, largest first, valued at the quarter-end price."""
-    out = []
+    """What was bought and sold per company, largest first, valued at the quarter-end price.
+    Share classes of one company are added up, or half of Alphabet would look like all of it."""
+    worth: dict[str, list[float]] = {}  # company -> value now, value of the earlier shares
     for cusip in now.keys() | before.keys():
         a, b = now.get(cusip), before.get(cusip)
         held, had = (a["shares"] if a else 0.0), (b["shares"] if b else 0.0)
@@ -114,24 +120,39 @@ def moves(now: dict[str, dict], before: dict[str, dict]) -> list[dict]:
                 price * ratio / (b["value"] / had) - 1
             ) < 0.3:
                 had *= round(ratio) if ratio > 1 else 1 / round(1 / ratio)
-            if abs(held / had - 1) < 0.02:
-                continue
-        kind = "new" if not b else "sold out" if not a else "more" if held > had else "less"
-        out.append(
-            {
-                "name": wording.company_name((a or b)["name"]),
-                "kind": kind,
-                "value": round((held - had) * price),
-                "change": round(held / had - 1, 3) if a and b else None,
-            }
-        )
+        pair = worth.setdefault(wording.company_name((a or b)["name"]), [0.0, 0.0])
+        pair[0] += held * price
+        pair[1] += had * price
+    out = []
+    for name, (value, earlier) in worth.items():
+        both = value > 0 and earlier > 0
+        if both and abs(value / earlier - 1) < 0.02:
+            continue
+        kind = "more" if value > earlier else "less"
+        if not both:
+            kind = "new" if value else "sold out"
+        change = round(value / earlier - 1, 4) if both else None
+        out.append({"name": name, "kind": kind, "value": round(value - earlier), "change": change})
     return sorted(out, key=lambda m: -abs(m["value"]))
+
+
+def together(rows: list[list]) -> list[list]:
+    """[name, value, ...] rows with the share classes of one company added up, largest first."""
+    out: dict[str, list] = {}
+    for name, value, *rest in rows:
+        if name in out:
+            out[name][1] += value
+        else:
+            out[name] = [name, value, *rest]
+    return sorted(out.values(), key=lambda r: -r[1])
 
 
 def summarise(key: str, filed: str, path: str, now: tuple, before: dict[str, dict]) -> dict:
     period, held = now
     total = sum(h["value"] for h in held.values())
-    top = sorted(held.values(), key=lambda h: -h["value"])[:8]
+    changes = moves(held, before) if before else []
+    how = {m["name"]: [m["kind"], m["change"]] for m in changes}
+    rows = together([[wording.company_name(h["name"]), round(h["value"])] for h in held.values()])
     name, person = INVESTORS[key]
     return {
         "id": re.sub(r"\W+", "-", name.lower()),
@@ -141,21 +162,12 @@ def summarise(key: str, filed: str, path: str, now: tuple, before: dict[str, dic
         "filed": filed,
         "url": f"https://www.sec.gov/Archives/{path.removesuffix('.txt')}-index.htm",
         "total": round(total),
-        "positions": len(held),
-        "top": [
-            {
-                "name": wording.company_name(h["name"]),
-                "value": round(h["value"]),
-                "share": round(h["value"] / total, 4),
-            }
-            for h in top
-        ],
-        # Enough to answer "does this investor own it?" for every position that matters.
-        "held": [
-            [wording.company_name(h["name"]), round(h["value"])]
-            for h in sorted(held.values(), key=lambda h: -h["value"])[:150]
-        ],
-        "moves": moves(held, before)[:8] if before else [],
+        "positions": len(rows),
+        "compared": bool(before),
+        # Enough to answer "does this investor own it, and what changed?" for every position
+        # that matters: name, value, then the kind and size of the change if there was one.
+        "held": [[*r, *how.get(r[0], [])] for r in rows[:150]],
+        "moves": changes[:8],
     }
 
 
@@ -163,19 +175,27 @@ def with_full_names(investors: list[dict], known: list[str]) -> list[dict]:
     """Holdings under the names our company pages use, so each page finds its large owners."""
     short = [n for f in investors for n in [*(h[0] for h in f["held"]), *_named(f)]]
     full = wording.full_names(short, known)
-    return [
-        f
-        | {"held": [[full.get(n, n), v] for n, v in f["held"]]}
-        | {
-            k: [m | {"name": full.get(m["name"], m["name"])} for m in f[k]]
-            for k in ("top", "moves")
-        }
-        for f in investors
-    ]
+    out = []
+    for f in investors:
+        held = together([[full.get(n, n), *rest] for n, *rest in f["held"]])
+        merged = len(f["held"]) - len(held)
+        out.append(
+            f
+            | {
+                "held": held,
+                "positions": f["positions"] - merged,
+                "top": [
+                    {"name": h[0], "value": h[1], "share": round(h[1] / f["total"], 4)}
+                    for h in held[:8]
+                ],
+                "moves": [m | {"name": full.get(m["name"], m["name"])} for m in f["moves"]],
+            }
+        )
+    return out
 
 
 def _named(f: dict) -> list[str]:
-    return [m["name"] for k in ("top", "moves") for m in f[k]]
+    return [m["name"] for m in f["moves"]]
 
 
 def fetch_investors(edgar: Edgar, period: date, known: list[dict]) -> list[dict]:
@@ -184,7 +204,9 @@ def fetch_investors(edgar: Edgar, period: date, known: list[dict]) -> list[dict]
     earlier = reports(edgar, quarter_end(period))
     for key, (filed, path) in current.items():
         name = INVESTORS[key][0]
-        if have.get(name, {}).get("period") == period.isoformat():
+        old = have.get(name, {})
+        # Copies from before holdings carried their change are read once more.
+        if old.get("period") == period.isoformat() and "compared" in old:
             continue
         try:
             now = parse_13f(edgar.get(path) or "")

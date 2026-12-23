@@ -20,7 +20,8 @@ export function Follow({ id }: { id: string }) {
 }
 
 export function MyList() {
-  const items = useItems(usePicture());
+  const pic = usePicture();
+  const items = useItems(pic);
   const { back, select } = useStore();
   const { toggle, look } = useWatch();
   // The first value we know becomes the one later visits are compared with.
@@ -28,6 +29,9 @@ export function MyList() {
   const key = first.map((i) => i.id).join();
   useEffect(() => { if (key) look(first); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const moved = back ? [] : items.filter(changed);
+  const odd = [...pic.states].filter((s) => s.level).sort((a, b) => b.level - a.level || b.usual - a.usual)[0];
+  const fund = pic.q.insider.data?.investors[0], boss = pic.q.insider.data?.alerts.find((a) => a.rare);
+  const ideas = [odd && [`passage:${odd.passage.id}`, odd.passage.name], fund && [`fund:${fund.id}`, fund.name], boss && [`stock:${boss.ticker}`, boss.company]].filter((x) => !!x);
   return (
     <div className="scroll">
       <p className="intro">
@@ -35,9 +39,10 @@ export function MyList() {
           : moved.length ? `${moved.length} of ${items.length} changed since you last looked.` : `Nothing changed on your list of ${items.length}.`}
         {moved.length > 0 && <> <button className="link" onClick={() => look(moved)}>Mark as read</button></>}
       </p>
+      {!items.length && ideas.length > 0 && <p className="intro starters">Or start with: {ideas.map(([id, name]) => <Button key={id} size="compact-xs" variant="default" leftSection={<IconStar size={12} />} onClick={() => toggle(id)}>{name}</Button>)}</p>}
       {[...items].sort((a, b) => +moved.includes(b) - +moved.includes(a) || b.level - a.level).map((i) => (
         <div key={i.id} className="watch">
-          <button className="row" onClick={() => { if (!back) look([i]); select(i.id); }}>
+          <button className="row" data-id={i.id} onClick={() => { if (!back) look([i]); select(i.id); }}>
             <Glyph layer={i.layer} level={i.level} />
             <span className="row-main">
               <span className="row-title">{i.name}</span>

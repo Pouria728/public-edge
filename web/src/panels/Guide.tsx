@@ -1,4 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { useKeepScroll } from "../core/keep";
+import { filterId } from "../core/buys";
 import { betIdeas, companyIdeas, supplyIdeas, type Idea } from "../core/ideas";
 import { LESSONS, type Lesson } from "../core/lessons";
 import { shortDay } from "../core/format";
@@ -15,7 +17,7 @@ function IdeaGroup({ title, ask, layer, ideas }: { title: string; ask: string[];
     <section className="ideas">
       <h3>{title}</h3>
       {ideas.map((i) => (
-        <button key={i.id} className="row" onClick={() => select(i.id)}>
+        <button key={i.id} data-id={i.id} className="row" onClick={() => select(i.id)}>
           <Glyph layer={layer} level={i.score >= 2 ? 2 : 1} />
           <span className="row-main">
             <span className="row-title"><b>{i.title}</b></span>
@@ -33,16 +35,21 @@ function IdeaGroup({ title, ask, layer, ideas }: { title: string; ask: string[];
 }
 
 export function Ideas() {
-  const { q, bets, states } = usePicture();
+  const { q, bets, states, asOf } = usePicture();
+  const { select } = useStore();
+  const box = useRef<HTMLDivElement>(null);
+  useKeepScroll(box, "ideas");
   const feed = q.insider.data;
-  const companies = useMemo(() => companyIdeas(feed?.alerts ?? [], feed?.investors ?? []), [feed]);
+  // Only what was public on the chosen day.
+  const companies = useMemo(() => companyIdeas((feed?.alerts ?? []).filter((a) => a.date <= asOf), (feed?.investors ?? []).filter((f) => f.filed <= asOf)), [feed, asOf]);
   const crowded = useMemo(() => betIdeas(bets), [bets]);
   const supply = useMemo(() => supplyIdeas(states), [states]);
   return (
-    <div className="scroll">
+    <div className="scroll" ref={box}>
       <p className="intro">Where several signs meet. A place to start your own research, not advice to buy. In our 20-year test, buying after an insider alert was a coin flip.</p>
       <IdeaGroup title="Companies" layer="insider" ideas={companies}
         ask={["Can I explain in two sentences how it earns money?", "Does it make cash, and how much does it owe? Open it and read the books.", "Why is it cheap, and what if that reason is right?"]} />
+      <p className="hint pad"><button className="link" onClick={() => select(filterId({}))}>Search all insider purchases</button> by size, industry or company.</p>
       <IdeaGroup title="Crowded bets" layer="money" ideas={crowded}
         ask={["What does everyone here believe?", "What news would force them all to change sides at once?"]} />
       <IdeaGroup title="Supply lines" layer="shipping" ideas={supply}
@@ -66,9 +73,11 @@ export function LessonCard({ l }: { l: Lesson }) {
     </article>
   );
 }
-export const Lessons = () => (
-  <div className="scroll">
+export function Lessons() {
+  const box = useRef<HTMLDivElement>(null);
+  useKeepScroll(box, "lessons");
+  return <div className="scroll" ref={box}>
     <p className="intro">What great investors gave away for free, in our words. The link opens the original.</p>
     {LESSONS.map((l) => <LessonCard key={l.id} l={l} />)}
-  </div>
-);
+  </div>;
+}

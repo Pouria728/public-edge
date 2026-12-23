@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { SegmentedControl, Tabs } from "@mantine/core";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import type { Signal } from "../core/model";
 import { useStore, type Window } from "../core/store";
-import { isNew, usePicture } from "../core/useWorld";
+import { useKeepScroll } from "../core/keep";
+import { isFresh, isNew, usePicture } from "../core/useWorld";
 import { changed, useItems } from "../core/watch";
 import { Brief } from "./Brief";
 import { Ideas, Lessons } from "./Guide";
@@ -29,23 +30,28 @@ export default function SidePanel() {
   );
 }
 
+let sizes: VirtualItem[] = []; // row heights, so a kept scroll position lands on the same row
+
 function Feed() {
-  const { layers, window, set } = useStore();
+  const { layers, window, tab, set } = useStore();
   const { signals, q } = usePicture();
-  const [tab, setTab] = useState<"unusual" | "all">("unusual");
   const box = useRef<HTMLDivElement>(null);
 
   const visible = useMemo(() => signals.filter((s) => layers[s.layer]), [signals, layers]);
   const unusual = useMemo(() => visible.filter((s) => s.level).sort((a, b) => b.level - a.level || b.time.localeCompare(a.time)), [visible]);
   const rows = useMemo((): (Signal | string)[] => {
     if (tab === "all") return visible;
+    const begun = unusual.filter((s) => isFresh(s, window)), older = unusual.filter((s) => !isFresh(s, window));
     const latest = visible.filter((s) => !s.level && s.layer !== "shipping" && s.layer !== "money").slice(0, 25);
-    return [BRIEF, ...(unusual.length ? ["Everything unusual", ...unusual] : []), ...(latest.length ? ["Latest reports", ...latest] : [])];
-  }, [tab, visible, unusual]);
-  const fresh = visible.filter(isNew).length;
+    return [BRIEF, ...(begun.length ? [`Started in ${SPAN[window]}`, ...begun] : []), ...(older.length ? ["Unusual for longer", ...older] : []), ...(latest.length ? ["Latest reports", ...latest] : [])];
+  }, [tab, visible, unusual, window]);
+  const started = unusual.filter((s) => isFresh(s, window)).length;
+  const fresh = unusual.filter(isNew).length;
   const loading = q.insider.isPending || q.passages.isPending || q.quakes.isPending;
 
-  const list = useVirtualizer({ count: rows.length, getScrollElement: () => box.current, estimateSize: () => 62, overscan: 8, getItemKey: (i) => { const r = rows[i]; return typeof r === "string" ? r : r.id; } });
+  const list = useVirtualizer({ count: rows.length, getScrollElement: () => box.current, estimateSize: () => 62, overscan: 8, initialMeasurementsCache: sizes, getItemKey: (i) => { const r = rows[i]; return typeof r === "string" ? r : r.id; } });
+  useLayoutEffect(() => () => { sizes = list.measurementsCache; }, [list]);
+  useKeepScroll(box, `feed-${tab}`);
   return (
     <>
       <header className="panel-head">
@@ -53,10 +59,10 @@ function Feed() {
           {unusual.length} unusual {unusual.length === 1 ? "thing" : "things"} in the world
         </h2>
         <p>
-          In {SPAN[window]}{fresh > 0 && `. ${fresh} new since your last visit`}
+          {started} started in {SPAN[window]}{fresh > 0 && `. ${fresh} new since your last visit`}
         </p>
         <div className="head-controls">
-          <SegmentedControl size="xs" value={tab} onChange={(v) => setTab(v as typeof tab)} data={[{ value: "unusual", label: "Unusual" }, { value: "all", label: "Everything" }]} />
+          <SegmentedControl size="xs" value={tab} onChange={(v) => set({ tab: v as typeof tab })} data={[{ value: "unusual", label: "Unusual" }, { value: "all", label: "Everything" }]} />
           <SegmentedControl size="xs" value={String(window)} onChange={(v) => set({ window: Number(v) as Window })} data={[{ value: "1", label: "1d" }, { value: "7", label: "7d" }, { value: "30", label: "30d" }]} />
         </div>
       </header>

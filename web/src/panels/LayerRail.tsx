@@ -3,7 +3,7 @@ import type { LayerId } from "../core/model";
 import { SOURCES, type SourceId } from "../core/sources";
 import { useStore, type View } from "../core/store";
 import { usePicture } from "../core/useWorld";
-import { ago, shortDay } from "../core/format";
+import { ago, day, monthName, shortDay } from "../core/format";
 import { Glyph, HEAT } from "../map/shapes";
 
 const LAYERS: { id: LayerId; name: string; hint: string; sources: SourceId[] }[] = [
@@ -77,13 +77,16 @@ export default function LayerRail() {
 }
 
 export function SourceList() {
-  const { q, insiderThrough, states } = usePicture();
+  const { q, insiderThrough, states, shifts } = usePicture();
+  const feed = q.insider.data;
+  const newest = q.bets.data?.map((m) => m.weeks.at(-1)?.date ?? "").sort().at(-1);
+  const also = feed && [["Interest rates", "US Treasury", feed.yields.at(-1)?.[0]], ["US economy", "Federal Reserve and Census", feed.economy.map((g) => g.month).sort().at(-1)], ["Big investors", "SEC EDGAR, form 13F", feed.investors.map((f) => f.period).sort().at(-1)]] as const;
   return (
     <div className="sources">
       {(Object.keys(SOURCES) as SourceId[]).map((id) => {
         const s = SOURCES[id];
         const x = q[id];
-        const through = id === "insider" && x.data ? insiderThrough : id === "passages" ? states[0]?.through : id === "world" ? q.world.data?.updated : null;
+        const through = id === "insider" && x.data ? insiderThrough : id === "passages" ? states[0]?.through : id === "bets" ? newest : null;
         return (
           <div key={id}>
             <i className={`dot ${x.isError ? "bad" : x.isPending ? "wait" : "ok"}`} />
@@ -91,7 +94,7 @@ export function SourceList() {
               <b>{s.covers}</b> <a href={s.url} target="_blank" rel="noreferrer">{s.name}</a>
               <p>
                 {x.isError ? `Not answering${x.data ? ", showing the last copy" : ""}.` : x.isPending ? "Loading." : `Read ${ago(new Date(x.dataUpdatedAt).toISOString())}.`}
-                {through && ` Data to ${shortDay(through)}.`} {s.cadence}.
+                {through && ` Data to ${shortDay(through)}.`}{id === "world" && shifts[0] && ` Figures for ${shifts[0].year}.`} {s.cadence}.
               </p>
               <p>{s.note}</p>
             </div>
@@ -99,6 +102,7 @@ export function SourceList() {
           </div>
         );
       })}
+      {also?.map(([what, who, to]) => to && <div key={what}><i className="dot ok" /><div><b>{what}</b> <span>{who}</span><p>In our nightly file. Data to {to.length > 7 ? day(to) : monthName(to)}.</p></div></div>)}
     </div>
   );
 }

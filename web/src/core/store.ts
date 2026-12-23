@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { hashFor, parseHash } from "./address";
 import type { LayerId } from "./model";
 
 export type View = "graphite" | "night" | "satellite";
@@ -12,6 +13,8 @@ type Tabs = {
 };
 
 type State = Tabs & {
+  tab: "unusual" | "all"; // what the event list shows
+  about: boolean; // "How it works" is open
   layers: Record<LayerId, boolean>;
   view: View;
   window: Window;
@@ -20,23 +23,27 @@ type State = Tabs & {
   wide: boolean; // investigation workspace open
   toggle: (id: LayerId) => void;
   only: (id: LayerId) => void;
-  set: (s: Partial<Pick<State, "view" | "window" | "back" | "wide" | keyof Tabs>>) => void;
+  set: (s: Partial<Pick<State, "view" | "window" | "back" | "wide" | "tab" | "about" | keyof Tabs>>) => void;
   select: (id: string | null) => void;
+  refine: (id: string) => void; // same page, other filters: Back should not step through them
 };
 
 const ALL: Record<LayerId, boolean> = { insider: true, money: true, shipping: true, ports: false, trade: true, news: true, earth: true };
-const fromHash = () => decodeURIComponent(location.hash.replace(/^#\/?/, "")) || null;
+
+const address = (id: string | null, back: number) => hashFor(id, back) || location.pathname + location.search;
 
 export const useStore = create<State>((set, get) => ({
   layers: ALL,
   view: "night",
   window: 7,
-  back: 0,
+  back: parseHash(location.hash).back,
+  tab: "unusual",
+  about: false,
   panel: "now",
   supply: "goods",
   money: "bets",
   people: null,
-  selected: fromHash(),
+  selected: parseHash(location.hash).selected,
   wide: false,
   toggle: (id) => set((s) => ({ layers: { ...s.layers, [id]: !s.layers[id] } })),
   only: (id) =>
@@ -48,8 +55,20 @@ export const useStore = create<State>((set, get) => ({
   select: (id) => {
     if (id === get().selected) return;
     set(id ? { selected: id } : { selected: null, wide: false });
-    history.pushState(null, "", id ? `#/${id}` : location.pathname + location.search);
+    history.pushState(null, "", address(id, get().back));
+  },
+  refine: (id) => {
+    set({ selected: id });
+    history.replaceState(null, "", address(id, get().back));
   },
 }));
-addEventListener("popstate", () => useStore.setState({ selected: fromHash() }));
-addEventListener("hashchange", () => useStore.setState({ selected: fromHash() }));
+const follow = () => useStore.setState(parseHash(location.hash));
+addEventListener("popstate", follow);
+addEventListener("hashchange", follow);
+// The date joins the address once the slider rests; a replay would otherwise rewrite it 90 times.
+let rest: ReturnType<typeof setTimeout>;
+useStore.subscribe((s, old) => {
+  if (s.back === old.back) return;
+  clearTimeout(rest);
+  rest = setTimeout(() => { const { selected, back } = useStore.getState(); history.replaceState(null, "", address(selected, back)); }, 400);
+});

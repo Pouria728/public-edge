@@ -6,6 +6,7 @@ import { useStore } from "../core/store";
 import { usePicture } from "../core/useWorld";
 import { betMove, side } from "../core/words";
 import type { Gauge } from "../types";
+import { filterId } from "../core/buys";
 import { Markets } from "./TradingView";
 
 const Box = ({ title, note, children, className = "" }: { title: string; note: ReactNode; children: ReactNode; className?: string }) => (
@@ -64,15 +65,26 @@ function Shifts() {
   );
 }
 
+/** The nightly file behind insiders, investors, rates and the economy did not load. */
+function Broken() {
+  const { insider } = usePicture().q;
+  return <p className="empty">Our nightly data file did not load. <button className="link" onClick={() => void insider.refetch()}>Try again</button></p>;
+}
+/** These figures have no history on the site, so they do not follow the clock. */
+const Today = () => (useStore().back ? <p className="hint now">Today&apos;s figures. They do not move with the date.</p> : null);
+
 function Mood() {
-  const m = usePicture().q.insider.data?.market;
-  if (!m) return <p className="empty">Reading insider reports</p>;
+  const { insider } = usePicture().q;
+  const { select } = useStore();
+  const m = insider.data?.market;
+  if (!m) return insider.isError ? <Broken /> : <p className="empty">Reading insider reports</p>;
   return (
     <div className="mood">
       <p>
         <b className={m.status === "normal" ? "" : "loud"}>{percent(m.buyer_share)}</b> of insiders who traded in {monthName(m.month)} were buying. Usual is {percent(m.usual)}, so this is {m.status === "normal" ? "normal" : m.status}.
       </p>
-      <LineChart h={92} data={m.history.slice(-120).map((h) => ({ month: monthName(h.month), share: Math.round(h.share * 100) }))} dataKey="month" series={[{ name: "share", label: "Buyers", color: "gray.4" }]}
+      <button className="link" onClick={() => select(filterId({}))}>Search all their purchases</button>
+      <LineChart h={72} data={m.history.slice(-120).map((h) => ({ month: monthName(h.month), share: Math.round(h.share * 100) }))} dataKey="month" series={[{ name: "share", label: "Buyers", color: "gray.4" }]}
         withDots={false} withXAxis withYAxis={false} gridAxis="none" strokeWidth={1.4} unit="%" curveType="linear" xAxisProps={{ interval: 35, padding: { left: 26, right: 26 } }} referenceLines={[{ y: m.usual * 100, color: "gray.6" }]} />
     </div>
   );
@@ -83,11 +95,13 @@ const amount = (g: Gauge) => (g.unit === "$" ? money(g.value) : g.unit === "mont
 
 /** Official monthly figures against the same month last year. */
 function Gauges({ groups, say }: { groups: Gauge["group"][]; say: (g: Record<string, Gauge>) => string }) {
-  const all = usePicture().q.insider.data?.economy ?? [];
+  const { insider } = usePicture().q;
+  const all = insider.data?.economy ?? [];
   const list = all.filter((g) => groups.includes(g.group));
-  if (!list.length) return <p className="empty">No official figures loaded.</p>;
+  if (!list.length) return insider.isError ? <Broken /> : <p className="empty">Loading official figures</p>;
   return (
     <div className="table scroll">
+      <Today />
       <p className="say">{say(Object.fromEntries(all.map((g) => [g.id, g])))}</p>
       {list.map((g) => (
         <Tooltip key={g.id} multiline w={260} openDelay={300} label={`${g.source}, ${monthName(g.month)}. In the last ten years the yearly change was mostly between ${signed(g.low)} and ${signed(g.high)}, typically ${signed(g.usual)}. Prices are not adjusted for inflation.`}>
@@ -106,7 +120,7 @@ const way = (g?: Gauge) => (!g ? "unknown" : `${g.change >= 0 ? "up" : "down"} $
 const Goods = () => (
   <Gauges groups={["demand", "supply", "jobs"]} say={(g) => {
     const buying = ["RSAFS", "DGORDER", "TOTALSA"].filter((k) => (g[k]?.change ?? 0) > 0).length;
-    return `US demand is ${buying >= 2 ? "growing" : "shrinking"}: shop sales are ${way(g.RSAFS)} in a year and output is ${way(g.INDPRO)}. Goods in stock against sales are ${way(g.ISRATIO)}, so shelves are ${(g.ISRATIO?.change ?? 0) < 0 ? "emptier" : "fuller"}.`;
+    return `US demand is ${buying >= 2 ? "growing" : "shrinking"}: shop sales are ${way(g.RSAFS)} in a year and output is ${way(g.INDPRO)}. Goods in stock against sales are ${way(g.ISRATIO)}, so shelves are ${(g.ISRATIO?.change ?? 0) < 0 ? "emptier" : "fuller"}. Dollar figures include inflation.`;
   }} />
 );
 const Cash = () => (
@@ -133,11 +147,14 @@ function Bets() {
 }
 
 function Investors() {
-  const list = usePicture().q.insider.data?.investors ?? [];
+  const { insider } = usePicture().q;
+  const list = insider.data?.investors ?? [];
   const { select } = useStore();
+  if (!insider.data) return insider.isError ? <Broken /> : <p className="empty">Loading portfolios</p>;
   if (!list.length) return <p className="empty">Portfolios of Berkshire Hathaway, Bridgewater and others appear after the next nightly SEC update.</p>;
   return (
     <div className="table scroll">
+      <Today />
       {list.map((f) => (
         <button key={f.id} className="line shift" onClick={() => select(`fund:${f.id}`)}>
           <span className="name">{f.name} <small>{f.person}</small></span><span className="num">{money(f.total)}</span><span />
@@ -148,13 +165,15 @@ function Investors() {
 }
 
 function Rates() {
-  const y = usePicture().q.insider.data?.yields ?? [];
+  const { insider } = usePicture().q;
+  const y = insider.data?.yields ?? [];
   const now = y.at(-1);
-  if (!now) return <p className="empty">No interest rates loaded.</p>;
+  if (!now) return insider.isError ? <Broken /> : <p className="empty">Loading interest rates</p>;
   const month = y[Math.max(0, y.length - 22)];
   const gap = now[3] - now[2];
   return (
     <div className="mood">
+      <Today />
       <div className="rates">
         {([["3 months", 1], ["2 years", 2], ["10 years", 3], ["30 years", 4]] as const).map(([n, i]) => (
           <div key={n}><small>{n}</small><b className="num">{now[i].toFixed(2)}%</b><small>{now[i] >= month[i] ? "+" : "\u2212"}{Math.abs(now[i] - month[i]).toFixed(2)} in a month</small></div>

@@ -14,6 +14,7 @@ function Widget({ script, config, height }: { script: string; config: object; he
       s.src = `https://s3.tradingview.com/external-embedding/embed-widget-${script}.js`;
       s.async = true;
       s.text = text;
+      s.onerror = () => { host.innerHTML = '<p class="empty">Prices come from TradingView, which did not load here. An ad blocker can cause that.</p>'; };
       host.appendChild(s);
     }, 150);
     return () => {

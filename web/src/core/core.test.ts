@@ -6,12 +6,16 @@ import { after, episodes, split } from "./past";
 import { drivers } from "./drivers";
 import { read } from "./saved";
 import { passageChain } from "./chain";
-import { ago, money, signed } from "./format";
-import { arc, km } from "./geo";
+import { ago, money, percent, signed } from "./format";
+import { hashFor, parseHash } from "./address";
+import { filterId, pick, readFilter, type Buy } from "./buys";
+import { toCsv } from "./cite";
+import { betTitle } from "./words";
+import { arc, km, misplaced } from "./geo";
 import { companyIdeas, sameName } from "./ideas";
 import { LESSON_FOR, LESSONS } from "./lessons";
 import { headline, parseGdelt } from "./sources";
-import { betState, natureLevel, passageState, quakeLevel, tradeShifts, weekly, withLasting } from "./unusual";
+import { betState, natureLevel, passageState, quakeLevel, spellStart, tradeShifts, weekly, withLasting } from "./unusual";
 
 const passage: Passage = { id: "p", name: "Test Strait", lat: 0, lon: 0, industries: [] };
 /** 400 days that wobble by a few ships, then a last week at a chosen level. */
@@ -58,7 +62,7 @@ describe("chain", () => {
   });
   it("puts the busiest disturbed passage in the brief", () => {
     const suez = { ...at("Suez Canal", -0.15, 1), usual: 60, now: 51 };
-    expect(brief(undefined, [mona, suez], [], [])[0].text).toMatch(/^15% fewer ships than usual at Suez Canal.*1 other passage is unusual too/);
+    expect(brief(undefined, [mona, suez], [], [])[0].text).toMatch(/^15% fewer ships seen than usual at Suez Canal.*1 other passage is unusual too/);
   });
 });
 
@@ -113,6 +117,47 @@ describe("company drivers", () => {
     const yields = Array.from({ length: 30 }, (_, i): [string, number, number, number, number] => [String(i), 0, 0, i === 29 ? 5 : 4.75, 0]);
     expect(drivers("banks", [], [], [], yields)?.list[0]).toMatchObject({ value: "5.00%", text: "0.25 points higher than a month ago" });
   });
+});
+
+describe("what the five test readers stumbled over", () => {
+  it("never calls a smaller bet on a fall positive", () => {
+    const b = (net: number, usual: number, record: string | null = null) => betTitle({ market: { name: "Oil" }, now: { net }, usual, record } as never);
+    expect(b(-7, -16)).toBe("Funds' bet on Oil is less negative than usual");
+    expect(b(-7, -16, "highest")).toBe("Funds' bet on Oil is the least negative in 3 years");
+    expect(b(3, 12)).toBe("Funds' bet on Oil is less positive than usual");
+    expect(b(20, 5)).toBe("Funds' bet on Oil is unusually positive");
+    expect(b(-9, 4, "lowest")).toBe("Funds' bet on Oil is the most negative in 3 years");
+  });
+  it("does not round almost all to all", () => expect([signed(-0.997), percent(0.9999), signed(-1), signed(27.3)]).toEqual(["\u221299.7%", "99.9%", "\u2212100%", "+2730%"]));
+  it("keeps the date in the address", () => {
+    const hash = hashFor("passage:x", 30, "2026-12-23");
+    expect(hash).toBe("#/passage:x?date=2026-11-23");
+    expect(parseHash(hash, "2026-12-25")).toEqual({ selected: "passage:x", back: 32 });
+    expect(parseHash("#/fund:a%20b", "2026-12-25")).toEqual({ selected: "fund:a b", back: 0 });
+    expect(parseHash("#/?date=nonsense")).toEqual({ selected: null, back: 0 });
+    expect(hashFor(null, 0)).toBe("");
+  });
+  it("finds when an unusual spell began, across a short pause", () => {
+    const levels = [1, 0, 0, 0, 1, 1, 0, 1];
+    expect(spellStart(7, (i) => levels[i], 2, 50)).toBe(4);
+  });
+  it("shows no place when the headline names another country", () => {
+    const names = ["Iraq", "Iran", "Sri Lanka", "Russia", "Germany", "United Arab Emirates"];
+    expect(misplaced("Tanker attacks mount off iraq", "Dubai, United Arab Emirates", names)).toBe(true);
+    expect(misplaced("Iranian tankers stopped off sri lanka", "Bushehr, Iran", names)).toBe(true);
+    expect(misplaced("Iranian oil workers strike", "Bushehr, Iran", names)).toBe(false);
+    expect(misplaced("Russian barrage hits power plants", "Berlin, Germany", names)).toBe(true);
+    expect(misplaced("Port workers walk out", "Hamburg, Germany", names)).toBe(false);
+  });
+  it("filters purchases by an address that can be shared", () => {
+    const id = filterId({ find: "oxy, intc", min: "1000000" });
+    expect(readFilter(id.split(/:(.*)/s)[1])).toMatchObject({ find: "oxy, intc", min: "1000000", days: "90" });
+    const row = (ticker: string, value: number, filed: string) => ({ ticker, value, filed, company: "", person: "", industry: null }) as Buy;
+    const rows = [row("OXY", 2e6, "2026-12-01"), row("INTC", 2e5, "2026-12-01"), row("INTC", 3e6, "2026-01-01"), row("OXYZ", 5e6, "2026-12-01")];
+    expect(pick(rows, readFilter(id.split(/:(.*)/s)[1]), "2026-12-23")).toEqual([rows[0]]);
+    expect(filterId({})).toBe("purchases");
+  });
+  it("writes files that a spreadsheet will not run as formulas", () => expect(toCsv([{ a: "=1+1", b: -2, c: 'x "y"' }])).toBe("a,b,c\r\n\"'=1+1\",-2,\"x \"\"y\"\"\""));
 });
 
 describe("my list", () => {

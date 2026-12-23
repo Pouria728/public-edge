@@ -4,6 +4,7 @@ export type Purchase = {
   name: string;
   role: string;
   bought: string;
+  filed: string;
   value: number;
   price: number;
   url: string;
@@ -11,7 +12,8 @@ export type Purchase = {
 
 export type Alert = {
   id: string;
-  date: string;
+  date: string; // the day it became unusual and public
+  last: string; // the newest report that joined it
   ticker: string;
   company: string;
   place: { city: string; lat: number; lon: number } | null;
@@ -78,6 +80,7 @@ export type Gauge = {
   history: [month: string, value: number][];
 };
 
+export type Move = "new" | "sold out" | "more" | "less";
 export type Investor = {
   id: string;
   name: string;
@@ -88,6 +91,7 @@ export type Investor = {
   total: number;
   positions: number;
   top: { name: string; value: number; share: number }[];
-  held: [name: string, value: number][];
-  moves: { name: string; kind: "new" | "sold out" | "more" | "less"; value: number; change: number | null }[];
+  compared?: boolean; // false or missing: no earlier report was read
+  held: [name: string, value: number, kind?: Move, change?: number | null][];
+  moves: { name: string; kind: Move; value: number; change: number | null }[];
 };

@@ -91,7 +91,8 @@ def test_a_known_quarter_is_not_downloaded_again(tmp_path, monkeypatch):
     data = bm.update(path, edgar, date(2026, 12, 23))
     fund = data["investors"][0]
     assert (fund["period"], fund["positions"], fund["total"]) == ("2026-09-30", 3, 2120)
-    assert [v for _, v in fund["held"]] == [1100, 720, 300]
+    assert [h[1] for h in fund["held"]] == [1100, 720, 300]
+    assert ["less", -0.4] in [h[2:] for h in fund["held"]]  # what changed, next to the holding
     asked = len(edgar.asked)
     assert bm.update(path, edgar, date(2026, 12, 24)) == data
     assert len(edgar.asked) == asked
@@ -130,7 +131,32 @@ def test_shortened_fund_names_become_the_company_name():
 
 def test_holdings_use_the_names_of_the_company_pages():
     row = {"name": "Occidental Pete", "value": 5}
-    fund = {"held": [["Occidental Pete", 5], ["Odd Trust", 1]], "top": [row], "moves": [row]}
+    held = [["Occidental Pete", 5, "more", 0.5], ["Odd Trust", 1], ["Occidental Petroleum", 2]]
+    fund = {"held": held, "moves": [row], "positions": 3, "total": 8}
     out = bm.with_full_names([fund], ["Occidental Petroleum"])[0]
-    assert out["held"] == [["Occidental Petroleum", 5], ["Odd Trust", 1]]
+    # Two lines of one company, such as two share classes, count as one holding.
+    assert out["held"] == [["Occidental Petroleum", 7, "more", 0.5], ["Odd Trust", 1]]
+    assert out["positions"] == 2 and out["top"][0]["share"] == 0.875
     assert out["top"][0]["name"] == out["moves"][0]["name"] == "Occidental Petroleum"
+
+
+def test_share_classes_are_one_company_but_funds_of_one_provider_are_not():
+    def line(name, title, cusip, value, shares):
+        return (
+            f"<infoTable><nameOfIssuer>{name}</nameOfIssuer><titleOfClass>{title}</titleOfClass>"
+            f"<cusip>{cusip}</cusip><value>{value}</value><shrsOrPrnAmt><sshPrnamt>{shares}"
+            "</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>"
+        )
+
+    def report(*lines):
+        head = "<periodOfReport>09-30-2026</periodOfReport><informationTable>"
+        return bm.parse_13f(head + "".join(lines) + "</informationTable>")
+
+    a, c = line("ALPHABET INC", "CL A", "1", 300, 3), line("ALPHABET INC", "CL C", "2", 100, 1)
+    gold = line("ISHARES TR", "GOLD ETF", "3", 50, 1)
+    bonds = line("ISHARES TR", "BOND ETF", "4", 40, 1)
+    now = report(a, c, gold, bonds)
+    before = report(line("ALPHABET INC", "CL A", "1", 100, 1), c, gold, bonds)[1]
+    out = bm.summarise("berkshire hathaway inc", "2026-11-16", "x.txt", now, before)
+    assert out["positions"] == 3 and out["held"][0] == ["Alphabet", 400, "more", 1.0]
+    assert [m["name"] for m in out["moves"]] == ["Alphabet"]

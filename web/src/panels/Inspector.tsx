@@ -1,9 +1,9 @@
-import { useMemo } from "react";
-import { ActionIcon, Button, Tooltip } from "@mantine/core";
+import { lazy, Suspense, useMemo } from "react";
+import { ActionIcon, Button, CopyButton, Tooltip } from "@mantine/core";
 import { AreaChart, BarChart, LineChart } from "@mantine/charts";
-import { IconArrowLeft, IconArrowsDiagonal, IconArrowsDiagonalMinimize2 } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowsDiagonal, IconArrowsDiagonalMinimize2, IconQuote } from "@tabler/icons-react";
 import type { DailyShips, Level, PassageState, Signal } from "../core/model";
-import { ago, count, day, money, percent, shortDay, shortName, signed } from "../core/format";
+import { ago, count, day, money, percent, portName, shortDay, shortName, signed } from "../core/format";
 import { countryAt, km } from "../core/geo";
 import { locate } from "../core/locate";
 import { SOURCES, usePortCalls } from "../core/sources";
@@ -14,13 +14,16 @@ import { side } from "../core/words";
 import { LESSON_FOR, LESSONS } from "../core/lessons";
 import { betChain, passageChain } from "../core/chain";
 import { ChainView } from "./Brief";
-import { CompanyFile, Drivers, useCompanies } from "./Company";
+import { cite } from "../core/cite";
+import { CompanyFile, Drivers, Exposed, useCompanies } from "./Company";
 import { LessonCard } from "./Guide";
 import { Follow } from "./MyList";
 import { BetPast, PassagePast, PassageYears } from "./Past";
 import { Glyph } from "../map/shapes";
 import { Fact, LevelTag, Out, Section, SignalRow } from "./parts";
 import { Books, PriceChart } from "./TradingView";
+
+const PurchaseTable = lazy(() => import("./Purchases"));
 
 const Head = ({ kind, title, level, sub }: { kind: string; title: string; level?: Level; sub?: string }) => (
   <header className="subject">
@@ -66,7 +69,7 @@ function Nearby({ id, radius = 600 }: { id: string; radius?: number }) {
       {found.ports.map(({ x, d }) => (
         <button key={x.id} className="row" onClick={() => select(`port:${x.id}`)}>
           <Glyph layer="ports" />
-          <span className="row-main"><span className="row-title">Port of {x.name}</span><span className="row-sub">{Math.round(d)} km away</span></span>
+          <span className="row-main"><span className="row-title">{portName(x.name)}</span><span className="row-sub">{Math.round(d)} km away</span></span>
           <span className="metric l0">{count(x.ships / 365)}/day</span>
         </button>
       ))}
@@ -74,6 +77,13 @@ function Nearby({ id, radius = 600 }: { id: string; radius?: number }) {
     </Section>
   );
 }
+
+const TheBooks = ({ ticker }: { ticker: string }) => (
+  <Section title="The books">
+    <p>Three questions to start with. Does it sell more each year (revenue)? Does it keep some of that (net income)? Could it repay what it owes (debt against cash)?</p>
+    <Books ticker={ticker} />
+  </Section>
+);
 
 function Insider({ s }: { s: Signal & { layer: "insider" } }) {
   const a = s.data;
@@ -83,15 +93,15 @@ function Insider({ s }: { s: Signal & { layer: "insider" } }) {
   const news = row("reaction"), year = row("12m");
   return (
     <>
-      <Head kind="Insider buying" title={a.headline} level={s.level} sub={`Made public ${day(a.date)}${a.place ? `, ${a.place.city}` : ""}`} />
+      <Head kind="Insider buying" title={a.headline} level={s.level} sub={`First made public ${day(a.date)}${a.last > a.date ? `, last purchase added ${day(a.last)}` : ""}${a.place ? `. ${a.place.city}` : ""}`} />
       <div className="columns">
         <Section title="Why it stands out">{a.reasons.map((r) => <p key={r}>{r}</p>)}</Section>
         <Section title={`${a.ticker}, last 12 months`} aside={<Out href={`https://www.tradingview.com/symbols/${a.ticker}/`}>TradingView</Out>}><PriceChart ticker={a.ticker} /></Section>
-        <Section title="The books"><Books ticker={a.ticker} /></Section>
+        <TheBooks ticker={a.ticker} />
         <Section title="Who bought" aside={<span>Names open the SEC report</span>}>
           {a.purchases.map((p) => (
             <div key={p.url} className="pair">
-              <span><Out href={p.url}>{p.name}</Out><small>{p.role}</small></span>
+              <span><Out href={p.url}>{p.name}</Out><small>{p.role}, reported {shortDay(p.filed)}</small></span>
               <span className="num">{money(p.value)}<small>at ${p.price.toLocaleString("en-US")}, {shortDay(p.bought)}</small></span>
             </div>
           ))}
@@ -130,7 +140,9 @@ function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
         <ChainView chain={chain} />
         <PassageYears years={passages.find((x) => x.passage.id === p.passage.id)!.years} lasting={p.lasting} />
         <PassagePast p={p} />
-        <Section title="Ships a day, one year" aside={<span>Weekly average to {shortDay(p.through)}</span>}><ShipChart days={days} range={p} /></Section>
+        <Exposed passage={p.passage.name} />
+        <Section title="Ships a day, one year" aside={<span>Weekly average to {shortDay(p.through)}</span>}
+          take={{ about: p.passage.name, name: `${p.passage.name.toLowerCase().replace(/\W+/g, "-")}-ships`, source: "IMF PortWatch", rows: days.map((d) => ({ date: d.date, ships: d.total, tankers: d.tanker, container_ships: d.container })) }}><ShipChart days={days} range={p} /></Section>
         <Section title={p.lasting ? `Compared with ${p.lasting.from} to ${p.lasting.to}` : "Compared with its own year"}>
           <dl className="facts">
             <Fact label="Last week">{count(p.now)}</Fact><Fact label="Usual">{count(p.usual)}</Fact>
@@ -163,7 +175,8 @@ function BetView({ s }: { s: Signal & { layer: "money" } }) {
         </Section>
         <ChainView chain={betChain(b, bets, states)} />
         <BetPast b={b} />
-        <Section title="Net bet, three years" aside={<span>% of open contracts</span>}>
+        <Section title="Net bet, three years" aside={<span>% of open contracts</span>}
+          take={{ about: `Funds' bet on ${b.market.name}`, name: `funds-bet-${b.market.name.toLowerCase().replace(/\W+/g, "-")}`, source: "CFTC", rows: b.market.weeks.slice(0, b.at + 1).map((w) => ({ date: w.date, long: w.long, short: w.short, net_percent: +w.net.toFixed(2) })) }}>
           <LineChart h={180} data={data} dataKey="date" series={[{ name: "Net", color: b.level ? "orange.4" : "gray.4" }]} withDots={false} gridAxis="none" strokeWidth={1.5} unit="%" curveType="linear" yAxisProps={{ width: 44 }} xAxisProps={{ interval: Math.floor(data.length / 3) }}
             referenceLines={[{ y: 0, color: "gray.7" }, { y: b.usual, color: "orange.3", label: "usual", labelPosition: "insideTopRight" }]} />
         </Section>
@@ -206,10 +219,11 @@ function PortView({ id }: { id: string }) {
   const { select } = useStore();
   const p = q.ports.data?.find((x) => x.id === id);
   const calls = usePortCalls(id);
+  const last = calls.data && calls.data.length > 6 ? weekly(calls.data).at(-1) : undefined;
   if (!p) return <p className="empty">{q.ports.isPending ? "Loading ports" : "This port is not in the list."}</p>;
   return (
     <>
-      <Head kind="Port" title={`Port of ${p.name}`} sub={`${p.country}. About ${count(p.ships / 365)} ships a day`} />
+      <Head kind="Port" title={portName(p.name)} sub={`${p.country}. ${last ? `${count(last)} ships a day in the last week, ` : ""}${count(p.ships / 365)} a day is its yearly average`} />
       <div className="columns">
         <Section title="Ship calls a day, one year" aside={calls.data?.length ? <span>Weekly average to {shortDay(calls.data.at(-1)!.date)}</span> : undefined}>
           {calls.isError ? <p className="empty">The daily numbers could not be loaded.</p> : calls.data?.length ? <ShipChart days={calls.data} /> : <p className="empty">{calls.isPending ? "Loading daily numbers" : "No daily numbers for this port."}</p>}
@@ -231,6 +245,11 @@ function CountryView({ iso3 }: { iso3: string }) {
     const shape = pic.shapes.filter((s) => s.properties.iso3 === iso3);
     return shape.length ? pic.signals.filter((s) => s.lat != null && countryAt(shape, s.lat, s.lon!)).sort((a, b) => b.level - a.level || b.time.localeCompare(a.time)) : [];
   }, [pic.shapes, pic.signals, iso3]);
+  // Straits belong to no country, so look around its ports.
+  const straits = useMemo(() => {
+    const own = (pic.q.ports.data ?? []).filter((p) => p.iso3 === iso3);
+    return pic.signals.filter((s) => s.layer === "shipping" && own.some((p) => km(p, { lat: s.lat!, lon: s.lon! }) < 250)).sort((a, b) => b.level - a.level).slice(0, 4);
+  }, [pic.q.ports.data, pic.signals, iso3]);
   if (!world || !c) return <p className="empty">{pic.q.world.isPending ? "Loading" : "No country record for this place."}</p>;
   const t = world.trade[iso3];
   const name = (k: string) => shortName(world.countries[k]?.name ?? k);
@@ -244,7 +263,7 @@ function CountryView({ iso3 }: { iso3: string }) {
     <>
       <Head kind="Country" title={shortName(c.name)} />
       <div className="columns">
-        <Section title="Economy" aside={<span>World Bank, latest year</span>}>
+        <Section title="Economy" aside={<Out href={`https://data.worldbank.org/country/${c.iso2}`}>World Bank, latest year</Out>}>
           <dl className="facts">
             {ind.gdp && <Fact label={`Output, ${ind.gdp[1]}`}>{money(ind.gdp[0])}</Fact>}
             {ind.growth && <Fact label={`Growth, ${ind.growth[1]}`}>{ind.growth[0].toFixed(1)}%</Fact>}
@@ -259,9 +278,10 @@ function CountryView({ iso3 }: { iso3: string }) {
           {inside.slice(0, 12).map((s) => <SignalRow key={s.id} s={s} />)}
           {!inside.length && <p className="empty">Nothing on record in this period.</p>}
         </Section>
+        {straits.length > 0 && <Section title="Sea passages close by">{straits.map((s) => <SignalRow key={s.id} s={s} />)}</Section>}
         {t ? (
           <>
-            <Section title={`Main partners, ${t.year}`} aside={<span>Billions of dollars</span>}>
+            <Section title={`Main partners, ${t.year}`} aside={<Out href="https://comtradeplus.un.org">UN Comtrade, billions of dollars</Out>}>
               <BarChart h={250} orientation="vertical" data={t.partners.slice(0, 8).map((p) => ({ name: name(p.iso3), Exports: Math.round((p.x[0] ?? 0) / 1e9), Imports: Math.round((p.m[0] ?? 0) / 1e9) }))} dataKey="name" withLegend gridAxis="none" barProps={{ barSize: 7 }}
                 yAxisProps={{ width: 96, interval: 0 }} series={[{ name: "Exports", color: "gray.3" }, { name: "Imports", color: "gray.7" }]} />
             </Section>
@@ -321,7 +341,7 @@ function StockView({ ticker }: { ticker: string }) {
         <CompanyFile ticker={ticker} />
         <Drivers ticker={ticker} />
         <Section title="Price, last 12 months" aside={<Out href={`https://www.tradingview.com/symbols/${ticker}/`}>TradingView</Out>}><PriceChart ticker={ticker} /></Section>
-        <Section title="The books"><Books ticker={ticker} /></Section>
+        <TheBooks ticker={ticker} />
       </div>
     </>
   );
@@ -330,12 +350,13 @@ function StockView({ ticker }: { ticker: string }) {
 function Subject({ id }: { id: string }) {
   const pic = usePicture();
   const [type, key] = id.split(/:(.*)/s);
+  if (type === "purchases") return <Suspense fallback={<p className="empty">Loading</p>}><PurchaseTable filter={key ?? ""} /></Suspense>;
   if (type === "country") return <CountryView iso3={key} />;
   if (type === "port") return <PortView id={key} />;
   if (type === "fund") return <FundView id={key} />;
   if (type === "stock") return <StockView ticker={key} />;
   const s = pic.all.find((x) => x.id === id);
-  if (!s) return <p className="empty">{Object.values(pic.q).some((x) => x.isPending) ? "Loading" : "This item is no longer in the sources, or lies outside the last 90 days."}</p>;
+  if (!s) return <p className="empty">{Object.values(pic.q).some((x) => x.isPending) ? "Loading" : "This item is no longer in the sources. World events are kept for two hours, earthquakes and storms for 90 days, insider alerts for six months."}</p>;
   if (s.layer === "insider") return <Insider s={s} />;
   if (s.layer === "shipping") return <PassageView s={s} />;
   if (s.layer === "money") return <BetView s={s} />;
@@ -348,12 +369,20 @@ function LessonNote({ id }: { id: string }) {
 }
 
 export default function Inspector({ id }: { id: string }) {
-  const { select, wide, set } = useStore();
+  const { select, wide, set, back } = useStore();
+  const pic = usePicture();
+  const item = pic.all.find((s) => s.id === id);
+  const page = id.startsWith("purchases") ? "purchases" : id; // its filters are part of the address
   return (
-    <div className={`panel-body inspector${wide ? " wide" : ""}`}>
+    <div className={`panel-body inspector${wide ? " wide" : ""}`} tabIndex={-1}>
       <nav>
         <Button variant="subtle" color="gray" size="compact-sm" leftSection={<IconArrowLeft size={14} />} onClick={() => select(null)}>World</Button>
         <span className="grow" />
+        {item && item.layer !== "news" && (
+          <CopyButton value={cite(item, back, pic.asOf)}>
+            {({ copied, copy }) => <Tooltip label="Copy a sentence with its date, source and link"><Button variant="subtle" color="gray" size="compact-sm" leftSection={<IconQuote size={14} />} onClick={copy}>{copied ? "Copied" : "Cite"}</Button></Tooltip>}
+          </CopyButton>
+        )}
         <Follow id={id} />
         <Tooltip label={wide ? "Smaller panel" : "Open as workspace"}>
           <ActionIcon variant="subtle" color="gray" visibleFrom="md" aria-label={wide ? "Smaller panel" : "Open as workspace"} onClick={() => set({ wide: !wide })}>
@@ -361,7 +390,7 @@ export default function Inspector({ id }: { id: string }) {
           </ActionIcon>
         </Tooltip>
       </nav>
-      <div className="scroll" key={id}><Subject id={id} /><LessonNote id={id} /></div>
+      <div className="scroll" key={page}><Subject id={id} /><LessonNote id={id} /></div>
     </div>
   );
 }

@@ -6,10 +6,10 @@ import type { BetMarket, DailyShips, EarthItem, NewsItem, Passage, Port, Signal,
 import type { Prices } from "./past";
 import { natureLevel, quakeLevel } from "./unusual";
 import { iso } from "./format";
+import { HISTORY } from "./address";
 
 const MIN = 60_000;
 const BASE = import.meta.env.BASE_URL;
-export const HISTORY = 90; // days the timeline goes back
 const daysAgo = (n: number) => iso(Date.now() - n * 864e5);
 
 async function get(url: string, signal?: AbortSignal) {

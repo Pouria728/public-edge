@@ -1,10 +1,10 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Button, Modal, Popover, Tabs } from "@mantine/core";
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ActionIcon, Anchor, Button, Modal, Popover, Tabs, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { Spotlight, spotlight, type SpotlightActionData } from "@mantine/spotlight";
-import { IconSearch } from "@tabler/icons-react";
+import { IconBrandGithub, IconSearch } from "@tabler/icons-react";
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
-import { count, shortName } from "./core/format";
+import { count, portName, shortName } from "./core/format";
 import { useStore } from "./core/store";
 import { PictureContext, usePicture, useWorldPicture } from "./core/useWorld";
 import { Glyph } from "./map/shapes";
@@ -15,7 +15,10 @@ import Inspector from "./panels/Inspector";
 import LayerRail, { SourceList } from "./panels/LayerRail";
 import { useCompanies } from "./panels/Company";
 import Timeline from "./panels/Timeline";
+import { filterId } from "./core/buys";
 import { Ticker } from "./panels/TradingView";
+
+const CODE = "https://github.com/Pouria728/public-edge";
 
 const GlobeMap = lazy(() => import("./map/GlobeMap"));
 
@@ -40,7 +43,7 @@ function Sources() {
   const bad = all.filter((x) => x.isError).length;
   const wait = all.filter((x) => x.isPending).length;
   return (
-    <Popover width={380} position="bottom-end" shadow="lg">
+    <Popover width={380} position="bottom-end" shadow="lg" trapFocus returnFocus>
       <Popover.Target>
         <button className="source-button">
           <i className={`dot ${bad ? "bad" : wait ? "wait" : "ok"}`} />
@@ -69,7 +72,8 @@ function Search() {
     for (const [k, c] of Object.entries(q.world.data?.countries ?? {}))
       out.push({ id: `country:${k}`, label: shortName(c.name), description: "Country", keywords: [k, c.iso2], leftSection: <Glyph layer="trade" />, onClick: () => select(`country:${k}`) });
     for (const p of q.ports.data ?? [])
-      out.push({ id: `port:${p.id}`, label: `Port of ${p.name}`, description: `${p.country}, ${count(p.ships / 365)} ships a day`, leftSection: <Glyph layer="ports" />, onClick: () => select(`port:${p.id}`) });
+      out.push({ id: `port:${p.id}`, label: portName(p.name), description: `${p.country}, ${count(p.ships / 365)} ships a day`, leftSection: <Glyph layer="ports" />, onClick: () => select(`port:${p.id}`) });
+    out.push({ id: "purchases", label: "All insider purchases", description: "Table: sort, filter, download", keywords: ["table", "screener", "bosses"], leftSection: <Glyph layer="insider" />, onClick: () => select(filterId({})) });
     return out;
   }, [all, q.world.data, q.ports.data, q.insider.data, select]);
   const text = query.trim().toLowerCase();
@@ -81,17 +85,25 @@ function Search() {
     return hits.sort((x, y) => rank(x) - rank(y) || x[1][0].length - y[1][0].length).slice(0, 5)
       .map(([t, c]) => ({ id: `stock:${t}`, label: `${c[0]} (${t})`, description: "Company: insiders, large investors, price and books", leftSection: <Glyph layer="insider" />, onClick: () => select(`stock:${t}`) }));
   }, [companies, text, select]);
+  // "Germany" is the country before it is New Germany Fund, but an exact ticker always wins.
+  const list = useMemo(() => {
+    const exact = found.filter((f) => f.id.toLowerCase() === `stock:${text}`);
+    const first = text.length > 2 ? actions.filter((a) => /^(country|fund|passage):/.test(a.id) && a.label!.toLowerCase().startsWith(text)) : [];
+    return [...new Set([...exact, ...first, ...found, ...actions])];
+  }, [found, actions, text]);
   return (
-    <Spotlight actions={[...found, ...actions]} query={query} onQueryChange={setQuery} limit={9} shortcut="mod + K" tagsToIgnore={[]} nothingFound="Nothing by that name"
+    <Spotlight actions={list} query={query} onQueryChange={setQuery} limit={9} shortcut="mod + K" tagsToIgnore={[]} nothingFound="Nothing by that name"
       searchProps={{ leftSection: <IconSearch size={16} />, placeholder: "Country, company, person, strait or port" }} />
   );
 }
 
 function Shell() {
-  const { selected, wide, select } = useStore();
+  const { selected, wide, about, select, set } = useStore();
   const { q } = usePicture();
-  const [about, setAbout] = useState(false);
-  const phone = useMediaQuery("(max-width: 900px)");
+  const setAbout = (on: boolean) => set({ about: on });
+  const [tab, setTab] = useState<string | null>("feed");
+  const before = useRef<{ id: string | null; y: number; first: boolean }>({ id: null, y: 0, first: true });
+  const phone = useMediaQuery("(max-width: 900px)", undefined, { getInitialValueInEffect: false });
   const right = usePanelRef();
   useEffect(() => {
     right.current?.resize(wide && selected ? "56%" : 372);
@@ -102,6 +114,22 @@ function Shell() {
     return () => removeEventListener("keydown", key);
   }, [select]);
 
+  // Opening replaces the list, so bring the page and the keyboard along, and back again afterwards.
+  useEffect(() => {
+    const { id, y, first } = before.current;
+    before.current.first = false;
+    if (id === selected) return;
+    before.current = { id: selected, y: id ? y : scrollY, first: false };
+    const frame = requestAnimationFrame(() => {
+      if (phone) selected ? document.querySelector(".inspector")?.scrollIntoView() : scrollTo(0, y);
+      if (first && !id) return; // arrived by a link: show the item, but leave the keyboard at the top
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const target = selected ? document.querySelector<HTMLElement>(".inspector") : id && document.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+      if (target) target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selected, phone]);
+
   const side = selected ? <Inspector id={selected} /> : <FeedPanel />;
   const globe = (
     <div className="stage">
@@ -111,17 +139,18 @@ function Shell() {
   );
   return (
     <div className="shell">
+      <button className="skip" onClick={() => document.querySelector<HTMLElement>(".panel-body button")?.focus()}>Skip to the events</button>
       <header className="top">
         <h1>Public Edge</h1>
         <button className="search" onClick={spotlight.open}><IconSearch size={14} /><span>Find a country, company or strait</span><kbd>Ctrl K</kbd></button>
-        <div className="top-right"><Sources /><Clock /><Button size="compact-sm" variant="default" onClick={() => setAbout(true)}>How it works</Button></div>
+        <div className="top-right"><Sources /><Clock /><Button size="compact-sm" variant="default" aria-label="How it works" onClick={() => setAbout(true)}><span className="long">How it works</span><span className="short">?</span></Button><ActionIcon component="a" href={CODE} target="_blank" rel="noreferrer" variant="subtle" color="gray" aria-label="Code on GitHub" className="code"><IconBrandGithub size={17} /></ActionIcon></div>
       </header>
       <div className="ticker"><Ticker /></div>
       {phone ? (
         <main className="phone">
           {globe}
           {selected ? side : (
-            <Tabs defaultValue="feed" keepMounted={false}>
+            <Tabs value={tab} onChange={setTab} keepMounted={false}>
               <Tabs.List grow><Tabs.Tab value="feed">Events</Tabs.Tab><Tabs.Tab value="numbers">Numbers</Tabs.Tab><Tabs.Tab value="layers">Layers</Tabs.Tab></Tabs.List>
               <Tabs.Panel value="feed">{side}</Tabs.Panel><Tabs.Panel value="numbers"><Dock /></Tabs.Panel><Tabs.Panel value="layers"><LayerRail /></Tabs.Panel>
             </Tabs>
@@ -145,7 +174,9 @@ function Shell() {
       <Search />
       <Modal opened={about} onClose={() => setAbout(false)} title="How it works" size="lg">
         <p className="lead">Public Edge reads open data that professionals follow and most people never see. It compares each thing with its own past, turns orange only when something is out of the ordinary, and then follows it through the other sources: ships, goods, money and companies.</p>
-        {q.insider.data && <HowWeKnow feed={q.insider.data} />}
+        {q.insider.data ? <HowWeKnow feed={q.insider.data} /> : <p className="empty">The rules and test results are in our nightly file, which has not loaded.</p>}
+        <Text size="sm" fw={600} mt="md">How it is built</Text>
+        <Text size="sm">Every night a job on GitHub reads new filings from the SEC, applies the rules that were tested on 20 years of history, and publishes small data files. There is no server: ships, bets, earthquakes and news are read by your browser straight from the public source. The globe is MapLibre, the charts are Recharts and TradingView, and the rest is React, TypeScript and Python with automated tests. <Anchor size="sm" href={CODE} target="_blank" rel="noreferrer">Code, tests and full results</Anchor></Text>
       </Modal>
     </div>
   );

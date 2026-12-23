@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ActionIcon, Button, Slider } from "@mantine/core";
 import { IconPlayerPauseFilled, IconPlayerPlayFilled } from "@tabler/icons-react";
 import { day, shortDay } from "../core/format";
-import { HISTORY } from "../core/sources";
+import { HISTORY } from "../core/address";
 import { useStore } from "../core/store";
 import { usePicture } from "../core/useWorld";
 

@@ -196,7 +196,7 @@ test("a company is tied to what moves its industry", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /bet on Gold/ })).toBeVisible();
 });
 
-for (const [name, hash] of [["first screen", ""], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"]] as const)
+for (const [name, hash] of [["first screen", ""], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"]] as const)
   test(`readable with a screen reader and in low contrast: ${name}`, async ({ page }) => {
     await open(page, hash);
     await expect(page.locator(hash ? ".subject" : ".brief button").first()).toBeVisible();
@@ -227,4 +227,92 @@ test("on a phone nothing is wider than the screen", async ({ page }) => {
   await page.getByRole("tab", { name: "Numbers" }).click();
   await expect(page.getByRole("heading", { name: "Supply and demand" })).toBeVisible();
   expect(await wide()).toBeLessThanOrEqual(0);
+});
+
+test("Escape closes the sources first, then the item, and the list is where it was", async ({ page }) => {
+  await open(page);
+  const row = feed(page).locator(".row", { hasText: /ships than usual, Suez Canal/ });
+  await row.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".inspector")).toBeFocused();
+  await page.getByRole("button", { name: /sources/ }).click();
+  await expect(page.locator(".sources")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".sources")).toHaveCount(0);
+  await expect(page.locator(".inspector")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(feed(page)).toBeVisible();
+});
+
+test("closing an item returns the keyboard and the scroll position", async ({ page }) => {
+  await open(page);
+  await page.locator(".head-controls").getByText("Everything").click();
+  await page.locator(".head-controls").getByText("30d").click();
+  await expect(feed(page).locator(".row").nth(8)).toBeVisible();
+  await feed(page).evaluate((e) => { e.scrollTop = 700; });
+  await page.waitForTimeout(300);
+  const row = feed(page).locator(".row").nth(12);
+  const id = await row.getAttribute("data-id");
+  await row.focus();
+  const top = await feed(page).evaluate((e) => e.scrollTop);
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".inspector")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(`[data-id="${id}"]`)).toBeFocused();
+  expect(Math.abs((await feed(page).evaluate((e) => e.scrollTop)) - top)).toBeLessThan(80);
+});
+
+test("a link keeps the date it was made on", async ({ page }) => {
+  await open(page, `#/passage:p1?date=${day(40)}`);
+  await expect(page.locator(".subject")).toContainText("Suez Canal");
+  await expect(page.locator(".level")).toHaveText("Normal");
+  await expect(page.getByRole("button", { name: "Back to today" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to today" }).click();
+  await expect(page).toHaveURL(/passage:p1$/);
+});
+
+test("purchases can be filtered, sorted, shared and downloaded", async ({ page }) => {
+  await open(page, "#/purchases");
+  await expect(page.locator(".table-sum")).toContainText(/\d+ purchases/);
+  await page.getByLabel("Company or person").fill("INTC, OXY");
+  await expect(page.locator(".buys tbody tr").first()).toContainText("INTC");
+  await expect(page).toHaveURL(/find=INTC/);
+  await page.getByRole("button", { name: /Value/ }).or(page.locator("th", { hasText: "Value" })).first().click();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download CSV" }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^insider-purchases-.*\.csv$/);
+});
+
+test("search prefers the country and the investor over companies with a similar name", async ({ page }) => {
+  await open(page);
+  for (const [text, title] of [["Germany", "Germany"], ["Berkshire", "Berkshire Hathaway"]]) {
+    await page.keyboard.press("Control+k");
+    await page.getByPlaceholder(/Country, company/).fill(text);
+    await expect(page.locator(".mantine-Spotlight-action").nth(1)).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".subject h2")).toHaveText(title);
+  }
+});
+
+test("when our own file is down the page says so, and the method stays readable", async ({ page }) => {
+  await page.route("**/data/feed.json", (r) => r.fulfill({ status: 503 }));
+  await open(page);
+  await expect(page.locator(".dock").getByText("Our nightly data file did not load.").first()).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "How it works" }).first().click();
+  await expect(page.getByRole("link", { name: "Code, tests and full results" })).toBeVisible();
+});
+
+test("on a phone the opened item is on screen, and the explanation is within reach", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await open(page);
+  await expect(page.locator(".what")).toContainText("Facts, not advice");
+  await page.getByRole("button", { name: "How it works" }).first().click();
+  await expect(page.getByText("When something turns orange")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder(/Country, company/).fill("INTC");
+  await page.getByRole("button", { name: /\(INTC\)/ }).first().click();
+  await expect(page.locator(".subject")).toBeInViewport();
+  await page.reload(); // the same as arriving by a link
+  await expect(page.locator(".subject")).toBeInViewport({ ratio: 0.9 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

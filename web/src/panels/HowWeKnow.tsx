@@ -1,4 +1,4 @@
-import { Anchor, List, Stack, Text } from "@mantine/core";
+import { List, Stack, Text } from "@mantine/core";
 import { BarChart } from "@mantine/charts";
 import type { Feed } from "../types";
 
@@ -74,10 +74,7 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
       </Text>
       <Text size="xs" c="dimmed">
         Limits: only companies that still trade today have price history, so failed companies are missing. Trading
-        costs are not included.{" "}
-        <Anchor size="xs" href="https://github.com/Pouria728/public-edge">
-          Code, tests and full results
-        </Anchor>
+        costs are not included.
       </Text>
     </Stack>
   );

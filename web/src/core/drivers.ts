@@ -21,6 +21,10 @@ const RULES: Record<string, Rule> = {
   banks: { industry: "banking", gauges: ["BUSLOANS", "DPSACBW027SBOG"], rates: true, why: "It earns the gap between what it pays savers and charges borrowers." },
 };
 
+/** The other way round: which industries feel it when a passage changes. */
+export const exposed = (passage: string) => Object.entries(RULES).flatMap(([group, r]) => (r.passages?.includes(passage) ? [{ group, industry: r.industry, why: r.why }] : []));
+export const INDUSTRY = Object.fromEntries(Object.entries(RULES).map(([k, r]) => [k, r.industry]));
+
 export type Driver = { id: string | null; name: string; text: string; value: string; level: Level };
 export function drivers(group: string | undefined, bets: BetState[], states: PassageState[], economy: Gauge[], yields: Feed["yields"]) {
   const rule = group ? RULES[group] : undefined;

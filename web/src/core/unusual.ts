@@ -59,6 +59,13 @@ export function withLasting(s: PassageState, years: YearShips[], days: DailyShip
 }
 
 /** A bet is unusual outside the range of 95% of the last three years, very unusual at a new extreme. */
+/** First day of the unusual spell that is still running at `at`; `pause` quiet steps do not end it. */
+export function spellStart(at: number, level: (i: number) => number, pause: number, limit: number): number {
+  let start = at;
+  for (let i = at; i >= Math.max(0, at - limit) && start - i <= pause; i--) if (level(i)) start = i;
+  return start;
+}
+
 export function betState(market: BetMarket, asOf: string): BetState | null {
   const at = market.weeks.findLastIndex((w) => w.date <= asOf);
   if (at < 0) return null;

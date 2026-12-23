@@ -4,8 +4,11 @@ const date = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleD
 export const day = (d: string) => date(d, { day: "numeric", month: "short", year: "numeric" });
 export const shortDay = (d: string) => date(d, { day: "numeric", month: "short" });
 export const monthName = (ym: string) => date(`${ym}-01`, { month: "short", year: "numeric" });
-export const percent = (x: number) => `${Math.round(x * 100)}%`;
-export const signed = (x: number) => Math.round(x * 100) === 0 ? "0%" : `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${Math.abs(Math.round(x * 100))}%`;
+/** Never rounds "almost all" up to all: 99.7% stays 99.7%. */
+const points = (x: number) => { const p = Math.abs(x) * 100; return p > 99 && p < 100 ? Math.min(99.9, Math.round(p * 10) / 10) : Math.round(p); };
+export const percent = (x: number) => `${x < 0 ? "-" : ""}${points(x)}%`;
+export const signed = (x: number) => Math.round(x * 100) === 0 ? "0%" : `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${points(x)}%`;
+export const portName = (n: string) => (/^port\b/i.test(n) ? n : `Port of ${n}`);
 export const shortName = (n: string) =>
   n.replace(/^United States of America$/, "United States").replace(/^United Kingdom.*/, "United Kingdom").replace(/ \(.*\)$/, "")
     .replace(/^China, (\w+( \w+)?) Special.*/, "$1").replace(/^Republic of Korea$/, "South Korea").replace(/^Russian Federation$/, "Russia").replace(/^Viet Nam$/, "Vietnam");

@@ -251,6 +251,8 @@ def export(state: State, evidence: dict, today: date) -> dict:
             {
                 "id": f"{a['cik']}-{a['date']:%Y%m%d}",
                 "date": f"{a['date']:%Y-%m-%d}",
+                # Later purchases join the same alert, so it can be newer than its first day.
+                "last": f"{max(p['filed'] for p in purchases):%Y-%m-%d}",
                 "ticker": tickers.get(a["cik"], a["ticker"]),
                 "company": company,
                 "place": places.locate(**_address(address.get(a["cik"]))),
@@ -264,6 +266,7 @@ def export(state: State, evidence: dict, today: date) -> dict:
                         "name": wording.person_name(p["owner"]),
                         "role": wording.role_label(p["title"]),
                         "bought": f"{p['trade_date']:%Y-%m-%d}",
+                        "filed": f"{p['filed']:%Y-%m-%d}",
                         "value": round(p["value"]),
                         "price": round(p["value"] / p["shares"], 2),
                         "url": filing_url(a["cik"], p["accession"]),
@@ -283,10 +286,10 @@ def export(state: State, evidence: dict, today: date) -> dict:
 
 
 def companies(state: State) -> dict:
-    """Every US company with insider reports: ticker -> name, last purchase, largest purchase."""
+    """Every US company with insider reports: ticker -> name, last purchase, largest one."""
     b = state.buys[state.buys["planned"].fillna(0) != 1]
-    total = b.groupby(["cik", "filed"], as_index=False)["value"].sum()
-    recent = total.groupby("cik").agg(last=("filed", "max"), best=("value", "max"))
+    # One report at a time, as in the 20-year history: adding up a day would not compare.
+    recent = b.groupby("cik").agg(last=("filed", "max"), best=("value", "max"))
     # Tickers are handed on to other companies. Only companies seen lately have an industry
     # code, so they come first; then the one seen last.
     c = state.companies
@@ -308,6 +311,47 @@ def companies(state: State) -> dict:
         "through": max(state.days),
         "companies": dict(sorted(rows.items())),
         "groups": dict(sorted(groups.items())),
+    }
+
+
+PURCHASE_MIN = 10_000
+PURCHASE_COLUMNS = ["filed", "traded", "ticker", "company", "industry", "person", "role"]
+PURCHASE_COLUMNS += ["value", "price", "unusual", "cik", "accession"]
+
+
+def purchases(state: State) -> dict:
+    """Every insider purchase of at least $10,000 since the daily files begin, for the table on
+    the site and the company pages. Rows are lists, because there are thousands of them."""
+    b = state.buys
+    ticker = b["ticker"].fillna("")
+    usable = ticker.str.fullmatch(r"[A-Z]{1,5}(\.[A-Z])?") & ~ticker.isin(["NONE", "NA"])
+    b = b[usable & (b["planned"].fillna(0) != 1) & (b["value"] >= PURCHASE_MIN) & (b["shares"] > 0)]
+    b = b[[rules.is_business(n) for n in b["company"]]]
+    shown = {p["accession"] for a in state.alerts().to_dict("records") for p in a["purchases"]}
+    b = b[b["value"] <= rules.MAX_VALUE].sort_values(["filed", "value"], ascending=False)
+    sic = dict(zip(state.companies["cik"], state.companies["sic"], strict=True))
+    names = dict(zip(state.companies["cik"], state.companies["company"], strict=True))
+    return {
+        "since": str(b["filed"].min())[:10] if len(b) else min(state.days),
+        "through": max(state.days),
+        "columns": PURCHASE_COLUMNS,
+        "rows": [
+            [
+                str(r.filed)[:10],
+                str(r.trade_date)[:10],
+                r.ticker,
+                wording.company_name(names.get(r.cik, r.company)),
+                industry.group(sic.get(r.cik) or ""),
+                wording.person_name(r.owner),
+                wording.role_label(r.title if isinstance(r.title, str) else ""),
+                round(r.value),
+                round(r.value / r.shares, 2),
+                int(r.accession in shown),
+                r.cik,
+                r.accession,
+            ]
+            for r in b.itertuples()
+        ],
     }
 
 

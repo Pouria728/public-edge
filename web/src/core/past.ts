@@ -57,9 +57,9 @@ export function after(weeks: [string, number][], report: string, horizon = 13): 
   return i >= 0 && a && b && span(a[0], b[0]) < horizon * 7 + 15 ? b[1] / a[1] - 1 : null;
 }
 
-export type Record13 = { n: number; rose: number; typical: number; usualRose: number; list: { start: string; move: number }[] };
+export type Record13 = { n: number; rose: number; typical: number; usualRose: number; list: { start: string; move: number; net: number }[] };
 export function priceRecord(market: BetMarket, earlier: Episode[], weeks: [string, number][]): Record13 | null {
-  const list = earlier.flatMap((e) => { const move = after(weeks, e.start); return move == null ? [] : [{ start: e.start, move }]; });
+  const list = earlier.flatMap((e) => { const move = after(weeks, e.start); return move == null ? [] : [{ start: e.start, move, net: market.weeks.find((w) => w.date === e.start)?.net ?? 0 }]; });
   // Every other week of the same years is the fair comparison: some prices mostly rise anyway.
   const all = market.weeks.flatMap((w) => (betState(market, w.date) ? after(weeks, w.date) ?? [] : []));
   if (!list.length || !all.length) return null;

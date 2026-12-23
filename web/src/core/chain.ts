@@ -3,9 +3,10 @@ import type { BetState, DailyShips, PassageState, Signal } from "./model";
 import { km } from "./geo";
 import { count, percent, signed } from "./format";
 import { weekly } from "./unusual";
-import { betMove, lastingFor, side } from "./words";
+import { betMove, lastingFor, plainSide, side } from "./words";
 
-export type Step = { ask: string; answer: string; sign: boolean; go?: { id: string; label: string } };
+type Link = { id: string; label: string };
+export type Step = { ask: string; answer: string; sign: boolean; go?: Link; more?: Link[] };
 export type Chain = { steps: Step[]; read: string };
 
 /** Other sea routes for the same voyage. An empty list means there is none that we count. */
@@ -65,12 +66,13 @@ export function passageChain(p: PassageState, days: DailyShips[], states: Passag
   const goods = p.passage.industries.flatMap((g) => (GOODS[g] ? [GOODS[g]] : []));
   if (goods.length) steps.push({ ask: "What usually passes here?", sign: false, answer: `Mostly ${list(goods.map((g) => g.plain))}.` });
 
-  const linked = bets.filter((b) => goods.some((g) => g.family.includes(b.market.code)));
-  const moving = linked.filter((b) => Math.abs(betMove(b)) >= 3 || b.level).sort((a, b) => Math.abs(betMove(b)) - Math.abs(betMove(a)));
+  // In the order of what passes most, so Hormuz starts with oil and not with whatever moved most.
+  const linked = [...new Set(goods.flatMap((g) => g.family))].flatMap((c) => bets.filter((b) => b.market.code === c));
+  const moving = linked.filter((b) => Math.abs(betMove(b)) >= 3 || b.level);
+  const shown = [...new Set([...linked.slice(0, 1), ...moving])].slice(0, 3);
   if (linked.length) steps.push({ ask: "Is fast money moving in those goods?", sign: moving.length > 0,
-    answer: moving.length ? `Yes, though for any reason. ${moving.slice(0, 2).map((b) => `${b.market.name}: ${Math.abs(betMove(b)).toFixed(0)} points towards a ${betMove(b) > 0 ? "rise" : "fall"} in four weeks`).join(". ")}.`
-      : `No. Bets on ${list(linked.map((b) => b.market.name.toLowerCase()))} barely moved in four weeks.`,
-    go: moving[0] && { id: `bet:${moving[0].market.code}`, label: moving[0].market.name } });
+    answer: `${moving.length ? "Yes, though it can have any reason" : "No"}. ${shown.map((b) => `${b.market.name}: ${plainSide(b.now.net)}, usually ${plainSide(b.usual)}, ${Math.abs(betMove(b)) < 1 ? "unchanged" : `${Math.abs(betMove(b)).toFixed(0)} points towards a ${betMove(b) > 0 ? "rise" : "fall"}`} in four weeks`).join(". ")}.`,
+    more: shown.map((b) => ({ id: `bet:${b.market.code}`, label: b.market.name })) });
 
   const near = signals.filter((s) => s.layer === "earth" && s.level && s.lat != null && km(p.passage, s) < 1000).sort((a, b) => km(p.passage, a) - km(p.passage, b))[0];
   steps.push({ ask: "Is nature in the way?", sign: !!near, answer: near ? `${near.title}, ${Math.round(km(p.passage, near))} km away.` : "No strong storm or earthquake within 1,000 km.", go: near && { id: near.id, label: "Open" } });

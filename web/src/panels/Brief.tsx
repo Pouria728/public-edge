@@ -9,7 +9,7 @@ import { Section } from "./parts";
 
 export function Brief() {
   const { q, states, bets, passages, signals, asOf } = usePicture();
-  const { select, back } = useStore();
+  const { select, back, set } = useStore();
   const feed = q.insider.data;
   // Insider, rate and economy figures only exist for today, so an earlier date leaves them out.
   const lines = useMemo(() => brief(back ? undefined : feed, states, bets, signals), [feed, states, bets, signals, back]);
@@ -20,6 +20,7 @@ export function Brief() {
   if (!lines.length) return <p className="empty">Reading the sources</p>;
   return (
     <section className="brief">
+      <p className="what">What professionals follow and most people never see: ships, funds&apos; bets, bosses buying their own shares. Each is compared with its own past, and only the unusual turns <em>orange</em>. Facts, not advice. <button className="link" onClick={() => set({ about: true })}>How it works</button></p>
       <header>
         <h2>{back ? day(asOf) : "Today"} in one minute</h2>
         <CopyButton value={`Public Edge, ${day(asOf)}\n${lines.map((l) => `${l.topic}: ${l.text}`).join("\n")}`}>
@@ -27,7 +28,7 @@ export function Brief() {
         </CopyButton>
       </header>
       {lines.map((l) => (l.id ? (
-        <button key={l.topic} onClick={() => select(l.id)}><b>{l.topic}</b><span>{l.text}</span></button>
+        <button key={l.topic} data-id={l.id} onClick={() => select(l.id)}><b>{l.topic}</b><span>{l.text}</span></button>
       ) : <div key={l.topic}><b>{l.topic}</b><span>{l.text}</span></div>))}
       <p className="hint">Read for you: {figures.toLocaleString("en-US")} figures from {Object.values(q).filter((x) => x.data).length} sources.</p>
     </section>
@@ -42,7 +43,7 @@ export function ChainView({ chain }: { chain: Chain }) {
         {chain.steps.map((s) => (
           <li key={s.ask} className={s.sign ? "yes" : ""}>
             <b>{s.ask}</b>
-            <p>{s.answer} {s.go && <button className="link" onClick={() => select(s.go!.id)}>{s.go.label}</button>}</p>
+            <p>{s.answer} {[...(s.go ? [s.go] : []), ...(s.more ?? [])].map((g) => <button key={g.id} className="link" onClick={() => select(g.id)}>{g.label}</button>)}</p>
           </li>
         ))}
       </ol>

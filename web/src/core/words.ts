@@ -6,8 +6,17 @@ export const lastingFor = (since: string | null) => (since ? `since ${monthName(
 
 export const side = (net: number) => (Math.round(net) === 0 ? "even" : `${Math.abs(net).toFixed(0)}% ${net < 0 ? "short" : "long"}`);
 
-export const betTitle = (b: BetState) =>
-  `Funds' bet on ${b.market.name} ${b.record === "highest" ? "is the most positive in 3 years" : b.record === "lowest" ? "is the most negative in 3 years" : b.now.net > b.high ? "is unusually positive" : "is unusually negative"}`;
+/** The same for someone who has never heard of going short. */
+export const plainSide = (net: number) => (Math.round(net) === 0 ? "evenly split" : `${Math.abs(net).toFixed(0)}% more on a ${net < 0 ? "fall" : "rise"}`);
+
+export function betTitle(b: BetState) {
+  const up = b.now.net > b.usual;
+  // A bet on a fall that is smaller than usual is not "positive", even at a three-year high.
+  const crossed = Math.round(b.now.net) !== 0 && b.now.net > 0 !== up;
+  const what = crossed ? (up ? "negative" : "positive") : up ? "positive" : "negative";
+  const how = b.record ? `the ${crossed ? "least" : "most"} ${what} in 3 years` : crossed ? `less ${what} than usual` : `unusually ${what}`;
+  return `Funds' bet on ${b.market.name} is ${how}`;
+}
 
 /** How far the net bet moved in four weeks, in points. This is where fast money is going. */
 export function betMove(b: BetState): number {

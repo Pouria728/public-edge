@@ -46,3 +46,13 @@ export function anchor(shape: CountryShape): [number, number] {
   }
   return best;
 }
+
+/** Machines pin "tankers off Iraq" to Dubai. When the headline names another country, show no place. */
+export function misplaced(title: string, place: string, countries: string[]) {
+  const text = title.toLowerCase(), here = place.toLowerCase();
+  const names = (c: string) => new RegExp(`\\b${c.toLowerCase().replace(/[^a-z ]/g, ".")}(n|ian|i|ese)?\\b`);
+  // "... off Sri Lanka" says where, even when the place we were given is named too.
+  const said = text.match(/\b(?:off|in|near|inside|outside) (.+)$/)?.[1];
+  if (said && countries.some((c) => said.startsWith(c.toLowerCase()) && !here.includes(c.toLowerCase()))) return true;
+  return countries.some((c) => names(c).test(text) && !here.includes(c.toLowerCase())) && !countries.some((c) => here.includes(c.toLowerCase()) && names(c).test(text));
+}

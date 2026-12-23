@@ -3,28 +3,26 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { CountryShape } from "./geo";
 import { anchor, loadCountries } from "./geo";
 import type { BetState, PassageState, Signal } from "./model";
-import { HISTORY, useSources } from "./sources";
-import { betState, passageState, tradeShifts, weekly, withLasting } from "./unusual";
-import { addDays, count, iso, money, percent } from "./format";
+import { useSources } from "./sources";
+import { betState, passageState, spellStart, tradeShifts, weekly, withLasting } from "./unusual";
+import { addDays, count, iso, money, percent, shortName } from "./format";
+import { HISTORY } from "./address";
+import { misplaced } from "./geo";
 import { useStore } from "./store";
 import { betTitle, lastingFor, side } from "./words";
+import { remember, seenBefore } from "./saved";
 
-const SEEN = "public-edge:last-visit";
-const lastVisit = (() => {
-  try {
-    const t = localStorage.getItem(SEEN);
-    localStorage.setItem(SEEN, new Date().toISOString());
-    return t;
-  } catch {
-    return null;
-  }
-})();
-export const isNew = (s: Signal) => !!lastVisit && s.time.length > 10 && s.time > lastVisit;
+/** A thing is new when this browser never showed it at this level, not merely when it is recent. */
+const seenKey = (s: Signal) => `${s.id}:${s.level}${s.layer === "insider" ? `:${s.data.last}` : ""}`;
+export const isNew = (s: Signal) => !!seenBefore && s.level > 0 && !seenBefore.has(seenKey(s));
 
-function passageSignal(p: PassageState): Signal {
+/** Reported today, or began within the chosen days. The rest was already unusual before. */
+export const isFresh = (s: Signal, window: number) => !s.since || s.since > addDays(s.time.slice(0, 10), -window);
+
+function passageSignal(p: PassageState, since?: string): Signal {
   const less = p.change < 0;
   return {
-    id: `passage:${p.passage.id}`, layer: "shipping", data: p, level: p.level, time: p.through,
+    id: `passage:${p.passage.id}`, layer: "shipping", data: p, level: p.level, time: p.through, since,
     lat: p.passage.lat, lon: p.passage.lon, metric: `${less ? "\u2212" : "+"}${percent(Math.abs(p.change))}`,
     title: p.level ? `${percent(Math.abs(p.change))} ${less ? "fewer" : "more"} ships than ${p.lasting ? "normal" : "usual"}${p.lasting ? ` ${lastingFor(p.lasting.since)}` : ""}, ${p.passage.name}` : `${p.passage.name}, normal traffic`,
     detail: `${count(p.now)} ships a day in the last week, ${p.lasting ? `in ${p.lasting.from} to ${p.lasting.to} it was` : "usually"} ${count(p.usual)}${p.record && p.level ? `. The ${p.record === "lowest" ? "quietest" : "busiest"} week in a year` : ""}`,
@@ -33,8 +31,10 @@ function passageSignal(p: PassageState): Signal {
 
 function betSignal(b: BetState): Signal {
   const { net } = b.now;
+  const { weeks } = b.market;
+  const since = b.level ? weeks[spellStart(b.at, (i) => betState(b.market, weeks[i].date)?.level ?? 0, 2, 52)].date : undefined;
   return {
-    id: `bet:${b.market.code}`, layer: "money", data: b, level: b.level, time: b.now.date, lat: null, lon: null, metric: side(net),
+    id: `bet:${b.market.code}`, layer: "money", data: b, level: b.level, time: b.now.date, since, lat: null, lon: null, metric: side(net),
     title: b.level ? betTitle(b) : `Funds' bet on ${b.market.name} is normal`, detail: `usually ${side(b.usual)}`,
   };
 }
@@ -66,7 +66,8 @@ export function useWorldPicture() {
   );
   const quakes = q.quakes.data;
   const nature = q.nature.data;
-  const news = q.news.data;
+  const names = useMemo(() => Object.values(world?.countries ?? {}).map((c) => shortName(c.name)).filter((n) => n.length > 3), [world]);
+  const news = useMemo(() => q.news.data?.map((s) => (misplaced(s.title, s.detail, names) ? { ...s, lat: null, lon: null, detail: "place unclear" } : s)), [q.news.data, names]);
 
   const states = useMemo(
     () =>
@@ -80,10 +81,22 @@ export function useWorldPicture() {
 
   const bets = useMemo(() => (q.bets.data ?? []).flatMap((m) => betState(m, asOf) ?? []), [q.bets.data, asOf]);
 
+  const shipping = useMemo(() => states.map((s) => {
+    const p = s.level ? passages.find((x) => x.passage.id === s.passage.id) : undefined;
+    if (!p) return passageSignal(s);
+    // Unusual for so long that the start lies before our days: older than any window.
+    if (s.lasting) return passageSignal(s, s.lasting.since ?? p.days[0].date);
+    const at = p.days.findIndex((d) => d.date === s.through);
+    return passageSignal(s, p.days[spellStart(at, (i) => passageState(p.passage, p.days, p.weeks, i)?.level ?? 0, 7, 120)].date);
+  }), [states, passages]);
+
   const all = useMemo(
-    () => [...insider, ...bets.map(betSignal), ...states.map(passageSignal), ...(quakes ?? []), ...(nature ?? []), ...(back ? [] : (news ?? []))],
-    [insider, bets, states, quakes, nature, news, back],
+    () => [...insider, ...bets.map(betSignal), ...shipping, ...(quakes ?? []), ...(nature ?? []), ...(back ? [] : (news ?? []))],
+    [insider, bets, shipping, quakes, nature, news, back],
   );
+  // Only once every source has answered: half a list would make the other half look new next time.
+  const settled = Object.values(q).every((x) => !x.isPending);
+  useEffect(() => { if (!back && settled) remember(all.filter((s) => s.level).map(seenKey)); }, [all, back, settled]);
 
   /** Newest day each layer has, so a source that lags is shown up to its own last day and labelled. */
   const insiderThrough = q.insider.data?.data_through ?? asOf;

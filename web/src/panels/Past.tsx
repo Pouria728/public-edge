@@ -4,6 +4,7 @@ import type { BetState, PassageState, YearShips } from "../core/model";
 import { day, percent, signed } from "../core/format";
 import { BET_GAP, betEpisodes, middle, priceRecord, SHIP_GAP, shipEpisodes, split, type Episode } from "../core/past";
 import { useBetHistory, usePassageHistory, usePrices } from "../core/sources";
+import { side } from "../core/words";
 import { Fact, Section } from "./parts";
 
 const time = (days: number) => (days < 14 ? `${Math.round(days)} ${Math.round(days) === 1 ? "day" : "days"}` : days < 70 ? `${Math.round(days / 7)} weeks` : `${Math.round(days / 30)} months`);
@@ -65,17 +66,17 @@ export function BetPast({ b }: { b: BetState }) {
   if (!b.level) return null;
   const r = found?.price;
   return (
-    <Section title={`Earlier times the bet was this ${up ? "positive" : "negative"}`}>
+    <Section title={`Earlier times the bet stood out as ${up ? "high" : "low"}`}>
       {!found ? <p className="empty">{h.isError ? "The long history could not be loaded." : "Reading the years before"}</p> : (
         <>
           <Lasted {...found} since={h.data!.weeks[100]?.date.slice(0, 4) ?? ""} />
           {r && (
             <>
               <p className="read"><b>What the price did next.</b> Three months later {b.market.name} was higher {r.rose} of {r.n} times. In any three months of those years it was higher {percent(r.usualRose)} of the time. The middle result was {signed(r.typical)}.</p>
-              {r.list.slice(-4).reverse().map((x) => <div key={x.start} className="pair"><span>{month(x.start)}</span><span className="num">{signed(x.move)}<small>three months later</small></span></div>)}
+              {r.list.slice(-4).reverse().map((x) => <div key={x.start} className="pair"><span>{month(x.start)}<small>Net bet {side(x.net)}, now {side(b.now.net)}</small></span><span className="num">{signed(x.move)}<small>three months later</small></span></div>)}
             </>
           )}
-          <p className="hint">{found.earlier.length < FEW ? "Few examples, so this can easily be chance. " : ""}A pause shorter than three months counts as the same episode. {r ? `Counted from the first Monday after each report came out. Prices: ${prices!.source}, to ${day(prices!.weeks.at(-1)![0])}.` : "No free official price exists for this market, so only the length is shown."}</p>
+          <p className="hint">{found.earlier.length < FEW ? "Few examples, so this can easily be chance. " : ""}Each time is judged against the three years before it, so the level itself can differ a lot from today. A pause shorter than three months counts as the same episode. {r ? `Counted from the first Monday after each report came out. Prices: ${prices!.source}, to ${day(prices!.weeks.at(-1)![0])}.` : "No free official price exists for this market, so only the length is shown."}</p>
         </>
       )}
     </Section>

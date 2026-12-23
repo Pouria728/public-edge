@@ -22,6 +22,7 @@ type Base = {
   detail: string;
   metric: string;
   time: string; // ISO date or date-time, UTC
+  since?: string; // first day it was unusual, for things that are measured again and again
   lat: number | null;
   lon: number | null;
   level: Level;

@@ -459,6 +459,18 @@ def test_company_list_joins_old_history_with_new_purchases(folder):
     assert data["companies"]["ACME"][1:] == ["2026-10-02", 3000000]
 
 
+def test_every_purchase_is_listed_and_alerts_say_when_they_grew(folder):
+    state = feed.State(folder)
+    feed.update(state, FakeEdgar(), date(2026, 10, 7))
+    table = feed.purchases(state)
+    rows = [dict(zip(table["columns"], r, strict=True)) for r in table["rows"]]
+    assert rows and rows == sorted(rows, key=lambda r: (r["filed"], r["value"]), reverse=True)
+    alerts = feed.export(state, {}, date(2026, 10, 7))["alerts"]
+    linked = {p["url"].split("/")[-1][:20] for a in alerts for p in a["purchases"]}
+    assert {r["accession"] for r in rows if r["unusual"]} == linked
+    assert all(a["last"] == max(p["filed"] for p in a["purchases"]) for a in alerts)
+
+
 def test_industry_is_kept_and_linked_only_when_clear(folder):
     from public_edge.alerts import industry
 
