@@ -53,6 +53,12 @@ def test_holdings_are_added_up_without_options_and_bonds():
     assert "D" not in held
 
 
+def test_values_written_in_thousands_become_dollars():
+    rows = [("APPLE INC", "A", 2500, 10_000, "SH", False), ("BANK", "B", 90, 2_000, "SH", False)]
+    held = bm.parse_13f(filing("09-30-2026", rows))[1]
+    assert held["A"]["value"] == 2_500_000 and held["B"]["value"] == 90_000
+
+
 def test_moves_ignore_stock_splits():
     out = {m["kind"]: m for m in bm.moves(bm.parse_13f(NEW)[1], bm.parse_13f(OLD)[1])}
     assert out["less"]["value"] == -480 and out["less"]["change"] == -0.4

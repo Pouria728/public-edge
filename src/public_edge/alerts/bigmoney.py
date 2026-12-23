@@ -12,6 +12,7 @@ import io
 import json
 import logging
 import re
+import statistics
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta
@@ -28,7 +29,7 @@ INVESTORS = {
     "bridgewater associates": ("Bridgewater", "founded by Ray Dalio"),
     "renaissance technologies": ("Renaissance", "founded by Jim Simons"),
     "soros fund management": ("Soros Fund", "George Soros"),
-    "pershing square capital": ("Pershing Square", "Bill Ackman"),
+    "pershing square": ("Pershing Square", "Bill Ackman"),
     "duquesne family office": ("Duquesne", "Stanley Druckenmiller"),
     "appaloosa": ("Appaloosa", "David Tepper"),
     "baupost group": ("Baupost", "Seth Klarman"),
@@ -90,7 +91,13 @@ def parse_13f(text: str) -> tuple[str, dict[str, dict]]:
         )
         held["value"] += float(cell["value"])
         held["shares"] += float(cell["sshPrnamt"])
-    return f"{year}-{month}-{day}", {k: v for k, v in out.items() if v["shares"]}
+    out = {k: v for k, v in out.items() if v["shares"]}
+    # Since 2023 values are in dollars, but some funds still write thousands: their typical
+    # share then seems to cost a few cents.
+    if out and statistics.median(v["value"] / v["shares"] for v in out.values()) < 1:
+        for v in out.values():
+            v["value"] *= 1000
+    return f"{year}-{month}-{day}", out
 
 
 def moves(now: dict[str, dict], before: dict[str, dict]) -> list[dict]:
@@ -199,8 +206,8 @@ def update(path: Path, edgar: Edgar | None, today: date) -> dict:
         log.warning("yields kept as they were: %s", exc)
     period = due(today)
     late = {f["name"] for f in data["investors"] if f["period"] != period.isoformat()}
-    missing = len(data["investors"]) < len(INVESTORS) or late
-    if edgar and missing and (not data["investors"] or today <= period + GIVE_UP):
+    missing = len(data["investors"]) < len(INVESTORS)
+    if edgar and (missing or (late and today <= period + GIVE_UP)):
         try:
             data["investors"] = fetch_investors(edgar, period, data["investors"])
         except (OSError, RuntimeError) as exc:

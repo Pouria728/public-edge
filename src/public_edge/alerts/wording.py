@@ -103,9 +103,11 @@ def reasons(alert: dict) -> list[str]:
     buyers = len({p["owner_cik"] for p in alert["purchases"]})
     out = []
     if "record" in alert["rules"]:
+        # None (or NaN, from a table) when the company's very first purchases set the record.
+        before = alert.get("previous_record")
         out.append(
             "Biggest insider purchase at this company in our records"
-            f" (before: {money(alert['previous_record'])})"
+            + (f" (before: {money(before)})" if before and before == before else "")
         )
     if "comeback" in alert["rules"]:
         years = alert.get("quiet_years")

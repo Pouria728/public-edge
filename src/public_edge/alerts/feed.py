@@ -28,6 +28,7 @@ import pandas as pd
 
 from public_edge.alerts import industry, places, rules, wording
 from public_edge.alerts.edgar_daily import Edgar, parse_filing, parse_sic
+from public_edge.signals.quality import SYNC_MIN_INSIDERS
 from public_edge.signals.radar import radar_from_counts
 
 log = logging.getLogger(__name__)
@@ -159,6 +160,25 @@ def fill_places(state: State, edgar: Edgar) -> int:
     return len(found)
 
 
+def fill_industries(state: State, edgar: Edgar, limit: int = 1500) -> int:
+    """Industry codes for the companies without one, the largest first, a part each night.
+    The insider filings only name the industry of companies that happened to trade."""
+    listed = json.loads(edgar.get("https://www.sec.gov/files/company_tickers.json") or "{}")
+    c = state.companies.set_index("cik")
+    missing = set(c.index[c["sic"].fillna("") == ""])
+    todo = [k for k in dict.fromkeys(x["cik_str"] for x in listed.values()) if k in missing][:limit]
+    urls = [f"https://data.sec.gov/submissions/CIK{cik:010d}.json" for cik in todo]
+    found = 0
+    with ThreadPoolExecutor(WORKERS) as pool:
+        for cik, raw in zip(todo, pool.map(edgar.get, urls), strict=True):
+            if raw and (sic := str(json.loads(raw).get("sic") or "")):
+                c.loc[cik, "sic"] = sic
+                found += 1
+    state.companies = c.reset_index()[COMPANY_COLUMNS]
+    state.save()
+    return found
+
+
 # --------------------------------------------------------------------------- export
 
 
@@ -167,6 +187,10 @@ def market(state: State, today: date) -> dict:
     done = state.months["month"].max()
     b = state.buys.assign(month=state.buys["filed"].str[:7])
     b = b[(b["month"] > done) & (b["planned"].fillna(0) != 1)]
+    # Company share plans are left out here as they are in the 20-year history.
+    same = b.assign(price=(b["value"] / b["shares"]).round(2))
+    same = same.groupby(["cik", "trade_date", "price"])["owner_cik"].transform("nunique")
+    b = b[same < SYNC_MIN_INSIDERS]
     live = pd.DataFrame(
         {
             "buyers": b.groupby("month")["owner_cik"].nunique(),

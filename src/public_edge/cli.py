@@ -174,6 +174,10 @@ def alerts_update(
         edgar = Edgar(get_settings().sec_user_agent)
         days = feed.update(state, edgar, today)
         typer.echo(f"collected {days} new days, {feed.fill_places(state, edgar)} new addresses")
+        try:  # a nice extra: it may never stop the alerts
+            typer.echo(f"{feed.fill_industries(state, edgar)} new industry codes")
+        except (OSError, RuntimeError, ValueError) as exc:
+            typer.echo(f"industry codes left for tomorrow: {exc}")
     big = bigmoney.update(FEED_DIR / "bigmoney.json", edgar if fetch else None, today)
     big["economy"] = economy.update(FEED_DIR / "economy.json", today)
     data = feed.export(state, json.loads(EVIDENCE.read_text(encoding="utf-8")), today)

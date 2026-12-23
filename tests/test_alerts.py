@@ -152,6 +152,16 @@ def test_company_names(raw, nice):
     assert wording.company_name(raw) == nice
 
 
+def test_a_record_without_an_earlier_purchase_has_a_plain_reason():
+    # Two purchases in a row at a company with none on file: the second one is the record.
+    rows = [buy(value=638_389), buy(day=1, value=729_119)]
+    [a] = found(rows, first_seen={1: pd.Timestamp("2013-01-01")})
+    assert a["rules"] == ["comeback", "record"]
+    for missing in (None, float("nan")):
+        first = wording.reasons({**a, "previous_record": missing})[0]
+        assert first == "Biggest insider purchase at this company in our records"
+
+
 def test_headlines_are_plain_sentences():
     one = [{"owner_cik": 1, "role": "CEO", "value": 1.001e7}]
     assert (
@@ -282,6 +292,36 @@ def test_market_uses_a_month_only_when_complete(folder):
 
 
 # ----------------------------------------------------------------- study
+
+
+def test_market_leaves_company_plans_out_like_the_history_does(folder):
+    state = feed.State(folder)
+    plan = [
+        buy(owner=i, value=100.0 * i, shares=i, filed=date(2026, 10, 5), trade_date="2026-10-02")
+        for i in range(1, 7)
+    ]
+    own = buy(owner=9, filed=date(2026, 10, 6))
+    state.buys = pd.DataFrame([*plan, own]).astype({"filed": str})
+    state.sellers = pd.DataFrame({"month": ["2026-10"] * 3, "owner_cik": [20, 21, 22]})
+    state.days.add("2026-10-30")
+    assert feed.market(state, date(2026, 11, 2))["buyer_share"] == 0.25  # 1 buyer, 3 sellers
+
+
+def test_missing_industries_are_filled_largest_first(folder):
+    asked = []
+
+    class Sec:
+        def get(self, path):
+            asked.append(path)
+            if path.endswith("company_tickers.json"):
+                return '{"0": {"cik_str": 777}, "1": {"cik_str": 1}, "2": {"cik_str": 1}}'
+            return '{"sic": "1311"}'
+
+    state = feed.State(folder)
+    assert feed.fill_industries(state, Sec()) == 1
+    assert asked[1:] == ["https://data.sec.gov/submissions/CIK0000000001.json"]
+    assert feed.companies(feed.State(folder))["groups"] == {"ACME": "oil"}
+    assert feed.fill_industries(feed.State(folder), Sec()) == 0  # known now
 
 
 def test_study_measures_against_similar_stocks():

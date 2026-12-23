@@ -18,6 +18,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import date
+from urllib.parse import urljoin
 
 log = logging.getLogger(__name__)
 
@@ -62,11 +63,11 @@ class Edgar:
         time.sleep(max(0.0, slot - time.monotonic()))
 
     def get(self, path: str, retries: int = 4) -> str | None:
-        """Text of one EDGAR file, or None when it does not exist."""
+        """Text of one EDGAR file, by path or full address, or None when it does not exist."""
         for attempt in range(1, retries + 1):
             self._wait()
             try:
-                req = urllib.request.Request(ARCHIVES + path, headers=self._headers)
+                req = urllib.request.Request(urljoin(ARCHIVES, path), headers=self._headers)
                 with urllib.request.urlopen(req, timeout=60) as resp:
                     return _decode(resp.read())
             except urllib.error.HTTPError as exc:

@@ -33,7 +33,7 @@ export function CompanyFile({ ticker, except }: { ticker: string; except?: strin
         <Fact label="Largest in 20 years">{row?.[2] ? money(row[2]) : "None on file"}</Fact>
       </dl>
       {owners.map(({ f, value }) => (
-        <button key={f.id} className="pair own" onClick={() => select(`fund:${f.id}`)}><span>{f.name} owns it<small>{f.person}</small></span><span className="num">{money(value)}<small>{percent(value / f.total)} of its shares</small></span></button>
+        <button key={f.id} className="pair own" onClick={() => select(`fund:${f.id}`)}><span>{f.name} owns it<small>{f.person}</small></span><span className="num">{money(value)}<small>{percent(value / f.total)} of its portfolio</small></span></button>
       ))}
       <p className="hint">{funds.length ? (owners.length ? "" : `None of the ${funds.length} investors we follow has it among their 150 largest holdings. `) : "Large investors' holdings are added by the next nightly update. "}{file.data && `Insider records to ${day(file.data.through)}.`}</p>
       {alerts.map((o) => <SignalRow key={o.id} s={o} />)}
