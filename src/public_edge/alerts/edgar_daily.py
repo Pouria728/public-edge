@@ -8,6 +8,7 @@ second. https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edg
 
 from __future__ import annotations
 
+import gzip
 import logging
 import re
 import time
@@ -47,7 +48,8 @@ class Trades:
 
 class Edgar:
     def __init__(self, user_agent: str):
-        self._headers = {"User-Agent": user_agent, "Accept-Encoding": "identity"}
+        # The headers of the SEC's own "declared bot" sample, plus Accept.
+        self._headers = {"User-Agent": user_agent, "Accept-Encoding": "gzip", "Accept": "*/*"}
         self._next = 0.0
 
     def get(self, path: str, retries: int = 4) -> str | None:
@@ -58,14 +60,19 @@ class Edgar:
             try:
                 req = urllib.request.Request(ARCHIVES + path, headers=self._headers)
                 with urllib.request.urlopen(req, timeout=60) as resp:
-                    return resp.read().decode("utf-8", errors="replace")
+                    return _decode(resp.read())
             except urllib.error.HTTPError as exc:
                 # EDGAR's storage answers 403 "AccessDenied" for index files that do not exist.
-                missing = exc.code == 403 and b"AccessDenied" in exc.read()
-                if exc.code == 404 or missing:
+                reply = _decode(exc.read())
+                if exc.code == 404 or (exc.code == 403 and "AccessDenied" in reply):
                     return None
                 if attempt == retries:
-                    raise
+                    reason = " ".join(
+                        re.sub(r"<style.*?</style>|<[^>]+>", " ", reply, flags=re.S).split()
+                    )
+                    raise RuntimeError(
+                        f"SEC refused {path}: HTTP {exc.code}: {reason[:600]}"
+                    ) from exc
             except (urllib.error.URLError, TimeoutError, ConnectionError):
                 if attempt == retries:
                     raise
@@ -78,6 +85,12 @@ class Edgar:
         quarter = (day.month - 1) // 3 + 1
         index = self.get(f"edgar/daily-index/{day.year}/QTR{quarter}/form.{day:%Y%m%d}.idx")
         return None if index is None else parse_index(index)
+
+
+def _decode(body: bytes) -> str:
+    if body[:2] == b"\x1f\x8b":
+        body = gzip.decompress(body)
+    return body.decode("utf-8", errors="replace")
 
 
 def parse_index(text: str) -> list[str]:

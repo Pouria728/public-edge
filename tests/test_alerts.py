@@ -285,3 +285,30 @@ def test_study_measures_against_similar_stocks():
     m = study.measure(alerts, panel).set_index("window")
     assert m.loc["reaction", "excess"] == pytest.approx(0.10, abs=0.05)
     assert abs(m.loc["1w", "excess"]) < 0.08  # the jump is not counted as a later gain
+
+
+def test_edgar_reads_gzip_and_explains_a_refusal(monkeypatch):
+    import gzip
+    import io
+    import urllib.error
+
+    from public_edge.alerts import edgar_daily
+
+    monkeypatch.setattr(edgar_daily.time, "sleep", lambda s: None)
+    monkeypatch.setattr(
+        edgar_daily.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(gzip.compress(b"hello"))
+    )
+    edgar = edgar_daily.Edgar("Test test@example.com")
+    assert edgar.get("x") == "hello"
+
+    def refuse(body):
+        def urlopen(*args, **kwargs):
+            raise urllib.error.HTTPError("u", 403, "Forbidden", {}, io.BytesIO(body))
+
+        return urlopen
+
+    monkeypatch.setattr(edgar_daily.urllib.request, "urlopen", refuse(b"<Code>AccessDenied</Code>"))
+    assert edgar.get("x") is None  # a day without an index
+    monkeypatch.setattr(edgar_daily.urllib.request, "urlopen", refuse(b"<h1>Undeclared Tool</h1>"))
+    with pytest.raises(RuntimeError, match="Undeclared Tool"):
+        edgar.get("x")
