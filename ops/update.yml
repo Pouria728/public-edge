@@ -1,0 +1,42 @@
+name: Daily alerts
+
+# Every weekday night: read the day's new insider filings from SEC EDGAR, find the unusual
+# purchases, and commit the updated feed. The Dashboard workflow then republishes the site.
+on:
+  schedule:
+    - cron: "23 4 * * 2-6" # after EDGAR's daily index is out (about 10 pm in New York)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/update.yml", "src/public_edge/alerts/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-alerts
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      PE_SEC_USER_AGENT: Public Edge research project 210671426+Pouria728@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - run: public-edge alerts-update
+      - name: Save the feed
+        if: always() # keep the days already collected even if a later one failed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/feed web/public/data/feed.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update alerts through $(tail -n 1 data/feed/days.txt)"
+          git pull --rebase origin main
+          git push

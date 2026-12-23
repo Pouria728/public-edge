@@ -1,117 +1,121 @@
-import { useEffect, useState } from "react";
-import type { Overview, RadarData, SignalRow } from "./types";
-import Radar from "./pages/Radar";
-import Findings from "./pages/Findings";
-import Signals from "./pages/Signals";
-import Filters from "./pages/Filters";
-import DataQuality from "./pages/DataQuality";
-import Method from "./pages/Method";
+import { useEffect, useMemo, useState } from "react";
+import { ActionIcon, Alert as Notice, Anchor, Button, Center, Container, Group, Loader, SegmentedControl, Stack, Text, TextInput, Title, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
+import { IconMoon, IconSearch, IconSun } from "@tabler/icons-react";
+import type { Feed } from "./types";
+import { day } from "./format";
+import AlertCard from "./components/AlertCard";
+import HowWeKnow from "./components/HowWeKnow";
+import MarketStrip from "./components/MarketStrip";
 
-const TABS = [
-  { id: "radar", label: "Radar" },
-  { id: "research", label: "Research" },
-  { id: "signals", label: "Signals" },
-  { id: "how", label: "How it works" },
-] as const;
-type TabId = (typeof TABS)[number]["id"];
-
-const base = import.meta.env.BASE_URL;
-
-function useHashTab(): [TabId, (t: TabId) => void] {
-  const read = () => {
-    const h = window.location.hash.replace("#", "");
-    return (TABS.some((t) => t.id === h) ? h : "radar") as TabId;
-  };
-  const [tab, setTab] = useState<TabId>(read);
-  useEffect(() => {
-    const on = () => setTab(read());
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
-  }, []);
-  return [tab, (t) => (window.location.hash = t)];
-}
+const PAGE = 15;
 
 export default function App() {
-  const [tab, setTab] = useHashTab();
-  const [overview, setOverview] = useState<Overview | null>(null);
-  const [radar, setRadar] = useState<RadarData | null>(null);
-  const [signals, setSignals] = useState<SignalRow[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [feed, setFeed] = useState<Feed | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [view, setView] = useState("all");
+  const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(PAGE);
+  const { setColorScheme } = useMantineColorScheme();
+  const scheme = useComputedColorScheme("light");
 
   useEffect(() => {
-    fetch(`${base}data/overview.json`)
-      .then((r) => r.json())
-      .then(setOverview)
-      .catch(() => setError("Could not load the data."));
-    fetch(`${base}data/radar.json`)
-      .then((r) => r.json())
-      .then(setRadar)
-      .catch(() => setError("Could not load the radar."));
+    fetch(`${import.meta.env.BASE_URL}data/feed.json`, { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then(setFeed)
+      .catch(() => setFailed(true));
   }, []);
-  useEffect(() => {
-    if (tab === "signals" && !signals) {
-      fetch(`${base}data/signals.json`)
-        .then((r) => r.json())
-        .then(setSignals)
-        .catch(() => setError("Could not load the signals."));
-    }
-  }, [tab, signals]);
+
+  const alerts = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (feed?.alerts ?? []).filter(
+      (a) =>
+        (view === "all" || a.rare) &&
+        (!q || a.company.toLowerCase().includes(q) || a.ticker.toLowerCase().startsWith(q)),
+    );
+  }, [feed, view, query]);
 
   return (
-    <div className="page">
-      <header className="masthead">
-        <div className="brand">
-          <span className="logo" aria-hidden>
-            ◢
-          </span>
+    <Container size="sm" py="xl">
+      <Stack gap="lg">
+        <Group justify="space-between" align="flex-start" wrap="nowrap">
           <div>
-            <h1>Public Edge</h1>
-            <p className="tagline">
-              Signals most people ignore, watched for you. When something unusual happens,
-              you see it here, in plain words.
-            </p>
+            <Title order={1} fz={{ base: 26, sm: 32 }}>
+              Public Edge
+            </Title>
+            <Text c="dimmed">When company bosses do something unusual with their own money, you see it here.</Text>
           </div>
-        </div>
-        <nav className="tabs" aria-label="Sections">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              className={t.id === tab ? "tab active" : "tab"}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
-      </header>
+          <ActionIcon
+            variant="default"
+            size="lg"
+            aria-label="Switch between light and dark"
+            onClick={() => setColorScheme(scheme === "dark" ? "light" : "dark")}
+          >
+            {scheme === "dark" ? <IconSun size={18} /> : <IconMoon size={18} />}
+          </ActionIcon>
+        </Group>
 
-      <main>
-        {error && <p className="error">{error}</p>}
-        {(!overview || !radar) && !error && <p className="muted">Loading…</p>}
-        {radar && tab === "radar" && <Radar data={radar} />}
-        {overview && tab === "research" && (
+        {failed && (
+          <Notice color="red" title="The feed could not be loaded">
+            Please reload the page in a minute.
+          </Notice>
+        )}
+        {!feed && !failed && (
+          <Center py="xl">
+            <Loader />
+          </Center>
+        )}
+
+        {feed && (
           <>
-            <Findings data={overview} />
-            <Filters data={overview} />
+            <MarketStrip market={feed.market} />
+            <Group justify="space-between">
+              <SegmentedControl
+                value={view}
+                onChange={(v) => {
+                  setView(v);
+                  setShown(PAGE);
+                }}
+                data={[
+                  { label: "All alerts", value: "all" },
+                  { label: "Very unusual only", value: "rare" },
+                ]}
+              />
+              <TextInput
+                placeholder="Find a company"
+                aria-label="Find a company"
+                leftSection={<IconSearch size={16} />}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.currentTarget.value);
+                  setShown(PAGE);
+                }}
+              />
+            </Group>
+
+            {alerts.slice(0, shown).map((a) => (
+              <AlertCard key={a.id} alert={a} feed={feed} />
+            ))}
+            {alerts.length === 0 && (
+              <Text c="dimmed" ta="center" py="xl">
+                Nothing unusual here in the last six months.
+              </Text>
+            )}
+            {alerts.length > shown && (
+              <Button variant="default" onClick={() => setShown(shown + PAGE)}>
+                Show older alerts
+              </Button>
+            )}
+
+            <HowWeKnow feed={feed} />
+            <Text size="xs" c="dimmed" ta="center">
+              Reports filed up to {day(feed.data_through)} · Source: SEC EDGAR · Not investment advice · Built by{" "}
+              <Anchor size="xs" href="https://github.com/Pouria728/public-edge">
+                Pouria Tarchani
+              </Anchor>
+            </Text>
           </>
         )}
-        {overview && tab === "signals" && <Signals rows={signals} />}
-        {overview && tab === "how" && (
-          <>
-            <Method data={overview} />
-            <DataQuality data={overview} />
-          </>
-        )}
-      </main>
-
-      <footer>
-        <p>
-          Built by Pouria Tarchani ·{" "}
-          <a href="https://github.com/Pouria728/public-edge">source code on GitHub</a> · data:
-          SEC EDGAR insider filings{overview ? ` ${overview.counts.first_filing.slice(0, 4)}–${overview.counts.last_filing.slice(0, 4)}` : ""}
-        </p>
-        <p className="muted">Educational research, not investment advice.</p>
-      </footer>
-    </div>
+      </Stack>
+    </Container>
   );
 }

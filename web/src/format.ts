@@ -1,20 +1,21 @@
-export const pct = (x: number | null | undefined, digits = 1) =>
-  x == null || Number.isNaN(x) ? "n/a" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(digits)}%`;
+import type { EvidenceRow, Feed } from "./types";
 
-export const share = (x: number | null | undefined) =>
-  x == null || Number.isNaN(x) ? "n/a" : `${Math.round(x * 100)}%`;
+const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
-export const num = (x: number) => x.toLocaleString("en-US");
+export const day = (iso: string) =>
+  utc(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+export const month = (ym: string) =>
+  utc(`${ym}-01`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export const money = (x: number) =>
-  x >= 1e9
-    ? `$${(x / 1e9).toFixed(1)}B`
-    : x >= 1e6
-      ? `$${(x / 1e6).toFixed(1)}M`
-      : `$${Math.round(x / 1e3)}k`;
+  x >= 999_500 ? `$${(x / 1e6).toFixed(1)}M` : `$${Math.round(x / 1e3).toLocaleString("en-US")}k`;
 
-export const tone = (x: number | null | undefined) =>
-  x == null || Number.isNaN(x) ? "" : x > 0 ? "pos" : x < 0 ? "neg" : "";
+export const percent = (x: number) => `${Math.round(x * 100)}%`;
 
-export const edgarUrl = (cik: string) =>
-  `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${cik}&type=4&owner=include&count=40`;
+export const evidence = (
+  feed: Feed,
+  rule: EvidenceRow["rule"],
+  window: EvidenceRow["window"],
+  period: EvidenceRow["period"] = "all",
+) => feed.evidence.table.find((r) => r.rule === rule && r.window === window && r.period === period);

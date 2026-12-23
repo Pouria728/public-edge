@@ -9,9 +9,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@mantine/charts": "^9.9.1",
+    "@mantine/core": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "@tabler/icons-react": "^3.61.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "recharts": "^3.2.0"
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

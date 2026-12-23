@@ -1,0 +1,287 @@
+"""Tests for the alert feed: rules, wording, EDGAR parsing and the daily update."""
+
+from datetime import date, timedelta
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from public_edge.alerts import feed, rules, study, wording
+from public_edge.alerts.edgar_daily import parse_filing, parse_index
+
+D0 = pd.Timestamp("2026-03-02")
+OLD = {1: pd.Timestamp("2010-01-01")}
+
+
+def buy(day=0, owner=1, value=50_000.0, title="", cik=1, **extra):
+    filed = D0 + timedelta(days=day)
+    row = {
+        "accession": f"{cik}-{owner}-{day}-{value}",
+        "filed": filed,
+        "cik": cik,
+        "ticker": "ACME",
+        "company": "Acme Corp",
+        "sic": "",
+        "owner_cik": owner,
+        "owner": f"DOE JANE {owner}",
+        "title": title,
+        "is_ten": 0,
+        "planned": 0,
+        "trade_date": filed - timedelta(days=1),
+        "shares": value / (10 + owner),
+        "value": value,
+        "owned_after": None,
+    }
+    return {**row, **extra}
+
+
+def found(rows, first_seen=OLD, **kw):
+    a = rules.find_alerts(pd.DataFrame(rows), first_seen, **kw)
+    return [] if a.empty else a.to_dict("records")
+
+
+QUIET = {"prior_max": {1: 3e6}, "prior_last": {1: pd.Timestamp("2026-01-15")}}
+
+
+# ----------------------------------------------------------------- rules
+
+
+def test_ordinary_purchase_is_not_an_alert():
+    assert found([buy()], **QUIET) == []
+
+
+def test_big_ceo_purchase():
+    [a] = found([buy(value=1.5e6, title="President and CEO")], **QUIET)
+    assert a["rules"] == ["top_exec"]
+    assert found([buy(value=1.5e6, title="Director")], **QUIET) == []
+
+
+def test_record_purchase_needs_a_previous_one_and_not_a_fund():
+    big = buy(value=4e6)
+    assert found([big], **QUIET)[0]["rules"] == ["record"]
+    assert found([buy(value=4e6, is_ten=1)], **QUIET) == []
+
+
+def test_first_purchase_in_years():
+    prior = {"prior_max": {1: 9e6}, "prior_last": {1: pd.Timestamp("2020-03-02")}}
+    [a] = found([buy(value=300_000)], **prior)
+    assert a["rules"] == ["comeback"]
+    assert a["quiet_years"] == pytest.approx(6, abs=0.05)
+
+
+def test_group_is_one_alert_dated_when_it_completed():
+    rows = [buy(day=i * 3, owner=i, value=200_000) for i in range(1, 5)]
+    [a] = found(rows, **QUIET)
+    assert a["rules"] == ["group"]
+    assert a["date"] == D0 + timedelta(days=9)  # third buyer
+    assert len(a["purchases"]) == 4  # the fourth joins the same card
+
+
+def test_same_price_same_day_is_a_company_plan():
+    rows = [buy(owner=i, value=400_000, shares=40_000) for i in range(1, 6)]
+    assert found(rows, **QUIET) == []
+
+
+def test_planned_young_fund_and_absurd_purchases_are_ignored():
+    ceo = {"value": 2e6, "title": "CEO"}
+    assert found([buy(**ceo, planned=1)], **QUIET) == []
+    assert found([buy(**ceo)], first_seen={1: D0 - timedelta(days=90)}) == []
+    assert found([buy(**ceo, company="Total Income Real Estate Fund")], **QUIET) == []
+    assert found([buy(**ceo, sic="6770")], **QUIET) == []
+    assert found([buy(value=1e8, title="CEO")], **QUIET) == []
+
+
+def test_carried_history_gives_the_same_alerts_as_full_history():
+    rng = np.random.default_rng(1)
+    rows = [
+        buy(
+            day=int(d),
+            owner=int(o),
+            cik=int(c),
+            value=float(v),
+            title="CEO" if o == 1 else "",
+        )
+        for d, o, c, v in zip(
+            np.sort(rng.integers(0, 2500, 600)),
+            rng.integers(1, 6, 600),
+            rng.integers(1, 20, 600),
+            np.exp(rng.normal(12.5, 1.3, 600)),
+            strict=True,
+        )
+    ]
+    buys = pd.DataFrame(rows).drop_duplicates("accession")
+    seen = {c: pd.Timestamp("2010-01-01") for c in range(1, 20)}
+    cut = D0 + timedelta(days=1500)
+    carried = rules.carry_over(buys, seen, cut)
+    full = rules.find_alerts(buys, seen)
+    part = rules.find_alerts(
+        buys[buys["filed"] >= cut], seen, carried["best"].to_dict(), carried["last"].to_dict()
+    )
+    settled = cut + timedelta(days=60)  # alerts still open at the cut may differ
+    a = full[full["date"] > settled].reset_index(drop=True)
+    b = part[part["date"] > settled].reset_index(drop=True)
+    assert len(a) > 10
+    assert a[["cik", "date"]].equals(b[["cik", "date"]])
+    assert list(a["rules"]) == list(b["rules"])
+
+
+# ----------------------------------------------------------------- wording
+
+
+@pytest.mark.parametrize(
+    ("raw", "nice"),
+    [
+        ("UBER TECHNOLOGIES, INC", "Uber Technologies"),
+        ("PHILLIPS VAN HEUSEN CORP /DE/", "Phillips Van Heusen"),
+        ("GameStop Corp.", "GameStop"),
+        ("FMC CORP", "FMC"),
+    ],
+)
+def test_company_names(raw, nice):
+    assert wording.company_name(raw) == nice
+
+
+def test_headlines_are_plain_sentences():
+    one = [{"owner_cik": 1, "role": "CEO", "value": 1.001e7}]
+    assert (
+        wording.headline("Uber", one)
+        == "The CEO of Uber bought $10.0 million of the company's stock"
+    )
+    three = [
+        {"owner_cik": i, "role": r, "value": 2e5} for i, r in enumerate(["CEO", "director", "CFO"])
+    ]
+    assert (
+        wording.headline("Acme", three)
+        == "3 insiders at Acme, including the CEO, bought $600k of its stock"
+    )
+    assert wording.money(999_900) == "$1.0 million"
+
+
+# ----------------------------------------------------------------- EDGAR
+
+
+def filing(
+    code="P", owner=7, title="Chief Executive Officer", planned="0", price="20.5", filed="20261005"
+):
+    return f"""<SEC-DOCUMENT>x.txt
+ACCESSION NUMBER:\t\t0000000001-26-{owner:06d}
+FILED AS OF DATE:\t\t{filed}
+REPORTING-OWNER:
+\t\tCENTRAL INDEX KEY:\t\t\t{owner}
+ISSUER:
+\t\tCOMPANY CONFORMED NAME:\t\t\tACME CORP
+\t\tSTANDARD INDUSTRIAL CLASSIFICATION:\tSERVICES-PREPACKAGED SOFTWARE [7372]
+<XML>
+<?xml version="1.0"?>
+<ownershipDocument><documentType>4</documentType>
+<issuer><issuerCik>0000000001</issuerCik><issuerName>ACME CORP</issuerName>
+<issuerTradingSymbol>acme</issuerTradingSymbol></issuer>
+<reportingOwner><reportingOwnerId><rptOwnerCik>{owner:010d}</rptOwnerCik>
+<rptOwnerName>DOE JANE</rptOwnerName></reportingOwnerId><reportingOwnerRelationship>
+<isDirector>0</isDirector><isOfficer>true</isOfficer><isTenPercentOwner>0</isTenPercentOwner>
+<officerTitle>{title}</officerTitle></reportingOwnerRelationship></reportingOwner>
+<aff10b5One>{planned}</aff10b5One><nonDerivativeTable><nonDerivativeTransaction>
+<transactionDate><value>2026-10-02</value></transactionDate>
+<transactionCoding><transactionCode>{code}</transactionCode></transactionCoding>
+<transactionAmounts><transactionShares><value>100000</value></transactionShares>
+<transactionPricePerShare><value>{price}</value></transactionPricePerShare></transactionAmounts>
+<postTransactionAmounts><sharesOwnedFollowingTransaction><value>300000</value>
+</sharesOwnedFollowingTransaction></postTransactionAmounts>
+</nonDerivativeTransaction></nonDerivativeTable></ownershipDocument>
+</XML>"""
+
+
+def test_parse_filing():
+    [t] = parse_filing(filing())
+    assert (t.cik, t.ticker, t.sic, t.owner_cik) == (1, "ACME", "7372", 7)
+    assert t.side == "BUY" and t.value == 2_050_000 and t.owned_after == 300_000
+    assert t.filed == date(2026, 10, 5) and t.trade_date == "2026-10-02"
+    assert parse_filing(filing("S"))[0].side == "SELL"
+    assert parse_filing(filing("A")) == []  # a stock grant is not a purchase
+    assert parse_filing("not a filing") == []
+
+
+def test_parse_index_keeps_each_filing_once():
+    index = (
+        "Form Type   Company Name      CIK   Date Filed  File Name\n"
+        "4           ACME CORP         1     20261005    edgar/data/1/0000000001-26-000007.txt \n"
+        "4           DOE JANE          7     20261005    edgar/data/7/0000000001-26-000007.txt \n"
+        "4/A         OTHER             9     20261005    edgar/data/9/0000000009-26-000001.txt \n"
+        "424B2       BANK              8     20261005    edgar/data/8/0000000008-26-000001.txt \n"
+    )
+    assert parse_index(index) == ["edgar/data/1/0000000001-26-000007.txt"]
+
+
+class FakeEdgar:
+    """Friday Oct 2 and Monday Oct 5 have an index; Tuesday's is not published yet."""
+
+    files = {
+        "a": filing(owner=7, filed="20261002"),
+        "b": filing("S", owner=8, title="CFO", filed="20261005"),
+        "broken": "ACCESSION NUMBER: 1\nFILED AS OF DATE: 20261005\n"
+        "<ownershipDocument><x></ownershipDocument>",
+    }
+
+    def form4_paths(self, day):
+        return {date(2026, 10, 2): ["a"], date(2026, 10, 5): ["b", "broken"]}.get(day)
+
+    def get(self, path):
+        return self.files[path]
+
+
+@pytest.fixture
+def folder(tmp_path):
+    (tmp_path / "companies.csv").write_text(
+        "cik,ticker,company,first_filed,best,last\n"
+        "1,ACME,OLD NAME INC,2010-01-01,3000000,2026-01-15\n"
+    )
+    (tmp_path / "buys.csv").write_text(",".join(rules.COLUMNS) + "\n")
+    (tmp_path / "sellers.csv").write_text("month,owner_cik\n")
+    months = pd.period_range("2020-01", "2026-09", freq="M")
+    rows = "".join(f"{m},{300 + i % 7},700\n" for i, m in enumerate(months))
+    (tmp_path / "months.csv").write_text("month,buyers,sellers\n" + rows)
+    (tmp_path / "days.txt").write_text("2026-10-01\n")
+    return tmp_path
+
+
+def test_daily_update_end_to_end(folder):
+    state = feed.State(folder)
+    today = date(2026, 10, 7)
+    assert feed.update(state, FakeEdgar(), today) == 2
+    assert state.days == {"2026-10-01", "2026-10-02", "2026-10-05"}
+
+    again = feed.State(folder)  # everything was saved; a second run adds nothing
+    assert feed.update(again, FakeEdgar(), today) == 0
+    data = feed.export(again, {}, today)
+    [a] = data["alerts"]
+    assert a["headline"] == "The CEO of Acme bought $2.0 million of the company's stock"
+    assert a["date"] == "2026-10-02" and a["ticker"] == "ACME"
+    assert a["purchases"][0]["url"].startswith("https://www.sec.gov/Archives/edgar/data/1/")
+    assert data["market"]["month"] == "2026-09"  # October is not complete yet
+
+
+def test_market_uses_a_month_only_when_complete(folder):
+    (folder / "days.txt").write_text("2026-10-29\n")
+    (folder / "sellers.csv").write_text("month,owner_cik\n2026-10,1\n2026-10,2\n")
+    assert feed.market(feed.State(folder), date(2026, 10, 30))["month"] == "2026-09"
+    (folder / "days.txt").write_text("2026-10-30\n")  # the last weekday of October
+    assert feed.market(feed.State(folder), date(2026, 10, 31))["month"] == "2026-10"
+
+
+# ----------------------------------------------------------------- study
+
+
+def test_study_measures_against_similar_stocks():
+    rng = np.random.default_rng(0)
+    n_days, n = 500, 40
+    days = pd.bdate_range("2020-01-01", periods=n_days)
+    ret = rng.normal(0, 0.01, (n_days, n))
+    ret[300, 0] += 0.10  # company 0 jumps 10% on the first trading day after the filing
+    close = (20 * np.exp(np.cumsum(ret, axis=0))).astype("float32")
+    panel = study.Panel(
+        days.strftime("%Y%m%d").astype(int).to_numpy(), close, close * 1e6, np.arange(n)
+    )
+    alerts = pd.DataFrame([{"cik": 0, "date": days[299], "rules": ["record"]}])
+    m = study.measure(alerts, panel).set_index("window")
+    assert m.loc["reaction", "excess"] == pytest.approx(0.10, abs=0.05)
+    assert abs(m.loc["1w", "excess"]) < 0.08  # the jump is not counted as a later gain

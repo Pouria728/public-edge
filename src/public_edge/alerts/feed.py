@@ -1,0 +1,211 @@
+"""The live feed: small state files in the repository, updated every day, exported as JSON.
+
+data/feed/
+    companies.csv   every company: name, ticker, first filing, and its largest and latest
+                    insider purchase before CUTOFF (distilled from the 20-year database)
+    buys.csv        every insider purchase filing since CUTOFF
+    sellers.csv     who sold in which month (only since the monthly history ends)
+    months.csv      monthly number of insiders buying and selling, from 2006
+    days.txt        days already collected from EDGAR
+
+With these files the daily job needs neither the database nor any price data.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+from dataclasses import asdict
+from datetime import date, timedelta
+from pathlib import Path
+
+import pandas as pd
+
+from public_edge.alerts import rules, wording
+from public_edge.alerts.edgar_daily import Edgar, parse_filing
+from public_edge.signals.radar import radar_from_counts
+
+log = logging.getLogger(__name__)
+
+FEED_DAYS = 180
+COMPANY_COLUMNS = ["cik", "ticker", "company", "first_filed", "best", "last"]
+FILES = ("companies", "buys", "sellers", "months")
+
+
+class State:
+    def __init__(self, folder: Path):
+        self.folder = folder
+        text = {"ticker": str, "company": str, "owner": str, "title": str, "sic": str, "month": str}
+        for name in FILES:
+            frame = pd.read_csv(
+                folder / f"{name}.csv",
+                dtype=text,
+                keep_default_na=False,
+                na_values={"best": [""], "last": [""], "owned_after": [""], "planned": [""]},
+            )
+            setattr(self, name, frame)
+        self.days = set((folder / "days.txt").read_text().split())
+
+    def save(self) -> None:
+        for name in FILES:
+            write_csv(getattr(self, name), self.folder / f"{name}.csv")
+        (self.folder / "days.txt").write_text("\n".join(sorted(self.days)) + "\n")
+
+    def alerts(self) -> pd.DataFrame:
+        c = self.companies
+        known = c.dropna(subset=["last"])
+        return rules.find_alerts(
+            self.buys,
+            first_seen=dict(zip(c["cik"], pd.to_datetime(c["first_filed"]), strict=True)),
+            prior_max=dict(zip(known["cik"], known["best"].astype(float), strict=True)),
+            prior_last=dict(zip(known["cik"], pd.to_datetime(known["last"]), strict=True)),
+        )
+
+
+def write_csv(frame: pd.DataFrame, path: Path) -> None:
+    frame.to_csv(path, index=False, lineterminator="\n", float_format="%.10g")
+
+
+# --------------------------------------------------------------------------- daily update
+
+
+def update(state: State, edgar: Edgar, today: date, budget_s: float = 5 * 3600) -> int:
+    """Collect every missing weekday up to yesterday. Saves after each day, so a stopped run
+    continues where it left off. Returns the number of days added."""
+    deadline = time.monotonic() + budget_s
+    day = date.fromisoformat(max(state.days)) + timedelta(days=1)
+    added = 0
+    while day < today and time.monotonic() < deadline:
+        if day.weekday() < 5:
+            paths = edgar.form4_paths(day)
+            if paths is None and (today - day).days <= 3:
+                break  # not published yet: try again tomorrow rather than skip it for good
+            trades = []
+            for path in paths or []:
+                raw = edgar.get(path)
+                try:
+                    trades += parse_filing(raw) if raw else []
+                except Exception:  # one malformed filing must not stop the day
+                    log.exception("could not read %s", path)
+            add_day(state, day, trades)
+            state.save()
+            added += 1
+            log.info("%s: %d filings, %d with trades", day, len(paths or []), len(trades))
+        day += timedelta(days=1)
+    return added
+
+
+def add_day(state: State, day: date, trades: list) -> None:
+    rows = pd.DataFrame([asdict(t) for t in trades])
+    state.days.add(day.isoformat())
+    if rows.empty:
+        return
+    # New companies, and current names and tickers for known ones.
+    c = state.companies.set_index("cik")
+    for r in rows.drop_duplicates("cik", keep="last").itertuples():
+        if r.cik not in c.index:
+            c.loc[r.cik, "first_filed"] = day.isoformat()
+        c.loc[r.cik, ["ticker", "company"]] = [r.ticker, r.company]
+    state.companies = c.reset_index()[COMPANY_COLUMNS]
+
+    buys = rows[rows["side"] == "BUY"]
+    state.buys = (
+        pd.concat([state.buys, buys.astype({"filed": str})[rules.COLUMNS]], ignore_index=True)
+        .drop_duplicates("accession")
+        .reset_index(drop=True)
+    )
+    sells = rows[(rows["side"] == "SELL") & (rows["planned"] == 0)]
+    sellers = pd.DataFrame({"month": f"{day:%Y-%m}", "owner_cik": sells["owner_cik"]})
+    state.sellers = pd.concat([state.sellers, sellers], ignore_index=True).drop_duplicates()
+
+
+# --------------------------------------------------------------------------- export
+
+
+def market(state: State, today: date) -> dict:
+    """Are insiders across the whole market buying more than usual? Last complete month."""
+    done = state.months["month"].max()
+    b = state.buys.assign(month=state.buys["filed"].str[:7])
+    b = b[(b["month"] > done) & (b["planned"].fillna(0) != 1)]
+    live = pd.DataFrame(
+        {
+            "buyers": b.groupby("month")["owner_cik"].nunique(),
+            "sellers": state.sellers.groupby("month")["owner_cik"].nunique(),
+        }
+    ).fillna(0)
+    live = live.rename_axis("month").reset_index()
+    collected = pd.Timestamp(max(state.days))
+    ends = pd.PeriodIndex(live["month"], freq="M").end_time.normalize()
+    # A month counts once its last weekday has been collected.
+    live = live[[collected >= pd.offsets.BDay().rollback(e) for e in ends]]
+    counts = pd.concat([state.months, live], ignore_index=True)
+    r = radar_from_counts(counts.astype({"buyers": int, "sellers": int}))
+    x = r.iloc[-1]
+    return {
+        "month": x["month"],
+        "status": x["status"],
+        "direction": x["direction"],
+        "buyer_share": round(float(x["buyer_share"]), 4),
+        "usual": round(float(x["baseline"]), 4),
+        "history": [
+            {"month": m, "share": round(float(s), 4), "status": st}
+            for m, s, st in zip(r["month"], r["buyer_share"], r["status"], strict=True)
+            if st != "n/a"
+        ],
+    }
+
+
+def export(state: State, evidence: dict, today: date) -> dict:
+    names = dict(zip(state.companies["cik"], state.companies["company"], strict=True))
+    tickers = dict(zip(state.companies["cik"], state.companies["ticker"], strict=True))
+    collected = max(state.days)
+    since = pd.Timestamp(collected) - pd.Timedelta(days=FEED_DAYS)
+    items = []
+    for a in state.alerts().to_dict("records"):
+        if a["date"] < since:
+            continue
+        company = wording.company_name(names.get(a["cik"], a["company"]))
+        purchases = sorted(a["purchases"], key=lambda p: -p["value"])
+        items.append(
+            {
+                "id": f"{a['cik']}-{a['date']:%Y%m%d}",
+                "date": f"{a['date']:%Y-%m-%d}",
+                "ticker": tickers.get(a["cik"], a["ticker"]),
+                "company": company,
+                "headline": wording.headline(company, purchases),
+                "reasons": wording.reasons(a),
+                "rules": a["rules"],
+                "rare": len(a["rules"]) >= 2,
+                "total": round(sum(p["value"] for p in purchases)),
+                "purchases": [
+                    {
+                        "name": wording.person_name(p["owner"]),
+                        "role": wording.role_label(p["title"]),
+                        "bought": f"{p['trade_date']:%Y-%m-%d}",
+                        "value": round(p["value"]),
+                        "price": round(p["value"] / p["shares"], 2),
+                        "url": filing_url(a["cik"], p["accession"]),
+                    }
+                    for p in purchases
+                ],
+            }
+        )
+    items.sort(key=lambda x: (x["date"], x["total"]), reverse=True)
+    return {
+        "updated": today.isoformat(),
+        "data_through": collected,
+        "market": market(state, today),
+        "evidence": evidence,
+        "alerts": items,
+    }
+
+
+def filing_url(cik: int, accession: str) -> str:
+    folder = accession.replace("-", "")
+    return f"https://www.sec.gov/Archives/edgar/data/{cik}/{folder}/{accession}-index.htm"
+
+
+def write_json(data: dict, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")

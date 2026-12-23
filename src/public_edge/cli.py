@@ -126,23 +126,56 @@ def filter_study(
     typer.echo(f"{len(df):,} measured signals; report written to {path}")
 
 
-@app.command("export-site")
-def export_site(
-    out: Path = typer.Option(Path("web/public/data"), help="Where the dashboard reads its data"),
-) -> None:
-    """Write the dashboard's JSON files (public SEC data + aggregated results only)."""
-    from public_edge.export import export_site_data
-
-    stats = export_site_data(make_engine(), out)
-    typer.echo(f"exported {stats['signals']:,} signals to {out}")
-
-
 @app.command()
 def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
     """Run the HTTP API (docs at /docs)."""
     import uvicorn
 
     uvicorn.run("public_edge.api.app:create_app", factory=True, host=host, port=port)
+
+
+FEED_DIR = Path("data/feed")
+EVIDENCE = Path("reports/alert_evidence.json")
+
+
+@app.command("alerts-seed")
+def alerts_seed() -> None:
+    """One-time: distil the 20-year database into the small files in data/feed/."""
+    from public_edge.alerts.seed import seed
+
+    typer.echo(seed(make_engine(), RAW_DIR, FEED_DIR))
+
+
+@app.command("alerts-study")
+def alerts_study(
+    prices: Path = typer.Option(Path("data/raw/prices/stooq_d_us_txt.zip"), help="Stooq zip"),
+) -> None:
+    """Test the alert rules on 20 years of prices. Writes reports/alert_evidence.json."""
+    from public_edge.alerts.study import run_study
+
+    typer.echo(run_study(make_engine(), prices, EVIDENCE).to_string(index=False))
+
+
+@app.command("alerts-update")
+def alerts_update(
+    out: Path = typer.Option(Path("web/public/data/feed.json"), help="Feed used by the website"),
+    fetch: bool = typer.Option(True, help="Collect new filings from SEC EDGAR first"),
+) -> None:
+    """Collect new filings, find unusual purchases and write the website's feed."""
+    import json
+    from datetime import UTC, datetime
+
+    from public_edge.alerts import feed
+    from public_edge.alerts.edgar_daily import Edgar
+
+    today = datetime.now(UTC).date()
+    state = feed.State(FEED_DIR)
+    if fetch:
+        days = feed.update(state, Edgar(get_settings().sec_user_agent), today)
+        typer.echo(f"collected {days} new days")
+    data = feed.export(state, json.loads(EVIDENCE.read_text(encoding="utf-8")), today)
+    feed.write_json(data, out)
+    typer.echo(f"{len(data['alerts'])} alerts, data through {data['data_through']}")
 
 
 if __name__ == "__main__":

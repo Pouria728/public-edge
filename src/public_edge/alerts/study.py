@@ -1,0 +1,190 @@
+"""Do these alerts matter? Test them on 20 years of prices.
+
+Two questions, answered against comparable stocks and not only against the S&P 500 (the typical
+single stock trails the index, so "it lost to the S&P 500" proves little by itself):
+
+    reaction    close before the filing day -> close of the first trading day after it.
+                Did the price move when the purchase became public?
+    afterwards  close of that first trading day -> N trading days later.
+                Could a reader of the alert still have gained?
+
+Each alert is compared with its 10 closest "twins": stocks without a recent alert, on the same
+day, most similar in trading volume, volatility, price level and past 3-month move. A coin flip
+means 50% of alerts beat their twins.
+
+Prices: Stooq bulk file (personal use). Only aggregated results leave this module.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from public_edge.ingest.stooq_prices import index_zip, normalize_ticker
+
+HORIZONS = {"1w": 5, "1m": 21, "3m": 63, "6m": 126, "12m": 252}
+SPLIT_YEAR = 2019
+TWINS = 10
+
+
+class Panel:
+    """Daily closes and dollar volumes as arrays: rows = trading days, columns = companies."""
+
+    def __init__(self, days, close, dollars, ciks):
+        self.days, self.close, self.ciks = days, close, ciks
+        self.col = {int(c): j for j, c in enumerate(ciks)}
+        ret = np.full_like(close, np.nan)
+        ret[1:] = close[1:] / close[:-1] - 1
+        clipped = pd.DataFrame(np.clip(ret, -0.5, 0.5))
+        # Shifted by 3 days so the event itself never influences the matching.
+        self.vol = clipped.rolling(60, min_periods=40).std().shift(3).to_numpy()
+        self.size = pd.DataFrame(dollars).rolling(60, min_periods=40).mean().shift(3).to_numpy()
+
+
+def load_panel(zip_path: Path, tickers: pd.DataFrame, since: int = 20050101) -> Panel:
+    """tickers: cik, ticker, last_filed. A reused ticker goes to its most recent owner."""
+    with zipfile.ZipFile(zip_path) as zf:
+        files = index_zip(zf)
+        t = tickers.assign(key=tickers["ticker"].map(normalize_ticker))
+        t = t[t["key"].isin(files)].sort_values("last_filed").drop_duplicates("key", keep="last")
+        spy = _read(zf, files["SPY"], since)
+        days = spy.index.to_numpy()
+        close = np.full((len(days), len(t)), np.nan, "float32")
+        dollars = np.full_like(close, np.nan)
+        for j, key in enumerate(t["key"]):
+            s = _read(zf, files[key], since)
+            s = s[s.index.isin(days)]
+            at = np.searchsorted(days, s.index.to_numpy())
+            close[at, j] = s["close"]
+            dollars[at, j] = s["close"] * s["volume"]
+    return Panel(days, close, dollars, t["cik"].to_numpy())
+
+
+def _read(zf: zipfile.ZipFile, name: str, since: int) -> pd.DataFrame:
+    raw = zf.read(name)
+    if len(raw) < 100:
+        return pd.DataFrame({"close": [], "volume": []}, index=pd.Index([], dtype="int64"))
+    df = pd.read_csv(io.BytesIO(raw), usecols=[2, 7, 8], names=["day", "close", "volume"], header=0)
+    return df[(df["day"] >= since) & (df["close"] > 0)].drop_duplicates("day").set_index("day")
+
+
+def measure(alerts: pd.DataFrame, panel: Panel) -> pd.DataFrame:
+    """One row per alert and window: its return and the median return of its twins."""
+    p, n_days = panel, len(panel.days)
+    recent: dict[int, list[int]] = {}
+    events = []
+    for a in alerts.itertuples(index=False):
+        j = p.col.get(int(a.cik))
+        i = int(np.searchsorted(p.days, int(a.date.strftime("%Y%m%d")), side="right"))
+        if j is None or i >= n_days or i < 70:
+            continue
+        events.append((i, j, a))
+        recent.setdefault(j, []).append(i)
+    busy = np.zeros(p.close.shape, dtype=bool)
+    for j, idx in recent.items():
+        for i in idx:
+            busy[max(0, i - 30) : i + 31, j] = True
+
+    windows = {"reaction": (-2, 0), **{k: (0, h) for k, h in HORIZONS.items()}}
+    out = []
+    for i, j, a in events:
+        with np.errstate(all="ignore"):
+            past = p.close[i - 3] / p.close[i - 66]
+            x = np.vstack(
+                [
+                    np.log(p.size[i]) / 1.5,
+                    np.log(p.vol[i]) / 0.35,
+                    np.log(p.close[i - 3]) / 1.2,
+                    np.log(past) / 0.2,
+                ]
+            )
+        ok = np.isfinite(x).all(axis=0) & (p.close[i - 3] >= 1) & (p.size[i] >= 1e5)
+        if not ok[j]:
+            continue
+        dist = ((x - x[:, [j]]) ** 2).sum(axis=0)
+        dist[~ok | busy[i]] = np.inf
+        dist[j] = np.inf
+        for name, (k0, k1) in windows.items():
+            if i + k1 >= n_days:
+                continue
+            r = p.close[i + k1] / p.close[i + k0] - 1
+            d = np.where(np.isfinite(r), dist, np.inf)
+            twins = np.argpartition(d, TWINS)[:TWINS]
+            if not np.isfinite(r[j]) or not np.isfinite(d[twins]).all():
+                continue
+            out.append(
+                {
+                    "window": name,
+                    "date": a.date,
+                    "rules": a.rules,
+                    "ret": float(r[j]),
+                    "excess": float(r[j] - np.median(r[twins])),
+                }
+            )
+    return pd.DataFrame(out)
+
+
+def summarize(m: pd.DataFrame) -> dict[str, float]:
+    """Share of alerts that beat their twins, with a 95% interval that resamples whole months
+    (alerts from the same month are not independent)."""
+    win = m["excess"] > 0
+    months = m["date"].dt.strftime("%Y-%m")
+    g = win.groupby(months).agg(["sum", "count"]).to_numpy()
+    pick = np.random.default_rng(0).integers(0, len(g), (2000, len(g)))
+    boot = g[pick].sum(axis=1)
+    lo, hi = np.percentile(boot[:, 0] / boot[:, 1], [2.5, 97.5])
+    return {
+        "n": len(m),
+        "beat": float(win.mean()),
+        "lo": float(lo),
+        "hi": float(hi),
+        "median": float(m["excess"].median()),
+    }
+
+
+def study_table(m: pd.DataFrame) -> pd.DataFrame:
+    """All alerts and each rule, for every window, before and after SPLIT_YEAR."""
+    names = ["all", *sorted({r for rules in m["rules"] for r in rules})]
+    rows = []
+    for rule in names:
+        sub = m if rule == "all" else m[m["rules"].map(lambda rs, rule=rule: rule in rs)]
+        for window, g in sub.groupby("window", sort=False):
+            parts = {
+                "all": g,
+                "early": g[g["date"].dt.year < SPLIT_YEAR],
+                "late": g[g["date"].dt.year >= SPLIT_YEAR],
+            }
+            for period, part in parts.items():
+                if len(part) >= 30:
+                    rows.append(
+                        {"rule": rule, "window": window, "period": period, **summarize(part)}
+                    )
+    return pd.DataFrame(rows)
+
+
+def run_study(engine, prices: Path, out: Path) -> pd.DataFrame:
+    from public_edge.alerts import history, rules
+
+    buys, first_seen = history.load_buys(engine), history.load_first_seen(engine)
+    alerts = rules.find_alerts(buys, first_seen)
+    tickers = buys.sort_values("filed").drop_duplicates("cik", keep="last")
+    tickers = tickers.rename(columns={"filed": "last_filed"})[["cik", "ticker", "last_filed"]]
+    panel = load_panel(prices, tickers.dropna(subset=["ticker"]))
+    table = study_table(measure(alerts, panel))
+    years = (alerts["date"].max() - alerts["date"].min()).days / 365.25
+    data = {
+        "purchases": len(buys),
+        "alerts": len(alerts),
+        "alerts_per_week": round(len(alerts) / years / 52.18, 1),
+        "first": f"{alerts['date'].min():%Y-%m}",
+        "last": f"{alerts['date'].max():%Y-%m}",
+        "table": table.round(4).to_dict("records"),
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    return table
