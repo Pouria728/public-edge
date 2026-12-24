@@ -105,6 +105,8 @@ def eligible(buys: pd.DataFrame, first_seen: dict[int, pd.Timestamp]) -> pd.Data
     df = buys.copy()
     for col in ("filed", "trade_date"):
         df[col] = pd.to_datetime(df[col])
+    # Whole dollars, as people read them: 249,999.99 is a purchase of $250,000.
+    df["value"] = df["value"].astype(float).round()
     df["title"] = df["title"].fillna("").astype(str)
     ticker = df["ticker"].fillna("").astype(str).str.strip().str.upper()
     df = df[

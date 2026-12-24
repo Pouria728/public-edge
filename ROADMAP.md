@@ -40,7 +40,7 @@ never seen the site**, with a link to the original source.
 
 | # | Gate | How it is measured | Now |
 |---|---|---|---|
-| 1 | Correct | 50 numbers picked at random match their original source, none wrong | half: 24 Dec 2026, no wrong number among ships, bets, economy, interest, earthquakes, countries and trade (84 comparisons). Of 15 SEC numbers 14 were right; the wrong one ($408k for $406.5k) came from prices the SEC's quarterly files round to the cent. The reports are being read again; then `numbers.yml` must find 50 of 50 |
+| 1 | Correct | 50 numbers picked at random match their original source, none wrong | **yes**: 50 of 50 on 24 Dec 2026, on GitHub's computer, after one wrong number was traced and mended (prices the SEC's quarterly files round to the cent; 9,810 reports were read again). `numbers.yml` repeats it every month with other numbers. Records from before Oct 2025 still use rounded prices |
 | 2 | Reliable | 10 scheduled nightly updates in a row without help | 1 of 10 (24 Dec 2026) |
 | 3 | Honest when it fails | old data is marked on the page, and we are told by message | sources that fail are named; no message yet |
 | 4 | Fast | largest content within 2.5 s on Lighthouse's phone test, performance 80 or more | yes: median of five on the live site 99 and 0.8 s, worst run 90 and 2.3 s, measured on GitHub's computer on 24 Dec 2026 (was 31 and 8.4 s). `speed.yml` repeats it after every release |

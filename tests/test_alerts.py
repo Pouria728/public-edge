@@ -70,6 +70,12 @@ def test_first_purchase_in_years():
     assert a["quiet_years"] == pytest.approx(6, abs=0.05)
 
 
+def test_a_missing_cent_does_not_hide_an_alert():
+    prior = {"prior_max": {1: 9e6}, "prior_last": {1: pd.Timestamp("2020-03-02")}}
+    assert found([buy(value=249_999.9888)], **prior)[0]["rules"] == ["comeback"]
+    assert found([buy(value=249_998.4)], **prior) == []
+
+
 def test_group_is_one_alert_dated_when_it_completed():
     rows = [buy(day=i * 3, owner=i, value=200_000) for i in range(1, 5)]
     [a] = found(rows, **QUIET)
