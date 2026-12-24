@@ -5,13 +5,12 @@ import { Spotlight, spotlight, type SpotlightActionData } from "@mantine/spotlig
 import { IconBrandGithub, IconSearch } from "@tabler/icons-react";
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
 import { addDays, count, iso, portName, shortName } from "./core/format";
+import { whenQuiet } from "./core/quiet";
 import { useStore } from "./core/store";
 import { PictureContext, usePicture, useWorldPicture } from "./core/useWorld";
+import LightGlobe from "./map/LightGlobe";
 import { Glyph } from "./map/shapes";
-import Dock from "./panels/Dock";
 import FeedPanel from "./panels/FeedPanel";
-import HowWeKnow from "./panels/HowWeKnow";
-import Inspector from "./panels/Inspector";
 import LayerRail, { SourceList } from "./panels/LayerRail";
 import { useCompanies } from "./panels/Company";
 import Timeline from "./panels/Timeline";
@@ -20,6 +19,11 @@ import { Ticker } from "./panels/TradingView";
 
 const CODE = "https://github.com/Pouria728/public-edge";
 
+// The charts come with these, so none of them may hold up the first screen.
+const loadInspector = () => import("./panels/Inspector");
+const Inspector = lazy(loadInspector);
+const Dock = lazy(() => import("./panels/Dock"));
+const HowWeKnow = lazy(() => import("./panels/HowWeKnow"));
 const GlobeMap = lazy(() => import("./map/GlobeMap"));
 
 /** Without WebGL the lists still work, so a failed globe must not take the page down. */
@@ -119,13 +123,21 @@ function Search() {
 }
 
 function Shell() {
-  const { selected, wide, about, select, set } = useStore();
+  const { selected, wide, about, globe: full, select, set } = useStore();
   const { q } = usePicture();
   const setAbout = (on: boolean) => set({ about: on });
   const [tab, setTab] = useState<string | null>("feed");
+  const [ready, setReady] = useState(false);
   const before = useRef<{ id: string | null; y: number; first: boolean }>({ id: null, y: 0, first: true });
   const phone = useMediaQuery("(max-width: 900px)", undefined, { getInitialValueInEffect: false });
   const right = usePanelRef();
+  // A phone gets the full globe when it is touched or something is opened, a computer once the page is quiet.
+  useEffect(() => {
+    if (full) return;
+    if (selected) return useStore.setState({ globe: true });
+    return phone ? undefined : whenQuiet(() => useStore.setState({ globe: true }));
+  }, [full, selected, phone]);
+  useEffect(() => whenQuiet(() => void loadInspector()), []);
   useEffect(() => {
     right.current?.resize(wide && selected ? "56%" : 372);
   }, [wide, selected, right]);
@@ -141,20 +153,28 @@ function Shell() {
     before.current.first = false;
     if (id === selected) return;
     before.current = { id: selected, y: id ? y : scrollY, first: false };
-    const frame = requestAnimationFrame(() => {
+    let frame = 0, tries = 0;
+    const go = () => {
+      // The first item opened may still be loading its panel.
+      if (selected && !document.querySelector(".inspector") && tries++ < 300) return void (frame = requestAnimationFrame(go));
       if (phone) selected ? document.querySelector(".inspector")?.scrollIntoView() : scrollTo(0, y);
       if (first && !id) return; // arrived by a link: show the item, but leave the keyboard at the top
       if (document.activeElement && document.activeElement !== document.body) return;
       const target = selected ? document.querySelector<HTMLElement>(".inspector") : id && document.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
       if (target) target.focus({ preventScroll: true });
-    });
+    };
+    frame = requestAnimationFrame(go);
     return () => cancelAnimationFrame(frame);
   }, [selected, phone]);
 
-  const side = selected ? <Inspector id={selected} /> : <FeedPanel />;
+  const side = selected ? <Suspense fallback={<p className="empty">Opening</p>}><Inspector id={selected} /></Suspense> : <FeedPanel />;
   const globe = (
     <div className="stage">
-      <GlobeGuard><Suspense fallback={<div className="map" />}><GlobeMap /></Suspense></GlobeGuard>
+      <div className="globe">
+        {/* The light one stays until the full one has drawn, so the globe never goes blank in between. */}
+        {!ready && <LightGlobe waiting={full} />}
+        {full && <GlobeGuard><Suspense fallback={null}><GlobeMap onReady={() => setReady(true)} /></Suspense></GlobeGuard>}
+      </div>
       <Timeline />
     </div>
   );
@@ -173,7 +193,7 @@ function Shell() {
           {selected ? side : (
             <Tabs value={tab} onChange={setTab} keepMounted={false}>
               <Tabs.List grow><Tabs.Tab value="feed">Events</Tabs.Tab><Tabs.Tab value="numbers">Numbers</Tabs.Tab><Tabs.Tab value="layers">Layers</Tabs.Tab></Tabs.List>
-              <Tabs.Panel value="feed">{side}</Tabs.Panel><Tabs.Panel value="numbers"><Dock /></Tabs.Panel><Tabs.Panel value="layers"><LayerRail /></Tabs.Panel>
+              <Tabs.Panel value="feed">{side}</Tabs.Panel><Tabs.Panel value="numbers"><Suspense fallback={<p className="empty">Loading the numbers</p>}><Dock /></Suspense></Tabs.Panel><Tabs.Panel value="layers"><LayerRail /></Tabs.Panel>
             </Tabs>
           )}
         </main>
@@ -189,13 +209,13 @@ function Shell() {
             </Group>
           </Panel>
           <Separator className="split h" />
-          <Panel defaultSize={216} minSize={36} maxSize="60%" groupResizeBehavior="preserve-pixel-size"><Dock /></Panel>
+          <Panel defaultSize={216} minSize={36} maxSize="60%" groupResizeBehavior="preserve-pixel-size"><Suspense fallback={<div className="dock" />}><Dock /></Suspense></Panel>
         </Group>
       )}
       <Search />
       <Modal opened={about} onClose={() => setAbout(false)} title="How it works" size="lg">
         <p className="lead">Public Edge reads open data that professionals follow and most people never see. It compares each thing with its own past, turns orange only when something is out of the ordinary, and then follows it through the other sources: ships, goods, money and companies.</p>
-        {q.insider.data ? <HowWeKnow feed={q.insider.data} /> : <p className="empty">The rules and test results are in our nightly file, which has not loaded.</p>}
+        {q.insider.data ? <Suspense fallback={<p className="empty">Loading the test results</p>}><HowWeKnow feed={q.insider.data} /></Suspense> : <p className="empty">The rules and test results are in our nightly file, which has not loaded.</p>}
         <Text size="sm" fw={600} mt="md">How it is built</Text>
         <Text size="sm">Every night a job on GitHub reads new filings from the SEC, applies the rules that were tested on 20 years of history, and publishes small data files. There is no server: ships, bets, earthquakes and news are read by your browser straight from the public source. The globe is MapLibre, the charts are Recharts and TradingView, and the rest is React, TypeScript and Python with automated tests. <Anchor size="sm" href={CODE} target="_blank" rel="noreferrer">Code, tests and full results</Anchor></Text>
       </Modal>

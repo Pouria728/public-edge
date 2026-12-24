@@ -60,7 +60,9 @@ kbd { font: 11px var(--mono); color: var(--faint); }
 .sources .dot { margin-top: 6px; } .sources > div > div { flex: 1; } .sources p { color: var(--faint); } .sources a { color: var(--soft); }
 
 .stage { height: 100%; display: flex; flex-direction: column; background: radial-gradient(70% 75% at 50% 48%, #191d24 0%, #0a0b0d 75%); }
-.map { flex: 1; min-height: 0; position: relative; }
+.map { flex: 1; min-height: 0; position: relative; } .globe { flex: 1; min-height: 0; position: relative; display: flex; } .globe > .map.light { position: absolute; inset: 0; z-index: 1; background: radial-gradient(70% 75% at 50% 48%, #191d24 0%, #0a0b0d 75%); } .globe > .empty { position: relative; z-index: 2; }
+.map.light { overflow: hidden; touch-action: pan-y; } .map.light svg { position: absolute; inset: 0; } .map.light g { cursor: pointer; }
+.map.light text { font-size: 11.5px; fill: #f3e3cf; paint-order: stroke; stroke: rgba(9,10,12,0.92); stroke-width: 3px; } .wake { position: absolute; left: 12px; bottom: 12px; padding: 5px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; color: var(--soft); font-size: 12px; }
 .maplibregl-map { font: inherit; }
 .maplibregl-ctrl-group { background: var(--raise) !important; border: 1px solid var(--line); box-shadow: none !important; border-radius: 3px !important; }
 .maplibregl-ctrl-group button + button { border-top: 1px solid var(--line) !important; }

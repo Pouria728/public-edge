@@ -2,7 +2,7 @@
 import type { BetMarket, BetState, DailyShips, Level, Passage, PassageState, TradeShift, World, YearShips } from "./model";
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-export const quantile = (sorted: number[], q: number) => {
+export const quantile = (sorted: ArrayLike<number>, q: number) => {
   const i = (sorted.length - 1) * q;
   const lo = Math.floor(i);
   return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (i - lo);
@@ -17,7 +17,7 @@ export const weekly = (days: DailyShips[], key: "total" | "tanker" | "container"
  * year before, and very unusual when it also beats every one of them by a wide margin.
  */
 export function passageState(passage: Passage, days: DailyShips[], weeks: number[], end: number): PassageState | null {
-  const history = weeks.slice(Math.max(6, end - 371), end - 6).sort((a, b) => a - b);
+  const history = Float64Array.from(weeks.slice(Math.max(6, end - 371), Math.max(0, end - 6))).sort(); // typed arrays sort as numbers, many times faster
   if (end < 6 || history.length < 180) return null;
   const now = weeks[end];
   const usual = quantile(history, 0.5);
@@ -29,6 +29,19 @@ export function passageState(passage: Passage, days: DailyShips[], weeks: number
   // Under 5 ships a day one ship more or less already looks dramatic.
   if (usual >= 5 && (now < low || now > high) && Math.abs(change) >= 0.1) level = record && Math.abs(change) >= 0.2 ? 2 : 1;
   return { passage, through: days[end].date, now, usual, low, high, change, level, record };
+}
+
+/** The level alone. Most weeks are plainly normal, which counting shows without sorting a year of them. */
+export function passageLevel(passage: Passage, days: DailyShips[], weeks: number[], end: number): Level {
+  const from = Math.max(6, end - 371), to = Math.max(0, end - 6), now = weeks[end];
+  const enough = Math.floor((to - from - 1) * 0.025) + 2;
+  let below = 0, above = 0;
+  for (let i = from; i < to; i++) {
+    if (weeks[i] <= now) below++;
+    if (weeks[i] >= now) above++;
+    if (below >= enough && above >= enough) return 0;
+  }
+  return passageState(passage, days, weeks, end)?.level ?? 0;
 }
 
 /**

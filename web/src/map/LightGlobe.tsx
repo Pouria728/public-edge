@@ -1,0 +1,63 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { geoDistance, geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from "d3-geo";
+import { useElementSize } from "@mantine/hooks";
+import { useStore } from "../core/store";
+import { usePicture } from "../core/useWorld";
+import { HEAT, SHAPES } from "./shapes";
+import { nameOf, says } from "./says";
+
+const CENTER: [number, number] = [-10, 24];
+const wake = () => useStore.setState({ globe: true });
+
+/** The same view and the same marks as the full globe, drawn once. It stands in until the full one is wanted,
+ *  which costs a phone several seconds and more than a megabyte. */
+export default function LightGlobe({ waiting = false }: { waiting?: boolean }) {
+  const { signals } = usePicture();
+  const { layers, select } = useStore();
+  const { ref, width, height } = useElementSize();
+  const from = useRef(0);
+  const [land, setLand] = useState<GeoPermissibleObjects | null>(null);
+  useEffect(() => {
+    void Promise.all([import("world-atlas/land-110m.json"), import("topojson-client")]).then(([{ default: topo }, { feature }]) =>
+      setLand(feature(topo as never, (topo as never as { objects: { land: never } }).objects.land) as unknown as GeoPermissibleObjects));
+  }, []);
+  const r = 0.47 * Math.min(width, height);
+  const project = useMemo(() => geoOrthographic().rotate([-CENTER[0], -CENTER[1]]).translate([width / 2, height / 2]).scale(Math.max(r, 1)).clipAngle(90), [width, height, r]);
+  const drawn = useMemo(() => { const path = geoPath(project); return { land: land ? (path(land) ?? "") : "", lines: path(geoGraticule10()) ?? "" }; }, [project, land]);
+  const marks = useMemo(() => {
+    const taken: [number, number, number, number][] = [];
+    return signals
+      .filter((s) => s.level && s.lat != null && layers[s.layer] && geoDistance([s.lon!, s.lat], CENTER) < 1.5)
+      .sort((a, b) => b.level - a.level || +(b.layer === "shipping") - +(a.layer === "shipping"))
+      .map((s) => {
+        const [x, y] = project([s.lon!, s.lat!])!;
+        const name = nameOf(s), wide = Math.max(name.length, says(s).length) * 6.5;
+        // Near the right edge the words go to the left of the mark, so they are never cut off.
+        const left = x + 14 + wide > width, from = left ? x - 14 - wide : x + 14;
+        const free = !!name && from > 0 && !taken.some(([a, b, c, d]) => from < c && from + wide > a && y - 14 < d && y + 14 > b);
+        if (free) taken.push([from, y - 14, from + wide, y + 14]);
+        return { s, x, y, left, name: free ? name : "" };
+      });
+  }, [signals, layers, project, width]);
+  return (
+    <div className="map light" ref={ref} onClick={wake}
+      // A sideways swipe means turning; up and down scrolls the page. Waking on the first touch would lose the tap on a mark.
+      onPointerDown={(e) => { from.current = e.clientX; }} onPointerMove={(e) => { if (e.buttons && Math.abs(e.clientX - from.current) > 12) wake(); }}>
+      {width > 0 && (
+        <svg width={width} height={height} aria-hidden="true">
+          <circle cx={width / 2} cy={height / 2} r={r} fill="#0a0d14" stroke="#39435a" />
+          <path d={drawn.lines} fill="none" stroke="#fff" strokeOpacity={0.045} />
+          <path d={drawn.land} fill="#1b2233" stroke="#3a4560" strokeWidth={0.6} />
+          {marks.map(({ s, x, y, left, name }) => (
+            <g key={s.id} transform={`translate(${x},${y})`} onClick={() => select(s.id)}>
+              <circle r={16} fill={HEAT[s.level]} fillOpacity={s.level === 2 ? 0.16 : 0} />
+              <path d={SHAPES[s.layer].d} transform="translate(-7.5,-7.5) scale(0.75)" fill={SHAPES[s.layer].hollow ? "none" : HEAT[s.level]} stroke={SHAPES[s.layer].hollow ? HEAT[s.level] : "none"} strokeWidth={2.6} />
+              {name && <text x={left ? -13 : 13} textAnchor={left ? "end" : "start"}><tspan y={-2}>{name}</tspan><tspan x={left ? -13 : 13} y={11} fill={HEAT[s.level]}>{says(s)}</tspan></text>}
+            </g>
+          ))}
+        </svg>
+      )}
+      <button className="wake" onClick={wake}>{waiting ? "Loading the full globe" : "Turn the globe"}</button>
+    </div>
+  );
+}

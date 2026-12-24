@@ -25,7 +25,15 @@ const theme = createTheme({
 });
 const client = new QueryClient({ defaultOptions: { queries: { retry: 2, staleTime: 5 * 60_000, refetchOnWindowFocus: false } } });
 
-createRoot(document.getElementById("root")!).render(
+// The introduction in index.html is on screen before the long work begins. A hidden tab paints nothing, hence the limit.
+let drawn = false;
+const start = () => {
+  const go = () => { if (!drawn) { drawn = true; draw(); } };
+  if (performance.getEntriesByName("first-contentful-paint").length) return go();
+  setTimeout(go, 250);
+  try { new PerformanceObserver(go).observe({ type: "paint", buffered: true }); } catch { go(); }
+};
+const draw = () => createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={client}>
       <MantineProvider theme={theme} forceColorScheme="dark">
@@ -34,3 +42,7 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+// The stylesheet loads beside the first words; drawing before it is there would show a bare page.
+const styles = document.querySelector<HTMLLinkElement>("#styles");
+if (!styles || styles.sheet) start();
+else for (const e of ["load", "error"]) styles.addEventListener(e, start, { once: true });

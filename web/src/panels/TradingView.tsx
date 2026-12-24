@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
+import { whenQuiet } from "../core/quiet";
 
 /** TradingView's free official widgets, themed to match. */
 function Widget({ script, config, height }: { script: string; config: object; height: number | string }) {
@@ -26,7 +27,12 @@ function Widget({ script, config, height }: { script: string; config: object; he
   return <div ref={box} className="tradingview-widget-container" style={{ height, colorScheme: "light" }} />;
 }
 
-export const Ticker = memo(() => (
+export const Ticker = memo(() => {
+  const [ready, setReady] = useState(false); // prices of others must not delay our own first screen
+  useEffect(() => whenQuiet(() => setReady(true)), []);
+  return ready ? <Tape /> : null;
+});
+const Tape = memo(() => (
   <Widget script="ticker-tape" height={44} config={{
     displayMode: "compact", showSymbolLogo: false,
     symbols: [

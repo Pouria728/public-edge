@@ -411,3 +411,25 @@ test("companies are compared from a company page and from the search", async ({ 
   await page.getByRole("button", { name: /Compare INTC and NVDA/ }).click();
   await expect(page.locator(".versus thead")).toContainText("NVDA");
 });
+
+test("a phone starts with the light globe and gets the full one when it is touched", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const asked: string[] = [];
+  page.on("request", (r) => asked.push(r.url()));
+  const errors = await open(page);
+  await expect(page.locator(".map.light")).toContainText("Suez Canal");
+  await expect(page.locator(".map.light")).toContainText(/\d+% fewer ships/);
+  await page.waitForTimeout(1500);
+  expect(asked.filter((u) => /GlobeMap|countries-50m/.test(u))).toEqual([]);
+  await page.getByRole("button", { name: "Turn the globe" }).click();
+  await expect(page.locator(".map.light")).toHaveCount(0);
+  await expect(page.locator(".map canvas")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a mark on the light globe opens its subject", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await page.locator(".map.light text", { hasText: "Suez Canal" }).click();
+  await expect(page.getByRole("heading", { name: "Suez Canal", exact: true })).toBeVisible();
+});

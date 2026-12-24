@@ -12,6 +12,7 @@ import { locate } from "../core/locate";
 import { useStore } from "../core/store";
 import { usePicture } from "../core/useWorld";
 import { HEAT, SHAPES, glyphImage } from "./shapes";
+import { nameOf, says } from "./says";
 import { BASE_STYLE } from "./style";
 
 setWorkerUrl(workerUrl);
@@ -26,7 +27,7 @@ const wholeGlobe = (el: HTMLElement) => Math.log2((0.94 * Math.min(el.clientWidt
 
 type Tip = { x: number; y: number; title: string; detail: string };
 
-export default function GlobeMap() {
+export default function GlobeMap({ onReady }: { onReady: () => void }) {
   const map = useRef<MapRef>(null);
   const [ready, setReady] = useState(false);
   const [tip, setTip] = useState<Tip | null>(null);
@@ -51,7 +52,7 @@ export default function GlobeMap() {
         const r = 0.22 * Math.sqrt(n);
         return point(s.lon! + r * Math.cos(n * 2.4), s.lat! + r * Math.sin(n * 2.4), {
           id: s.id, title: s.title, detail: s.detail, level: s.level, icon: `${s.layer}-${s.level}`,
-          name: s.layer === "shipping" ? s.data.passage.name : s.layer === "insider" ? s.data.company : "", says: s.layer === "shipping" ? (Math.round(s.data.change * 100) === 0 ? "as many ships as usual" : `${s.metric} ships`) : s.layer === "insider" ? `insiders bought ${s.metric}` : "",
+          name: nameOf(s), says: says(s),
           order: -s.level * 10 - (s.layer === "shipping" ? 5 : 0),
         });
       }),
@@ -131,6 +132,8 @@ export default function GlobeMap() {
           // The credits fold into their button once they have been readable for a while.
           setTimeout(() => m.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"), 8000);
           setReady(true);
+          m.once("idle", onReady);
+          setTimeout(onReady, 2500); // a slow tile must not keep the drawing in front
         }}
         onMouseMove={onMove}
         onMouseLeave={() => { setTip(null); setHovered(""); }}

@@ -23,6 +23,7 @@ type State = Tabs & {
   back: number; // days before today the clock is set to; 0 is live
   selected: string | null;
   wide: boolean; // investigation workspace open
+  globe: boolean; // the full globe is wanted; until then a light drawing stands in
   toggle: (id: LayerId) => void;
   only: (id: LayerId) => void;
   set: (s: Partial<Pick<State, "view" | "window" | "span" | "back" | "wide" | "tab" | "about" | keyof Tabs>>) => void;
@@ -56,6 +57,7 @@ export const useStore = create<State>((set, get) => ({
   people: null,
   selected: start.selected,
   wide: false,
+  globe: false,
   toggle: (id) => set((s) => ({ layers: { ...s.layers, [id]: !s.layers[id] } })),
   only: (id) =>
     set((s) => {

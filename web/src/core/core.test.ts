@@ -19,7 +19,7 @@ import { arc, km, misplaced } from "./geo";
 import { companyIdeas, sameName } from "./ideas";
 import { LESSON_FOR, LESSONS } from "./lessons";
 import { headline, parseGdelt } from "./sources";
-import { betState, natureLevel, passageState, quakeLevel, spellStart, tradeShifts, weekly, withLasting } from "./unusual";
+import { betState, natureLevel, passageLevel, passageState, quakeLevel, spellStart, tradeShifts, weekly, withLasting } from "./unusual";
 
 const passage: Passage = { id: "p", name: "Test Strait", lat: 0, lon: 0, industries: [] };
 /** 400 days that wobble by a few ships, then a last week at a chosen level. */
@@ -285,5 +285,23 @@ describe("then and now", () => {
     const rows = shipRows([p("calm", days.map((d, i) => ({ ...d, total: 50 + (i % 3) }))), p("shut", days)], days[400].date, days[499].date);
     expect(rows.map((r) => [r.name, turned(r)])).toEqual([["shut", "became unusual"], ["calm", ""]]);
     expect(rows[0].diff).toBeCloseTo(-0.8, 1);
+  });
+});
+
+describe("the quick level", () => {
+  it("always agrees with the full calculation", () => {
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const levels = new Set<number>();
+    for (const [size, swing] of [[4, 2], [30, 8], [90, 60]]) {
+      const days = Array.from({ length: 500 }, (_, i) => ({ date: new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10), total: Math.max(0, Math.round(size + (random() - 0.5) * swing - (i % 170 > 158 ? size * 0.6 : 0))), tanker: 0, container: 0 }));
+      const weeks = weekly(days);
+      for (let i = 0; i < days.length; i++) {
+        const full = passageState({} as never, days, weeks, i)?.level ?? 0;
+        levels.add(full);
+        expect(passageLevel({} as never, days, weeks, i)).toBe(full);
+      }
+    }
+    expect([...levels].sort()).toEqual([0, 1, 2]);
   });
 });

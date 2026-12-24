@@ -1,6 +1,13 @@
 export const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 export const addDays = (d: string, n: number) => iso(Date.parse(d) + n * 864e5);
-const date = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
+// Making a formatter is slow, using one is not.
+const made = new Map<string, Intl.DateTimeFormat>();
+const date = (d: string, o: Intl.DateTimeFormatOptions) => {
+  const key = Object.values(o).join();
+  if (!made.has(key)) made.set(key, new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }));
+  const t = new Date(d);
+  return Number.isNaN(+t) ? "Invalid Date" : made.get(key)!.format(t);
+};
 export const day = (d: string) => date(d, { day: "numeric", month: "short", year: "numeric" });
 export const shortDay = (d: string) => date(d, { day: "numeric", month: "short" });
 /** Adds the year when it is not the year of `now`: "19 Dec" a year ago reads like last week. */

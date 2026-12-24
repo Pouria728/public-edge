@@ -1,4 +1,6 @@
 /** Every outside source: how it is read, and what the reader should know about it. */
+import { useEffect, useState } from "react";
+import { whenQuiet } from "./quiet";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { unzipSync } from "fflate";
 import type { Feed } from "../types";
@@ -247,17 +249,21 @@ export const SOURCES: Record<SourceId, { name: string; covers: string; cadence: 
     note: "The last two hours, sorted by machine. Places and event types are sometimes wrong, and a report is not proof." },
 };
 
-export function useSources(span: Span) {
+export function useSources(span: Span, open: string | null) {
+  // Never marked unusual and heavy to unpack, so the news and the list of ports come after the first screen,
+  // unless the visitor arrived on an item, which may be one of them or have one nearby.
+  const [quiet, setQuiet] = useState(false);
+  useEffect(() => whenQuiet(() => setQuiet(true)), []);
   const [insider, bets, passages, ports, world, quakes, nature, news] = useQueries({
     queries: [
       { queryKey: ["insider"], queryFn: ({ signal }: { signal: AbortSignal }) => json<Feed>(`${BASE}data/feed.json`, signal), refetchInterval: SOURCES.insider.every },
       { queryKey: ["bets", span], queryFn: (c: { signal: AbortSignal }) => fetchBets(c, daysAgo(span + 1100)), placeholderData: keepPreviousData<BetMarket[]>, refetchInterval: SOURCES.bets.every },
       { queryKey: ["passages", span], queryFn: (c: { signal: AbortSignal }) => fetchPassages(c, span), placeholderData: keepPreviousData<Awaited<ReturnType<typeof fetchPassages>>>, refetchInterval: SOURCES.passages.every },
-      { queryKey: ["ports"], queryFn: fetchPorts, staleTime: Infinity },
+      { queryKey: ["ports"], queryFn: fetchPorts, enabled: quiet || !!open, staleTime: Infinity },
       { queryKey: ["world"], queryFn: ({ signal }: { signal: AbortSignal }) => json<World>(`${BASE}data/world.json`, signal), staleTime: Infinity },
       { queryKey: ["quakes", span], queryFn: (c: { signal: AbortSignal }) => fetchQuakes(c, span), placeholderData: keepPreviousData<Signal[]>, refetchInterval: SOURCES.quakes.every },
       { queryKey: ["nature", span], queryFn: (c: { signal: AbortSignal }) => fetchNature(c, span), placeholderData: keepPreviousData<Signal[]>, refetchInterval: SOURCES.nature.every },
-      { queryKey: ["news"], queryFn: fetchNews, refetchInterval: SOURCES.news.every },
+      { queryKey: ["news"], queryFn: fetchNews, enabled: quiet || !!open, refetchInterval: SOURCES.news.every },
     ],
   });
   return { insider, bets, passages, ports, world, quakes, nature, news };

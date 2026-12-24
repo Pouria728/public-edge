@@ -4,12 +4,12 @@ import type { CountryShape } from "./geo";
 import { anchor, loadCountries } from "./geo";
 import type { BetState, PassageState, Signal } from "./model";
 import { useSources } from "./sources";
-import { betState, passageState, spellStart, tradeShifts, weekly, withLasting } from "./unusual";
+import { betState, passageLevel, passageState, spellStart, tradeShifts, weekly, withLasting } from "./unusual";
 import { addDays, count, fewer, iso, money, percent, shortName } from "./format";
 import { misplaced } from "./geo";
 import { useStore } from "./store";
 import { betTitle, lastingFor, olderGap, side } from "./words";
-import { remember, seenBefore } from "./saved";
+import { KEY, read, remember, seenBefore } from "./saved";
 
 /** A thing is new when this browser never showed it at this level, not merely when it is recent. */
 const seenKey = (s: Signal) => `${s.id}:${s.level}${s.layer === "insider" ? `:${s.data.last}` : ""}`;
@@ -39,8 +39,8 @@ function betSignal(b: BetState): Signal {
 }
 
 export function useWorldPicture() {
-  const { back, window, span } = useStore();
-  const q = useSources(span);
+  const { back, window, span, globe, selected } = useStore();
+  const q = useSources(span, selected);
   /** The long timeline was asked for and some of it is still on its way. */
   const widening = Object.values(q).some((x) => x.isPlaceholderData);
   const today = iso(Date.now());
@@ -48,9 +48,12 @@ export function useWorldPicture() {
 
   const [shapes, setShapes] = useState<CountryShape[]>([]);
   const world = q.world.data;
+  // Country outlines weigh more than the rest of the first screen, so they wait until something uses them.
+  const [follows] = useState(() => { try { return read(localStorage.getItem(KEY)).some((w) => w.id.startsWith("country:")); } catch { return false; } });
+  const outlines = globe || !!selected || follows;
   useEffect(() => {
-    if (world) void loadCountries(new Map(Object.entries(world.countries).map(([k, c]) => [c.num, k]))).then((c) => setShapes(c.features));
-  }, [world]);
+    if (world && outlines && !shapes.length) void loadCountries(new Map(Object.entries(world.countries).map(([k, c]) => [c.num, k]))).then((c) => setShapes(c.features));
+  }, [world, outlines]); // eslint-disable-line react-hooks/exhaustive-deps
   const anchors = useMemo(() => new Map(shapes.map((s) => [s.properties.iso3, anchor(s)])), [shapes]);
 
   const passages = useMemo(() => (q.passages.data ?? []).map((p) => ({ ...p, weeks: weekly(p.days) })), [q.passages.data]);
@@ -88,7 +91,7 @@ export function useWorldPicture() {
     // Unusual for so long that the start lies before our days: older than any window.
     if (s.lasting) return passageSignal(s, s.lasting.since ?? p.days[0].date);
     const at = p.days.findIndex((d) => d.date === s.through);
-    return passageSignal(s, p.days[spellStart(at, (i) => passageState(p.passage, p.days, p.weeks, i)?.level ?? 0, 7, 120)].date);
+    return passageSignal(s, p.days[spellStart(at, (i) => passageLevel(p.passage, p.days, p.weeks, i), 7, 120)].date);
   }), [states, passages]);
 
   const all = useMemo(
@@ -113,6 +116,18 @@ export function useWorldPicture() {
       .sort((a, b) => b.time.localeCompare(a.time));
   }, [all, asOf, window, insiderThrough]);
 
+  /** Days on which a passage became unusual. Costly, so it does not wait for or repeat with the other sources. */
+  const turns = useMemo(() => passages.flatMap((p) => {
+    const out: [string, number][] = [];
+    let before = 0;
+    for (let i = Math.max(0, p.days.length - span - 1); i < p.days.length; i++) {
+      const now = passageLevel(p.passage, p.days, p.weeks, i);
+      // Count the day it became unusual, not every day it stayed so.
+      if (now && !before) out.push([p.days[i].date, now]);
+      before = now;
+    }
+    return out;
+  }), [passages, span]);
   /** How many unusual things began on each day of the timeline. */
   const timeline = useMemo(() => {
     const n = new Map<string, [number, number]>();
@@ -123,20 +138,12 @@ export function useWorldPicture() {
       n.set(d, x);
     };
     for (const s of [...insider, ...(quakes ?? []), ...(nature ?? [])]) add(s.time.slice(0, 10), s.level);
-    for (const p of passages) {
-      let before = 0;
-      for (let i = Math.max(0, p.days.length - span - 1); i < p.days.length; i++) {
-        const now = passageState(p.passage, p.days, p.weeks, i)?.level ?? 0;
-        // Count the day it became unusual, not every day it stayed so.
-        if (now && !before) add(p.days[i].date, now);
-        before = now;
-      }
-    }
+    for (const [d, level] of turns) add(d, level);
     return Array.from({ length: span + 1 }, (_, i) => {
       const date = addDays(today, i - span);
       return { date, n: n.get(date) ?? [0, 0] };
     });
-  }, [insider, quakes, nature, passages, today, span]);
+  }, [insider, quakes, nature, turns, today, span]);
 
   return { q, asOf, all, signals, bets, passages, states, shifts, shapes, anchors, timeline, widening, insiderThrough };
 }
