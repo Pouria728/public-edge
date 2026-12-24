@@ -1,5 +1,5 @@
 /** Joins all sources into one picture of the world on the chosen date. */
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useDeferredValue, useEffect, useMemo, useState } from "react";
 import type { CountryShape } from "./geo";
 import { anchor, loadCountries } from "./geo";
 import type { BetState, PassageState, Signal } from "./model";
@@ -40,7 +40,8 @@ function betSignal(b: BetState): Signal {
 
 export function useWorldPicture() {
   const { back, window, span, globe, selected } = useStore();
-  const q = useSources(span, selected);
+  // An answer from a source may take a while to work through, so touches and typing go first.
+  const q = useDeferredValue(useSources(span, selected));
   /** The long timeline was asked for and some of it is still on its way. */
   const widening = Object.values(q).some((x) => x.isPlaceholderData);
   const today = iso(Date.now());
@@ -145,7 +146,8 @@ export function useWorldPicture() {
     });
   }, [insider, quakes, nature, turns, today, span]);
 
-  return { q, asOf, all, signals, bets, passages, states, shifts, shapes, anchors, timeline, widening, insiderThrough };
+  return useMemo(() => ({ q, asOf, all, signals, bets, passages, states, shifts, shapes, anchors, timeline, widening, insiderThrough }),
+    [q, asOf, all, signals, bets, passages, states, shifts, shapes, anchors, timeline, widening, insiderThrough]);
 }
 export type Picture = ReturnType<typeof useWorldPicture>;
 export const PictureContext = createContext<Picture | null>(null);

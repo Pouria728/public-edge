@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActionIcon, Anchor, Button, Modal, Popover, Tabs, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { Spotlight, spotlight, type SpotlightActionData } from "@mantine/spotlight";
@@ -73,8 +73,10 @@ function Search() {
   const { q, all } = usePicture();
   const { select } = useStore();
   const [query, setQuery] = useState("");
+  const [used, setUsed] = useState(false); // the list is only made once somebody searches
   const actions = useMemo(() => {
     const out: (SpotlightActionData & { id: string })[] = [];
+    if (!used) return out;
     for (const s of all)
       if (s.layer === "insider" || s.layer === "shipping" || s.layer === "money" || s.level)
         out.push({
@@ -92,7 +94,17 @@ function Search() {
     out.push({ id: "quarter", label: "What big investors bought and sold", description: "Eleven portfolios in one table", keywords: ["13F", "consensus", "quarter", "hedge funds"], leftSection: <Glyph layer="money" />, onClick: () => select("quarter") });
     out.push({ id: "purchases", label: "All insider purchases", description: "Table: sort, filter, download", keywords: ["table", "screener", "bosses"], leftSection: <Glyph layer="insider" />, onClick: () => select(filterId({})) });
     return out;
-  }, [all, q.world.data, q.ports.data, q.insider.data, select]);
+  }, [used, all, q.world.data, q.ports.data, q.insider.data, select]);
+  // At the moment the page appears, not a little later, so an early Ctrl K is not lost.
+  useLayoutEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      spotlight.toggle();
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, []);
   const text = query.trim().toLowerCase();
   const companies = useCompanies(text.length > 0).data?.companies;
   const found = useMemo(() => {
@@ -117,7 +129,7 @@ function Search() {
     return [...new Set([...versus, ...exact, ...first, ...whole, ...found, ...actions])];
   }, [found, actions, text, companies, query, select]);
   return (
-    <Spotlight actions={list} query={query} onQueryChange={setQuery} limit={9} shortcut="mod + K" tagsToIgnore={[]} nothingFound="Nothing by that name"
+    <Spotlight onSpotlightOpen={() => setUsed(true)} actions={list} query={query} onQueryChange={setQuery} limit={9} shortcut={null} nothingFound="Nothing by that name"
       searchProps={{ onKeyDown: takeFirst, leftSection: <IconSearch size={16} />, placeholder: "Country, company, person, strait or port" }} />
   );
 }
@@ -137,11 +149,17 @@ function Shell() {
     if (selected) return useStore.setState({ globe: true });
     return phone ? undefined : whenQuiet(() => useStore.setState({ globe: true }));
   }, [full, selected, phone]);
-  useEffect(() => whenQuiet(() => void loadInspector()), []);
+  // The panel for one item brings the charts. A computer fetches it when quiet, a phone at the first touch.
+  useEffect(() => {
+    if (!phone) return whenQuiet(() => void loadInspector());
+    const get = () => void loadInspector();
+    addEventListener("pointerdown", get, { once: true, passive: true });
+    return () => removeEventListener("pointerdown", get);
+  }, [phone]);
   useEffect(() => {
     right.current?.resize(wide && selected ? "56%" : 372);
   }, [wide, selected, right]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && !(e.target as HTMLElement).closest?.(".pick") && !document.querySelector("[role=dialog]") && select(null);
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
@@ -223,7 +241,9 @@ function Shell() {
   );
 }
 
+const shell = <Shell />; // the same element every time, so only what reads the picture is redrawn
+
 export default function App() {
   const picture = useWorldPicture();
-  return <PictureContext.Provider value={picture}><Shell /></PictureContext.Provider>;
+  return <PictureContext.Provider value={picture}>{shell}</PictureContext.Provider>;
 }

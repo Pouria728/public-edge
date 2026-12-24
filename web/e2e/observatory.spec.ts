@@ -43,6 +43,7 @@ async function open(page: Page, hash = "", broken: string[] = []) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`./${hash}`);
+  await page.locator(".shell").waitFor(); // the introduction comes first, the page itself a moment later
   return errors;
 }
 const feed = (page: Page) => page.getByTestId("feed");

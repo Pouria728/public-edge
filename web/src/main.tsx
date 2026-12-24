@@ -4,7 +4,7 @@ import "@mantine/spotlight/styles.css";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./styles.css";
-import { StrictMode } from "react";
+import { startTransition, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createTheme, MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -25,15 +25,8 @@ const theme = createTheme({
 });
 const client = new QueryClient({ defaultOptions: { queries: { retry: 2, staleTime: 5 * 60_000, refetchOnWindowFocus: false } } });
 
-// The introduction in index.html is on screen before the long work begins. A hidden tab paints nothing, hence the limit.
-let drawn = false;
-const start = () => {
-  const go = () => { if (!drawn) { drawn = true; draw(); } };
-  if (performance.getEntriesByName("first-contentful-paint").length) return go();
-  setTimeout(go, 250);
-  try { new PerformanceObserver(go).observe({ type: "paint", buffered: true }); } catch { go(); }
-};
-const draw = () => createRoot(document.getElementById("root")!).render(
+// As a transition the first drawing is done in slices, so the page answers touches meanwhile.
+const draw = () => startTransition(() => createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={client}>
       <MantineProvider theme={theme} forceColorScheme="dark">
@@ -41,8 +34,8 @@ const draw = () => createRoot(document.getElementById("root")!).render(
       </MantineProvider>
     </QueryClientProvider>
   </StrictMode>,
-);
+));
 // The stylesheet loads beside the first words; drawing before it is there would show a bare page.
 const styles = document.querySelector<HTMLLinkElement>("#styles");
-if (!styles || styles.sheet) start();
-else for (const e of ["load", "error"]) styles.addEventListener(e, start, { once: true });
+if (!styles || styles.sheet) draw();
+else for (const e of ["load", "error"]) styles.addEventListener(e, draw, { once: true });

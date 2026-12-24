@@ -32,6 +32,7 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
   const [ready, setReady] = useState(false);
   const [tip, setTip] = useState<Tip | null>(null);
   const [hovered, setHovered] = useState("");
+  const [flipped, setFlipped] = useState("");
   const still = useReducedMotion();
   const { layers, view, selected, select, back } = useStore();
   const pic = usePicture();
@@ -52,12 +53,26 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
         const r = 0.22 * Math.sqrt(n);
         return point(s.lon! + r * Math.cos(n * 2.4), s.lat! + r * Math.sin(n * 2.4), {
           id: s.id, title: s.title, detail: s.detail, level: s.level, icon: `${s.layer}-${s.level}`,
-          name: nameOf(s), says: says(s),
+          name: nameOf(s), says: says(s), left: flipped.includes(`|${s.id}|`),
           order: -s.level * 10 - (s.layer === "shipping" ? 5 : 0),
         });
       }),
     );
-  }, [signals, layers, selected]);
+  }, [signals, layers, selected, flipped]);
+  /** Words that would run off the right edge, or under the zoom buttons, go to the left of their mark. */
+  const flip = () => {
+    const m = map.current;
+    if (!m) return;
+    const { clientWidth: w, clientHeight: h } = m.getContainer();
+    const out = signals.filter((s) => {
+      if (s.lat == null || !nameOf(s)) return false;
+      const { x, y } = m.project([s.lon!, s.lat]);
+      const wide = Math.max(nameOf(s).length, says(s).length) * 6.5 + 14;
+      return x < w && x > wide && x + wide > (y > h - 100 ? w - 50 : w);
+    });
+    setFlipped(out.map((s) => `|${s.id}|`).join(""));
+  };
+  useEffect(() => { if (ready) flip(); }, [ready, signals]); // eslint-disable-line react-hooks/exhaustive-deps
   const ports = useMemo(
     () => collect((q.ports.data ?? []).map((p, i) => point(p.lon, p.lat, { id: `port:${p.id}`, title: `Port of ${p.name}`, detail: `${p.country}, about ${Math.round(p.ships / 365)} ships a day`, ships: p.ships, rank: i }))),
     [q.ports.data],
@@ -135,6 +150,8 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
           m.once("idle", onReady);
           setTimeout(onReady, 2500); // a slow tile must not keep the drawing in front
         }}
+        onMoveEnd={flip}
+        onResize={flip}
         onMouseMove={onMove}
         onMouseLeave={() => { setTip(null); setHovered(""); }}
         onClick={onClick}
@@ -175,7 +192,7 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
               <Layer id="chosen" type="circle" filter={["==", ["get", "id"], selected ?? ""]} paint={{ "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5, "circle-radius": 14 }} />
               <Layer id="marks" type="symbol" layout={{ "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, 0.42, 0.86], 5, ["match", ["get", "level"], 0, 0.7, 0.95]], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] }} paint={{ "icon-opacity": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, ["case", ["==", ["get", "icon"], "earth-0"], 0.28, 0.6], 1], 5, 1] }} />
               <Layer id="mark-names" type="symbol" filter={["all", ["!=", ["get", "name"], ""], [">=", ["get", "level"], ["step", ["zoom"], 1, 4, 0]]]}
-                layout={{ "text-field": ["format", ["get", "name"], {}, "\n", {}, ["get", "says"], { "font-scale": 0.94, "text-color": ["match", ["get", "level"], 2, HEAT[2], 1, HEAT[1], "#8a919e"] }], "text-font": ["Noto Sans Regular"], "text-size": 11.5, "text-anchor": "left", "text-justify": "left", "text-max-width": 16, "text-offset": [1.1, 0], "symbol-sort-key": ["get", "order"], "text-optional": true }}
+                layout={{ "text-field": ["format", ["get", "name"], {}, "\n", {}, ["get", "says"], { "font-scale": 0.94, "text-color": ["match", ["get", "level"], 2, HEAT[2], 1, HEAT[1], "#8a919e"] }], "text-font": ["Noto Sans Regular"], "text-size": 11.5, "text-anchor": ["case", ["get", "left"], "right", "left"], "text-justify": ["case", ["get", "left"], "right", "left"], "text-max-width": 16, "text-offset": ["case", ["get", "left"], ["literal", [-1.1, 0]], ["literal", [1.1, 0]]], "symbol-sort-key": ["get", "order"], "text-optional": true }}
                 paint={{ "text-color": ["match", ["get", "level"], 2, "#ffd9c2", 1, "#f3e3cf", "#aab1bd"], "text-halo-color": "rgba(9,10,12,0.92)", "text-halo-width": 1.6 }} />
             </Source>
           </>

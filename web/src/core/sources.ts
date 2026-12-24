@@ -1,7 +1,7 @@
 /** Every outside source: how it is read, and what the reader should know about it. */
 import { useEffect, useState } from "react";
 import { whenQuiet } from "./quiet";
-import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { unzipSync } from "fflate";
 import type { Feed } from "../types";
 import type { BetMarket, DailyShips, EarthItem, NewsItem, Passage, Port, Signal, World, YearShips } from "./model";
@@ -214,10 +214,13 @@ async function fetchNews({ signal }: { signal: AbortSignal }): Promise<Signal[]>
   const stamp = (await (await get(`${root}/lastupdate.txt`, signal)).text()).match(/(\d{14})\.export/)?.[1];
   if (!stamp) throw new Error("no file listed");
   const last = Date.parse(stamp.replace(/(....)(..)(..)(..)(..)../, "$1-$2-$3T$4:$5:00Z"));
+  let turn = Promise.resolve(); // unpack one file at a time, with room for touches in between
   const files = await Promise.allSettled(
     Array.from({ length: 8 }, async (_, i) => {
       const id = new Date(last - i * 15 * MIN).toISOString().replace(/\D/g, "").slice(0, 14);
-      const zip = unzipSync(new Uint8Array(await (await get(`${root}/${id}.export.CSV.zip`, signal)).arrayBuffer()));
+      const packed = new Uint8Array(await (await get(`${root}/${id}.export.CSV.zip`, signal)).arrayBuffer());
+      await (turn = turn.then(() => new Promise((next) => setTimeout(next))));
+      const zip = unzipSync(packed);
       return parseGdelt(new TextDecoder().decode(Object.values(zip)[0]));
     }),
   );
@@ -249,12 +252,19 @@ export const SOURCES: Record<SourceId, { name: string; covers: string; cadence: 
     note: "The last two hours, sorted by machine. Places and event types are sometimes wrong, and a report is not proof." },
 };
 
+/** Only what the page reads, so nothing is redrawn for the rest. */
+const pick = <T,>(r: UseQueryResult<T>) => ({ data: r.data, isPending: r.isPending, isError: r.isError, isPlaceholderData: r.isPlaceholderData, dataUpdatedAt: r.dataUpdatedAt, refetch: r.refetch });
+type Answers = [UseQueryResult<Feed>, UseQueryResult<BetMarket[]>, UseQueryResult<Awaited<ReturnType<typeof fetchPassages>>>, UseQueryResult<Awaited<ReturnType<typeof fetchPorts>>>, UseQueryResult<World>, UseQueryResult<Signal[]>, UseQueryResult<Signal[]>, UseQueryResult<Signal[]>];
+const join = ([insider, bets, passages, ports, world, quakes, nature, news]: Answers) =>
+  ({ insider: pick(insider), bets: pick(bets), passages: pick(passages), ports: pick(ports), world: pick(world), quakes: pick(quakes), nature: pick(nature), news: pick(news) });
+
 export function useSources(span: Span, open: string | null) {
-  // Never marked unusual and heavy to unpack, so the news and the list of ports come after the first screen,
+  // Heavy to read and never first on the page, so storms, news and the list of ports come after the first screen,
   // unless the visitor arrived on an item, which may be one of them or have one nearby.
   const [quiet, setQuiet] = useState(false);
   useEffect(() => whenQuiet(() => setQuiet(true)), []);
-  const [insider, bets, passages, ports, world, quakes, nature, news] = useQueries({
+  return useQueries({
+    combine: join,
     queries: [
       { queryKey: ["insider"], queryFn: ({ signal }: { signal: AbortSignal }) => json<Feed>(`${BASE}data/feed.json`, signal), refetchInterval: SOURCES.insider.every },
       { queryKey: ["bets", span], queryFn: (c: { signal: AbortSignal }) => fetchBets(c, daysAgo(span + 1100)), placeholderData: keepPreviousData<BetMarket[]>, refetchInterval: SOURCES.bets.every },
@@ -262,11 +272,10 @@ export function useSources(span: Span, open: string | null) {
       { queryKey: ["ports"], queryFn: fetchPorts, enabled: quiet || !!open, staleTime: Infinity },
       { queryKey: ["world"], queryFn: ({ signal }: { signal: AbortSignal }) => json<World>(`${BASE}data/world.json`, signal), staleTime: Infinity },
       { queryKey: ["quakes", span], queryFn: (c: { signal: AbortSignal }) => fetchQuakes(c, span), placeholderData: keepPreviousData<Signal[]>, refetchInterval: SOURCES.quakes.every },
-      { queryKey: ["nature", span], queryFn: (c: { signal: AbortSignal }) => fetchNature(c, span), placeholderData: keepPreviousData<Signal[]>, refetchInterval: SOURCES.nature.every },
+      { queryKey: ["nature", span], queryFn: (c: { signal: AbortSignal }) => fetchNature(c, span), enabled: quiet || !!open, placeholderData: keepPreviousData<Signal[]>, refetchInterval: SOURCES.nature.every },
       { queryKey: ["news"], queryFn: fetchNews, enabled: quiet || !!open, refetchInterval: SOURCES.news.every },
     ],
   });
-  return { insider, bets, passages, ports, world, quakes, nature, news };
 }
 
 /** Long histories are only read when someone opens the item. */
