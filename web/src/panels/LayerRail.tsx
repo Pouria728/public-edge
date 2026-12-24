@@ -7,7 +7,7 @@ import { ago, day, monthName, shortDay } from "../core/format";
 import { Glyph, HEAT } from "../map/shapes";
 
 /** The newest day a source has, whatever day the timeline shows. */
-const useNewest = () => {
+export const useNewest = () => {
   const { q } = usePicture();
   return {
     insider: q.insider.data?.data_through,
@@ -15,6 +15,8 @@ const useNewest = () => {
     passages: q.passages.data?.map((p) => p.days.at(-1)?.date ?? "").sort().at(-1),
   };
 };
+
+export const lateOnes = (newest: ReturnType<typeof useNewest>): SourceId[] => (["insider", "bets", "passages"] as const).filter((id) => isLate(id, newest[id]));
 
 const LAYERS: { id: LayerId; name: string; hint: string; sources: SourceId[] }[] = [
   { id: "insider", name: "Insider buying", hint: "Bosses buying their own company's shares", sources: ["insider"] },
@@ -99,7 +101,7 @@ export function SourceList() {
         const s = SOURCES[id];
         const x = q[id];
         const through = id === "insider" && x.data ? insiderThrough : id === "passages" ? states[0]?.through : id === "bets" ? newest.bets : null;
-        const old = id in newest && isLate(id as keyof typeof newest, newest[id as keyof typeof newest]);
+        const old = lateOnes(newest).includes(id);
         return (
           <div key={id}>
             <i className={`dot ${x.isError || old ? "bad" : x.isPending ? "wait" : "ok"}`} />

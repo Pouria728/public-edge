@@ -233,7 +233,7 @@ test("data that is older than it should be is marked as late", async ({ page }) 
   const layer = (name: string) => page.locator(".layer", { hasText: name });
   await expect(layer("Insider buying").getByText(/^to .*, late$/)).toBeVisible();
   await expect(layer("Shipping passages").getByText(/^to /)).not.toContainText("late");
-  await page.locator(".source-button").click();
+  await page.getByRole("button", { name: /1 late|1 of 8 sources late/ }).click();
   await expect(page.locator(".sources > div", { hasText: "Insider buying" })).toContainText("may miss what happened since");
   await expect(page.locator(".sources > div", { hasText: "Interest rates" })).toContainText("Later than usual");
   await expect(page.locator(".sources > div", { hasText: "Shipping passages" })).not.toContainText("Later than usual");

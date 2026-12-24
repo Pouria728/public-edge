@@ -11,7 +11,7 @@ import { PictureContext, usePicture, useWorldPicture } from "./core/useWorld";
 import LightGlobe from "./map/LightGlobe";
 import { Glyph } from "./map/shapes";
 import FeedPanel from "./panels/FeedPanel";
-import LayerRail, { SourceList } from "./panels/LayerRail";
+import LayerRail, { lateOnes, SourceList, useNewest } from "./panels/LayerRail";
 import { useCompanies } from "./panels/Company";
 import Timeline from "./panels/Timeline";
 import { filterId } from "./core/buys";
@@ -47,12 +47,13 @@ function Sources() {
   const all = Object.values(usePicture().q);
   const bad = all.filter((x) => x.isError).length;
   const wait = all.filter((x) => x.isPending).length;
+  const late = lateOnes(useNewest()).length;
   return (
     <Popover width={380} position="bottom-end" shadow="lg" trapFocus returnFocus>
       <Popover.Target>
         <button className="source-button">
-          <i className={`dot ${bad ? "bad" : wait ? "wait" : "ok"}`} />
-          {bad ? `${bad} of ${all.length} sources down` : wait ? `Reading ${wait} of ${all.length} sources` : `${all.length} sources working`}
+          <i className={`dot ${bad ? "bad" : wait ? "wait" : late ? "bad" : "ok"}`} />
+          {bad ? `${bad} of ${all.length} sources down${late ? `, ${late} late` : ""}` : wait ? `Reading ${wait} of ${all.length} sources` : late ? `${late} of ${all.length} sources late` : `${all.length} sources working`}
         </button>
       </Popover.Target>
       <Popover.Dropdown p={0}><SourceList /></Popover.Dropdown>

@@ -7,6 +7,7 @@ GitHub sends the owner a message for every issue it opens or closes.
 """
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -112,7 +113,8 @@ def tell(title: str, trouble: str | None, link: str = "", gh=gh) -> str:
     issues = json.loads(gh("issue", "list", *mine, "--json", "number,title"))
     number = next((str(i["number"]) for i in issues if i["title"] == title), None)
     if trouble and not number:
-        gh("issue", "create", "--title", title, "--body", f"{trouble}\n\n{link}".strip())
+        owner = ["--assignee", os.environ["GITHUB_REPOSITORY_OWNER"]]  # so that a message is sent
+        gh("issue", "create", *owner, "--title", title, "--body", f"{trouble}\n\n{link}".strip())
         return "opened"
     if not trouble and number:
         gh("issue", "close", number, "--comment", f"It works again. {link}".strip())

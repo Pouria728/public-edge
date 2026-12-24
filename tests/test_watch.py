@@ -24,13 +24,15 @@ class GitHub:
             return json.dumps([{"number": n, "title": t} for n, t in self.open.items()])
         self.said.append(verb)
         if verb == "create":
-            self.open[len(self.said)] = rest[1]
+            assert rest[:2] == ("--assignee", "somebody")
+            self.open[len(self.said)] = rest[3]
         else:
             del self.open[int(rest[0])]
         return ""
 
 
-def test_one_message_per_problem():
+def test_one_message_per_problem(monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY_OWNER", "somebody")
     hub = GitHub()
     steps = [None, "broken", "broken", None, None, "broken"]
     results = [watch.tell("Daily alerts failed", s, "link", gh=hub) for s in steps]
