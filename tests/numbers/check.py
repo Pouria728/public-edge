@@ -308,7 +308,8 @@ def main() -> int:
     print(report)
     if len(sys.argv) > 2:
         Path(sys.argv[2]).write_text(report, encoding="utf-8")
-    return 1 if count["WRONG"] else 0
+    # A check that hardly checked anything must not look like a good result.
+    return 1 if count["WRONG"] or count["not checked"] > len(lines) / 10 else 0
 
 
 if __name__ == "__main__":

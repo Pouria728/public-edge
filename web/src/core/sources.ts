@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { whenQuiet } from "./quiet";
 import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { unzipSync } from "fflate";
+import limits from "./limits.json";
 import type { Feed } from "../types";
 import type { BetMarket, DailyShips, EarthItem, NewsItem, Passage, Port, Signal, World, YearShips } from "./model";
 import type { Prices } from "./past";
@@ -251,6 +252,10 @@ export const SOURCES: Record<SourceId, { name: string; covers: string; cadence: 
   news: { name: "GDELT", covers: "World events", cadence: "Every 15 minutes", every: 15 * MIN, url: "https://www.gdeltproject.org",
     note: "The last two hours, sorted by machine. Places and event types are sometimes wrong, and a report is not proof." },
 };
+
+/** Older than it should ever be. The nightly watch on GitHub sends a message by the same list. */
+export const isLate = (what: keyof typeof limits, newest?: string | null, now = Date.now()) =>
+  !!newest && (now - Date.parse(newest.length > 7 ? newest.slice(0, 10) : `${newest}-01`)) / 864e5 >= limits[what] + 1;
 
 /** Only what the page reads, so nothing is redrawn for the rest. */
 const pick = <T,>(r: UseQueryResult<T>) => ({ data: r.data, isPending: r.isPending, isError: r.isError, isPlaceholderData: r.isPlaceholderData, dataUpdatedAt: r.dataUpdatedAt, refetch: r.refetch });

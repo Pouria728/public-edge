@@ -1,0 +1,45 @@
+name: Watch
+
+# Opens an issue when a workflow fails or the data is late, and closes it when that is over.
+on:
+  workflow_run:
+    workflows: ["Daily alerts", "Dashboard", "CI", "Speed", "Numbers"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "37 15 * * *" # well after the nightly update, which GitHub sometimes starts hours late
+  workflow_dispatch:
+    inputs:
+      trial:
+        description: Open and close a trial issue
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: # one after another, so that no problem is reported twice
+  group: watch-${{ github.event.workflow_run.name || 'data' }}
+
+jobs:
+  watch:
+    # Only runs of this repository: a stranger's pull request must not open issues here.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: github.event_name == 'workflow_run'
+        env:
+          NAME: ${{ github.event.workflow_run.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          LINK: ${{ github.event.workflow_run.html_url }}
+        run: python3 .github/watch.py run "$NAME" "$CONCLUSION" "$LINK"
+      - if: github.event_name != 'workflow_run'
+        run: python3 .github/watch.py data
+      - if: inputs.trial
+        run: python3 .github/watch.py test

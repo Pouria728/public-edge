@@ -224,6 +224,21 @@ test("a source that is down is named, and the rest keeps working", async ({ page
   await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toBeVisible();
 });
 
+test("data that is older than it should be is marked as late", async ({ page }) => {
+  await page.route("**/data/feed.json", async (r) => {
+    const body = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...body, data_through: day(12), yields: [...body.yields.slice(0, -1), [day(9), 4, 4, 4, 4]] } });
+  });
+  await open(page);
+  const layer = (name: string) => page.locator(".layer", { hasText: name });
+  await expect(layer("Insider buying").getByText(/^to .*, late$/)).toBeVisible();
+  await expect(layer("Shipping passages").getByText(/^to /)).not.toContainText("late");
+  await page.locator(".source-button").click();
+  await expect(page.locator(".sources > div", { hasText: "Insider buying" })).toContainText("may miss what happened since");
+  await expect(page.locator(".sources > div", { hasText: "Interest rates" })).toContainText("Later than usual");
+  await expect(page.locator(".sources > div", { hasText: "Shipping passages" })).not.toContainText("Later than usual");
+});
+
 test("a link opens straight on a port", async ({ page }) => {
   await open(page, "#/port:port1");
   await expect(page.getByRole("heading", { name: "Port of Rotterdam" })).toBeVisible();
