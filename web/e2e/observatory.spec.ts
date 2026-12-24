@@ -197,6 +197,16 @@ test("a company is tied to what moves its industry", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /bet on Gold/ })).toBeVisible();
 });
 
+test("what we do not measure is said, with the place to look", async ({ page }) => {
+  await page.route("**/data/companies.json", (r) => r.fulfill(json({ through: day(1), companies: { BIO1: ["Test Bio"], ODD1: ["Test Odd"] }, groups: { BIO1: "drugs" } })));
+  await open(page, "#/stock:BIO1");
+  const box = page.locator(".section", { hasText: "What moves its business" });
+  await expect(box).toContainText("Nothing we measure says much about this");
+  await expect(box.getByRole("link", { name: /ClinicalTrials/ })).toHaveAttribute("href", /spons=Test%20Bio/);
+  await page.goto("./#/stock:ODD1");
+  await expect(box).toContainText("We cannot say");
+});
+
 for (const [name, hash] of [["first screen", ""], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"], ["the quarter", "#/quarter"], ["sea route", "#/route:port2,port1"]] as const)
   test(`readable with a screen reader and in low contrast: ${name}`, async ({ page }) => {
     await open(page, hash);

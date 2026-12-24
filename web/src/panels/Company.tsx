@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { day, money, nearDay, percent } from "../core/format";
 import type { Investor } from "../types";
-import { drivers, exposed } from "../core/drivers";
+import { drivers, exposed, lookAt } from "../core/drivers";
 import { sameName } from "../core/ideas";
 import { useStore } from "../core/store";
 import { usePicture } from "../core/useWorld";
@@ -117,8 +117,17 @@ export function Exposed({ passage }: { passage: string }) {
 export function Drivers({ ticker }: { ticker: string }) {
   const { q, bets, states } = usePicture();
   const { select } = useStore();
-  const found = drivers(useCompanies().data?.groups?.[ticker], bets, states, q.insider.data?.economy ?? [], q.insider.data?.yields ?? []);
-  if (!found) return null;
+  const file = useCompanies().data;
+  const name = file?.companies[ticker]?.[0];
+  const found = drivers(file?.groups?.[ticker], bets, states, q.insider.data?.economy ?? [], q.insider.data?.yields ?? []);
+  if (!file || !name) return null;
+  if (!found) return (
+    <Section title="What moves its business">
+      <p className="empty">We cannot say. The SEC names no industry for it, the company no longer trades, or its code covers too many kinds of business.</p>
+      <p><Out href={`https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${ticker}&type=10-K`}>Its annual reports at the SEC</Out></p>
+    </Section>
+  );
+  const look = lookAt(name, found.look);
   return (
     <Section title="What moves its business" aside={<span>Industry: {found.industry}</span>}>
       <p>{found.why}</p>
@@ -126,6 +135,8 @@ export function Drivers({ ticker }: { ticker: string }) {
         const body = <><Glyph layer={d.id?.startsWith("passage") ? "shipping" : "money"} level={d.level} /><span className="row-main"><span className="row-title">{d.name}</span><span className="row-sub">{d.text}</span></span><span className={`metric l${d.level}`}>{d.value}</span></>;
         return d.id ? <button key={d.name} className="row" onClick={() => select(d.id)}>{body}</button> : <div key={d.name} className="row still">{body}</div>;
       })}
+      {!found.measured && <p className="hint">Nothing we measure says much about this.</p>}
+      {look && <p><Out href={look.href}>{look.label}</Out></p>}
       <p className="hint">Chosen by the industry code in its SEC filings. One company can differ from its industry, and its shares can ignore all of this.</p>
     </Section>
   );

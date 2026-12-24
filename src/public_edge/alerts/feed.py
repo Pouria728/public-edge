@@ -164,6 +164,15 @@ def _start(name: str) -> str:
     return "".join(ch for ch in name.lower() if ch.isalnum())[:6]
 
 
+def _industry(submissions: dict) -> str:
+    """The industry code. Investment companies have none, but report under the Investment Company
+    Act, whose file numbers start with 811 (funds) or 814 (business development companies)."""
+    if sic := str(submissions.get("sic") or ""):
+        return sic
+    numbers = submissions.get("filings", {}).get("recent", {}).get("fileNumber", [])
+    return industry.FUND if any(n.startswith(("811-", "814-")) for n in numbers) else ""
+
+
 def fill_industries(state: State, edgar: Edgar, limit: int = 1500) -> int:
     """Industry codes for the companies without one, the largest first, a part each night.
     The insider filings only name the industry of companies that happened to trade."""
@@ -187,9 +196,12 @@ def fill_industries(state: State, edgar: Edgar, limit: int = 1500) -> int:
     found = 0
     with ThreadPoolExecutor(WORKERS) as pool:
         for cik, raw in zip(todo, pool.map(edgar.get, urls), strict=True):
-            if raw and (sic := str(json.loads(raw).get("sic") or "")):
+            if raw and (sic := _industry(json.loads(raw))):
                 c.loc[cik, "sic"] = sic
                 found += 1
+    listed_here = [k for k in {x["cik_str"] for x in listed.values()} | set(pairs) if k in c.index]
+    named = sum(industry.group(c.at[k, "sic"]) is not None for k in listed_here)
+    log.info("%d of %d companies still listed have an industry", named, len(listed_here))
     state.companies = c.reset_index()[COMPANY_COLUMNS]
     state.save()
     return found

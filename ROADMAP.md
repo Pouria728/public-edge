@@ -28,7 +28,7 @@ never seen the site**, with a link to the original source.
 | 3 | Has it happened before, how long did it last? | yes |
 | 4 | Are the bosses of this company buying its shares? | yes |
 | 5 | Which large investors own it, and did they buy or sell? | yes |
-| 6 | What moves this company's business? | partly: 1,153 of about 12,000 companies, 76 of the 369 with an alert in the past year |
+| 6 | What moves this company's business? | mostly: 345 of the 369 companies with an alert in the past year, of which 228 with something we measure and the rest with a plain explanation. About 5,000 of the 12,000 on file, many of which no longer trade; the nightly log counts those still listed |
 | 7 | How do two companies compare? | yes |
 | 8 | What changed since I last looked, or since a date? | yes |
 | 9 | Where are demand and money heading? | yes, United States only |

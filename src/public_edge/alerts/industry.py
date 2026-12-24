@@ -1,27 +1,70 @@
-"""Which part of the economy moves a company, read from its official SEC industry code (SIC).
+"""Which part of the economy a company belongs to, read from its official SEC industry code (SIC).
 
-Only industries with a clear link to something the site measures are named. The rest get none,
-because a guessed link would be worse than no link.
+What moves each group, and whether the site measures it, is written in web/src/core/drivers.ts.
+Two groups cover very different firms ("services" and "finance"): the site says so, not a guess.
 """
 
+FUND = "FUND"  # our own mark: the SEC gives investment companies no industry code
+
 GROUPS: dict[str, list[tuple[int, int]]] = {
-    "oil": [(1311, 1311), (1381, 1389), (2911, 2911), (2990, 2990), (4610, 4610), (5171, 5172)],
+    "oil": [(1311, 1311), (1381, 1389), (2911, 2911), (2990, 2990), (3533, 3533), (4610, 4610)]
+    + [(5171, 5172), (6792, 6792)],
     "gas": [(4922, 4924), (4932, 4932)],
+    "coal": [(1220, 1221)],
     "gold": [(1040, 1040)],
-    "metals": [(1000, 1000), (1090, 1090), (3330, 3350)],
-    "food": [(100, 299), (2000, 2079), (5140, 5159)],
+    "metals": [(1000, 1000), (1090, 1090), (3310, 3390), (5050, 5051)],
+    "food": [(100, 299), (2000, 2079), (2090, 2092), (5140, 5159)],
+    "drinks": [(2080, 2086), (2100, 2111), (5180, 5180)],
     "fertiliser": [(2870, 2879)],
+    "chemicals": [(2800, 2829), (2851, 2869), (2890, 2891), (3011, 3011), (3050, 3089)]
+    + [(5160, 5160)],
+    "paper": [(2600, 2673)],
     "ships": [(4400, 4499)],
     "airlines": [(4512, 4522)],
+    "freight": [(4011, 4013), (4210, 4213), (4731, 4731)],
+    "travel": [(4700, 4700), (7000, 7011), (7900, 7997)],
+    "restaurants": [(5810, 5812)],
     "chips": [(3674, 3674)],
-    "cars": [(3711, 3716), (5500, 5531)],
-    "builders": [(1520, 1531)],
+    "electronics": [(3570, 3579), (3651, 3673), (3677, 3695), (5045, 5045), (5065, 5065)],
+    "machines": [(3410, 3532), (3537, 3569), (3580, 3629), (3640, 3640), (3743, 3743)]
+    + [(3821, 3829), (5080, 5084)],
+    "aircraft": [(3720, 3728), (3760, 3769), (3812, 3812)],
+    "cars": [(3711, 3716), (5013, 5013), (5500, 5531)],
+    "builders": [(1520, 1531), (2451, 2452)],
+    "materials": [(2400, 2430), (3211, 3290), (5030, 5031), (5200, 5211)],
+    "household": [(2510, 2511), (3630, 3639)],
+    "consumer": [(2200, 2390), (2840, 2844), (3021, 3021), (3100, 3140), (3751, 3751)]
+    + [(3873, 3873), (3910, 3910), (3942, 3949), (5130, 5130)],
     "shops": [(5300, 5499), (5600, 5735), (5900, 5990)],
     "banks": [(6020, 6036)],
+    "lenders": [(6111, 6111), (6141, 6163)],
+    "insurers": [(6311, 6321), (6331, 6411)],
+    "investing": [(6200, 6211), (6282, 6282)],
+    "property": [(6500, 6552), (6798, 6798)],
+    "power": [(4900, 4911), (4931, 4931), (4991, 4991)],
+    "water": [(4941, 4941)],
+    "waste": [(4950, 4955)],
+    "drugs": [(2833, 2836), (8731, 8731)],
+    "devices": [(3841, 3851)],
+    "care": [(6324, 6324), (8000, 8099)],
+    "software": [(7370, 7374)],
+    "telecom": [(4812, 4822), (4899, 4899)],
+    "media": [(2711, 2741), (4832, 4841), (7310, 7311), (7810, 7841)],
+    "staffing": [(7361, 7363)],
+    "education": [(8200, 8200)],
+    "minerals": [(1400, 1400)],
+    "construction": [(1540, 1731), (8711, 8711)],
+    "wholesale": [(5000, 5010), (5040, 5040), (5047, 5047), (5063, 5063), (5070, 5072)]
+    + [(5090, 5122), (5190, 5190)],
+    "services": [(7320, 7359), (7380, 7389), (8700, 8700), (8734, 8744)],
+    "finance": [(6099, 6099), (6199, 6199)],
+    "shells": [(6770, 6770)],
 }
 
 
 def group(sic: str) -> str | None:
+    if sic == FUND:
+        return "funds"
     if not str(sic).isdigit():
         return None
     code = int(sic)

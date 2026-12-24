@@ -24,6 +24,8 @@ export default function PurchaseTable({ filter }: { filter: string }) {
     const order = (a: Buy, b: Buy) => (typeof a[k] === "number" ? (a[k] as number) - (b[k] as number) : String(a[k] ?? "").localeCompare(String(b[k] ?? "")));
     return pick(q.data?.rows ?? [], readFilter(filter), asOf).sort((a, b) => way * order(a, b) || b.value - a.value);
   }, [q.data, filter, asOf, sort]);
+  // Only industries that somebody bought in.
+  const industries = useMemo(() => [...new Set((q.data?.rows ?? []).map((b) => b.industry))].flatMap((v) => (v && INDUSTRY[v] ? [{ value: v, label: INDUSTRY[v][0].toUpperCase() + INDUSTRY[v].slice(1) }] : [])).sort((a, b) => a.label.localeCompare(b.label)), [q.data]);
   if (q.isError) return <p className="empty">The list of purchases could not be loaded. <button className="link" onClick={() => void q.refetch()}>Try again</button></p>;
   const total = rows.reduce((n, r) => n + r.value, 0);
   return (
@@ -35,7 +37,7 @@ export default function PurchaseTable({ filter }: { filter: string }) {
       </header>
       <div className="filters">
         <TextInput size="xs" label="Company or person" placeholder="OXY, INTC" value={f.find} onChange={(e) => change({ find: e.currentTarget.value })} />
-        <Select size="xs" label="Industry" placeholder="All" clearable value={f.industry || null} onChange={(v) => change({ industry: v ?? "" })} data={Object.entries(INDUSTRY).map(([value, label]) => ({ value, label: label[0].toUpperCase() + label.slice(1) }))} />
+        <Select size="xs" label="Industry" placeholder="All" clearable value={f.industry || null} onChange={(v) => change({ industry: v ?? "" })} searchable data={industries} />
         <Select size="xs" label="At least" allowDeselect={false} value={f.min} onChange={(v) => change({ min: v! })} data={[["10000", "$10k"], ["100000", "$100k"], ["1000000", "$1M"], ["10000000", "$10M"]].map(([value, label]) => ({ value, label }))} />
         <Select size="xs" label="Reported in" allowDeselect={false} value={f.days} onChange={(v) => change({ days: v! })} data={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["365", "A year"]].map(([value, label]) => ({ value, label }))} />
         <Checkbox size="xs" label="Only alerts" checked={!!f.unusual} onChange={(e) => change({ unusual: e.currentTarget.checked ? "1" : "" })} />

@@ -471,10 +471,31 @@ def test_every_purchase_is_listed_and_alerts_say_when_they_grew(folder):
     assert all(a["last"] == max(p["filed"] for p in a["purchases"]) for a in alerts)
 
 
+@pytest.mark.parametrize(
+    ("answer", "group"),
+    [
+        ({"sic": "", "filings": {"recent": {"fileNumber": ["", "814-00702"]}}}, "funds"),
+        ({"sic": "", "filings": {"recent": {"fileNumber": ["001-12345"]}}}, None),
+        ({"sic": "2834", "filings": {"recent": {"fileNumber": ["811-1"]}}}, "drugs"),
+    ],
+)
+def test_investment_companies_are_known_by_the_law_they_report_under(answer, group):
+    from public_edge.alerts import industry
+
+    assert industry.group(feed._industry(answer)) == group
+
+
+def test_no_code_belongs_to_two_industries():
+    from public_edge.alerts import industry
+
+    spans = sorted(s for g in industry.GROUPS.values() for s in g)
+    assert all(a[1] < b[0] for a, b in zip(spans, spans[1:], strict=False)), spans
+
+
 def test_industry_is_kept_and_linked_only_when_clear(folder):
     from public_edge.alerts import industry
 
-    assert [industry.group(s) for s in ("1311", "3674", "7372", "")] == ["oil", "chips", None, None]
+    assert [industry.group(s) for s in ("1311", "3674", "9995", "")] == ["oil", "chips", None, None]
     state = feed.State(folder)  # the stored file has no industry column yet
     feed.update(state, FakeEdgar(), date(2026, 10, 7))
     state.companies.loc[state.companies["cik"] == 1, "sic"] = "1311"

@@ -114,7 +114,8 @@ describe("company drivers", () => {
   const passage = { passage: { id: "x", name: "Taiwan Strait" }, now: 90, usual: 120, change: -0.25, level: 1 } as never;
   it("links an industry only to what was measured", () => {
     expect(drivers("chips", [], [passage], [], [])?.list).toMatchObject([{ id: "passage:x", value: "25% fewer", level: 1 }]);
-    expect(drivers("chips", [], [], [], [])).toBeNull();
+    expect(drivers("chips", [], [], [], [])).toMatchObject({ list: [], measured: true });
+    expect(drivers("software", [], [passage], [], [])).toMatchObject({ list: [], measured: false });
     expect(drivers(undefined, [], [passage], [], [])).toBeNull();
   });
   it("compares interest with a month of trading days ago", () => {
