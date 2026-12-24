@@ -20,8 +20,10 @@ class GitHub:
 
     def __call__(self, what, verb, *rest):
         if verb == "list":
-            assert "app/github-actions" in rest  # a stranger's issue is not ours
-            return json.dumps([{"number": n, "title": t} for n, t in self.open.items()])
+            robot, stranger = {"login": "app/github-actions"}, {"login": "stranger"}
+            ours = [{"number": n, "title": t, "author": robot} for n, t in self.open.items()]
+            theirs = {"number": 99, "title": "Daily alerts failed", "author": stranger}
+            return json.dumps([] if "--author" in rest else [theirs, *ours])  # as GitHub does
         self.said.append(verb)
         if verb == "create":
             assert rest[:2] == ("--assignee", "somebody")

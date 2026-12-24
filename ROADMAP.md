@@ -42,7 +42,7 @@ never seen the site**, with a link to the original source.
 |---|---|---|---|
 | 1 | Correct | 50 numbers picked at random match their original source, none wrong | **yes**: 50 of 50 on 24 Dec 2026, on GitHub's computer, after one wrong number was traced and mended (prices the SEC's quarterly files round to the cent; 9,810 reports were read again). `numbers.yml` repeats it every month with other numbers. Records from before Oct 2025 still use rounded prices |
 | 2 | Reliable | 10 scheduled nightly updates in a row without help | 1 of 10 (24 Dec 2026) |
-| 3 | Honest when it fails | old data is marked on the page, and we are told by message | sources that fail or come late are marked on the page; `watch.yml` opens a GitHub issue for a failed run or late data and closes it afterwards. Counts as yes once a trial message has arrived |
+| 3 | Honest when it fails | old data is marked on the page, and we are told by message | sources that fail or come late are marked on the page; `watch.yml` opens a GitHub issue for a failed run or late data and closes it afterwards. The first trial opened its issue but did not close it (mended). Counts as yes once a trial message has arrived and closed itself |
 | 4 | Fast | largest content within 2.5 s on Lighthouse's phone test, performance 80 or more | yes: median of five on the live site 99 and 0.8 s, worst run 90 and 2.3 s, measured on GitHub's computer on 24 Dec 2026 (was 31 and 8.4 s). `speed.yml` repeats it after every release |
 | 5 | Usable by everyone | Lighthouse accessibility 100, keyboard and screen reader tests pass, readable at larger text | 100, tests pass; text still small |
 | 6 | Allowed | written terms for every source; privacy and legal page | sources credited; no page yet, two terms to confirm |

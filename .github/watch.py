@@ -108,10 +108,12 @@ def gh(*args: str) -> str:
 
 def tell(title: str, trouble: str | None, link: str = "", gh=gh) -> str:
     """Open the issue at the first failure, stay quiet while it lasts, close it when it is over."""
-    # Anybody may open an issue in a public repository, so only our own count.
-    mine = ["--author", "app/github-actions", "--state", "open", "--limit", "100"]
-    issues = json.loads(gh("issue", "list", *mine, "--json", "number,title"))
-    number = next((str(i["number"]) for i in issues if i["title"] == title), None)
+    fields = ["--state", "open", "--limit", "1000", "--json", "number,title,author"]
+    issues = json.loads(gh("issue", "list", *fields))
+    # Anybody may open an issue in a public repository, so only our own count. Asking GitHub for
+    # them with --author finds nothing: its search does not know this robot by name.
+    ours = [i for i in issues if i["author"]["login"] == "app/github-actions"]
+    number = next((str(i["number"]) for i in ours if i["title"] == title), None)
     if trouble and not number:
         owner = ["--assignee", os.environ["GITHUB_REPOSITORY_OWNER"]]  # so that a message is sent
         gh("issue", "create", *owner, "--title", title, "--body", f"{trouble}\n\n{link}".strip())
