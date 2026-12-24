@@ -43,7 +43,7 @@ never seen the site**, with a link to the original source.
 | 1 | Correct | 50 numbers picked at random match their original source, none wrong | not done as one check; errors found so far are fixed |
 | 2 | Reliable | 10 scheduled nightly updates in a row without help | 1 of 10 (24 Dec 2026) |
 | 3 | Honest when it fails | old data is marked on the page, and we are told by message | sources that fail are named; no message yet |
-| 4 | Fast | largest content within 2.5 s on Lighthouse's phone test, performance 80 or more | 2.3 s, 81 to 84 on our own computer (was 7.5 s, 32); to be confirmed on the live site |
+| 4 | Fast | largest content within 2.5 s on Lighthouse's phone test, performance 80 or more | Borderline: live site measured three times on 24 Dec 2026, 83, 80 and 70, with 1.8, 1.8 and 3.6 s (was 31 and 8.4 s) |
 | 5 | Usable by everyone | Lighthouse accessibility 100, keyboard and screen reader tests pass, readable at larger text | 100, tests pass; text still small |
 | 6 | Allowed | written terms for every source; privacy and legal page | sources credited; no page yet, two terms to confirm |
 | 7 | Understood | 5 real people, no help: at least 8 of the 10 questions each | 0 of 5 (tests so far were by AI readers) |
