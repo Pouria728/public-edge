@@ -197,6 +197,7 @@ def alerts_collect(
     minutes: int = typer.Option(15, help="Stop after about this long; the next call goes on"),
 ) -> None:
     """Only collect missing days, in short rounds, so the workflow can save between them."""
+    import time
     from datetime import UTC, datetime
 
     from public_edge.alerts import feed
@@ -204,7 +205,12 @@ def alerts_collect(
 
     state = feed.State(FEED_DIR)
     edgar = Edgar(get_settings().sec_user_agent)
+    started = time.monotonic()
     days = feed.update(state, edgar, datetime.now(UTC).date(), budget_s=minutes * 60)
+    try:  # may never stop the alerts
+        feed.exact_prices(state, edgar, minutes * 60 - (time.monotonic() - started))
+    except (OSError, RuntimeError) as exc:
+        typer.echo(f"exact prices left for the next run: {exc}")
     typer.echo(f"collected {days} days, now through {max(state.days)}")
 
 

@@ -284,6 +284,31 @@ def test_daily_update_end_to_end(folder):
     assert data["market"]["month"] == "2026-09"  # October is not complete yet
 
 
+def test_rounded_prices_are_read_again_from_the_report(folder):
+    day = {"filed": "2026-09-08", "cik": 1, "ticker": "ACME", "company": "ACME CORP"}
+    rows = [  # exact, not only rounded, and no longer to be found
+        {**day, "accession": "a", "shares": 100_000, "value": 19_000},
+        {**day, "accession": "b", "shares": 100_000, "value": 50_000, "filed": "2026-09-04"},
+        {**day, "accession": "c", "shares": 100_000, "value": 19_000, "filed": "2026-10-05"},
+    ]
+    pd.DataFrame(rows).reindex(columns=rules.COLUMNS).to_csv(folder / "buys.csv", index=False)
+    (folder / "rounded.txt").write_text("2026-09-30\n")
+    asked = []
+
+    class Sec:
+        def get(self, path):
+            asked.append(path)
+            return filing(price="0.1892")
+
+    assert feed.exact_prices(feed.State(folder), Sec(), budget_s=0) == 0  # no time: nothing lost
+    assert (folder / "rounded.txt").read_text() == "2026-09-30\n"
+    assert feed.exact_prices(feed.State(folder), Sec(), budget_s=60) == 2
+    assert asked == ["edgar/data/1/a.txt", "edgar/data/1/b.txt"]
+    assert list(feed.State(folder).buys["value"]) == [18_920, 50_000, 19_000]
+    assert not (folder / "rounded.txt").exists()  # done, never again
+    assert feed.exact_prices(feed.State(folder), Sec(), budget_s=60) == 0
+
+
 def test_market_uses_a_month_only_when_complete(folder):
     (folder / "days.txt").write_text("2026-10-29\n")
     (folder / "sellers.csv").write_text("month,owner_cik\n2026-10,1\n2026-10,2\n")

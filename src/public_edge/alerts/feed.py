@@ -8,6 +8,7 @@ data/feed/
     months.csv      monthly number of insiders buying and selling, from 2006
     places.csv      head-office city of each company, for the map
     days.txt        days already collected from EDGAR
+    rounded.txt     purchases filed up to this day still have prices rounded to the cent
 
 With these files the daily job needs neither the database nor any price data.
 """
@@ -105,6 +106,44 @@ def update(state: State, edgar: Edgar, today: date, budget_s: float = 5 * 3600) 
             log.info("%s: %d filings, %d with trades", day, len(paths or []), len(trades))
         day += timedelta(days=1)
     return added
+
+
+def exact_prices(state: State, edgar: Edgar, budget_s: float) -> int:
+    """Read reports again whose prices were rounded. The SEC's quarterly files, where the first
+    year came from, cut every price to the cent, which is 3% of a share that costs 19 cents.
+    Goes back day by day and remembers where it stopped. Returns the number of reports read."""
+    note = state.folder / "rounded.txt"
+    if not note.exists():
+        return 0
+    deadline = time.monotonic() + budget_s
+    read = odd = 0
+    b = state.buys
+    todo = b[b["filed"] <= note.read_text().strip()]
+    for day in sorted(todo["filed"].unique(), reverse=True):
+        if time.monotonic() >= deadline:
+            break
+        rows = todo[todo["filed"] == day]
+        paths = [f"edgar/data/{r.cik}/{r.accession}.txt" for r in rows.itertuples()]
+        with ThreadPoolExecutor(WORKERS) as pool:
+            texts = list(pool.map(edgar.get, paths))
+        for r, raw in zip(rows.itertuples(), texts, strict=True):
+            try:
+                bought = [t for t in parse_filing(raw or "") if t.side == "BUY"]
+            except Exception:  # keep the rounded price rather than stop
+                log.exception("could not read %s", r.accession)
+                bought = []
+            # Only the rounding may differ. Anything more has another reason: leave it alone.
+            if bought and abs(bought[0].value - r.value) <= 0.0051 * r.shares + 1:
+                b.loc[r.Index, "value"] = bought[0].value
+            else:
+                odd += 1
+        read += len(rows)
+        note.write_text(f"{date.fromisoformat(day) - timedelta(days=1)}\n")
+        state.save()
+    else:
+        note.unlink()
+    log.info("read %d reports again for exact prices, %d left as they were", read, odd)
+    return read
 
 
 def add_day(state: State, day: date, trades: list) -> None:

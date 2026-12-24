@@ -51,4 +51,5 @@ def seed(engine: Engine, raw_dir: Path, folder: Path) -> dict[str, int]:
     write_csv(pd.DataFrame(columns=["month", "owner_cik"]), folder / "sellers.csv")
     last_day = pd.Period(months["month"].max(), freq="M").end_time.date()
     (folder / "days.txt").write_text(f"{last_day.isoformat()}\n")
+    (folder / "rounded.txt").write_text(f"{last_day.isoformat()}\n")
     return {"companies": len(c), "recent_buys": len(recent), "months": len(months)}

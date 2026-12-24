@@ -52,7 +52,8 @@ const picked = [
   ...some(Object.entries(world.trade).flatMap(([iso3, t]) => t.partners.slice(0, 10).map((x) => ({ iso3, year: t.year, to: x.iso3 }))), 1).map((x) => ({ kind: "trade", about: `Goods from ${world.countries[x.iso3].name} to ${world.countries[x.to].name}, ${x.year}`, key: { from: world.countries[x.iso3].num, iso3: x.iso3, to: x.to, year: x.year, code: world.countries[x.to].num }, page: `country:${x.iso3}`, read: async (p) => { const i = world.trade[x.iso3].partners.slice(0, 10).findIndex((y) => y.iso3 === x.to); return (await p.locator(".section", { hasText: "seen from both sides" }).innerText()).match(/\$[\d.]+[TBMk]|no data/g)[i * 2]; } })),
 ];
 
-const browser = await chromium.launch();
+// Without the 3D globe: it holds no numbers, and a computer without a graphics card needs a minute to draw it.
+const browser = await chromium.launch({ args: ["--disable-3d-apis"] });
 const todo = [...picked.entries()], shown = [];
 await Promise.all(Array.from({ length: 5 }, async () => {
   for (let next; (next = todo.shift()); ) {
