@@ -28,6 +28,7 @@ import { Books, PriceChart } from "./TradingView";
 const PurchaseTable = lazy(() => import("./Purchases"));
 const Versus = lazy(() => import("./Versus"));
 const Quarter = lazy(() => import("./Quarter"));
+const Route = lazy(() => import("./Route"));
 
 const Head = ({ kind, title, level, sub }: { kind: string; title: string; level?: Level; sub?: string }) => (
   <header className="subject">
@@ -258,6 +259,7 @@ function PortView({ id }: { id: string }) {
         </Section>
         {p.industries.length > 0 && <Section title="Main goods"><p>{p.industries.join(", ")}</p></Section>}
         {q.world.data?.countries[p.iso3] && <button className="link" onClick={() => select(`country:${p.iso3}`)}>Open {shortName(q.world.data.countries[p.iso3].name)}</button>}
+        <p><button className="link" onClick={() => select(`route:${id},`)}>Check a sea route from here</button></p>
         <Nearby id={`port:${id}`} />
       </div>
     </>
@@ -383,6 +385,7 @@ function Subject({ id }: { id: string }) {
   if (type === "purchases") return <Suspense fallback={<p className="empty">Loading</p>}><PurchaseTable filter={key ?? ""} /></Suspense>;
   if (type === "versus") return <Suspense fallback={<p className="empty">Loading</p>}><Versus list={key ?? ""} /></Suspense>;
   if (type === "quarter") return <Suspense fallback={<p className="empty">Loading</p>}><Quarter /></Suspense>;
+  if (type === "route") return <Suspense fallback={<p className="empty">Loading</p>}><Route id={id} /></Suspense>;
   if (type === "change") return <Change since={key ?? ""} />;
   if (type === "country") return <CountryView iso3={key} />;
   if (type === "port") return <PortView id={key} />;
@@ -409,7 +412,7 @@ export default function Inspector({ id }: { id: string }) {
   const pic = usePicture();
   const item = pic.all.find((s) => s.id === id);
   const type = id.split(":")[0];
-  const page = ["purchases", "versus", "change"].includes(type) ? type : id; // their choices are part of the address
+  const page = ["purchases", "versus", "change", "route"].includes(type) ? type : id; // their choices are part of the address
   return (
     <div className={`panel-body inspector${wide ? " wide" : ""}`} tabIndex={-1}>
       <nav>

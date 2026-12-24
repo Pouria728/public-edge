@@ -31,6 +31,7 @@ function Passages() {
   if (!rows.length) return <p className="empty">Reading a year of ship counts</p>;
   return (
     <div className="table scroll">
+      <p className="lead-in"><button className="link" onClick={() => select("route:,")}>Is my sea route disturbed?</button></p>
       {rows.map((s) => {
         const p = weeks.get(s.passage.id)!;
         const end = p.days.findIndex((d) => d.date === s.through);

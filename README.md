@@ -130,6 +130,9 @@ PortWatch, CFTC, GDELT, USGS, NASA ──(read live by the visitor's browser)─
   [OpenFreeMap](https://openfreemap.org) tiles (© OpenMapTiles, © OpenStreetMap contributors),
   [Mantine](https://mantine.dev) components, charts and search,
   [TanStack](https://tanstack.com) Query and Virtual, Zustand, react-resizable-panels.
+- **Sea routes:** [searoute-ts](https://github.com/mayurrawte/searoute-ts) (MIT) with the sea lanes of
+  [Eurostat SeaRoute](https://github.com/eurostat/searoute) (EUPL-1.2), used unchanged. A route is the
+  shortest way on that map, not the track of a ship.
 
 Python (pandas, SQLAlchemy, FastAPI, Typer), React + TypeScript + Vite, Docker, GitHub Actions.
 

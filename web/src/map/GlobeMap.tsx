@@ -9,6 +9,7 @@ import type { LayerId, Level } from "../core/model";
 import { addDays, iso } from "../core/format";
 import { arc } from "../core/geo";
 import { locate } from "../core/locate";
+import { useVoyage } from "../core/route";
 import { useStore } from "../core/store";
 import { usePicture } from "../core/useWorld";
 import { HEAT, SHAPES, glyphImage } from "./shapes";
@@ -34,6 +35,7 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
   const [hovered, setHovered] = useState("");
   const [flipped, setFlipped] = useState("");
   const still = useReducedMotion();
+  const opened = useRef(false);
   const { layers, view, selected, select, back } = useStore();
   const pic = usePicture();
   const { signals, shapes, anchors, shifts, asOf, q } = pic;
@@ -77,6 +79,16 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
     () => collect((q.ports.data ?? []).map((p, i) => point(p.lon, p.lat, { id: `port:${p.id}`, title: `Port of ${p.name}`, detail: `${p.country}, about ${Math.round(p.ships / 365)} ships a day`, ships: p.ships, rank: i }))),
     [q.ports.data],
   );
+  const { direct, other } = useVoyage(selected, pic);
+  const way = direct.data?.line, around = other.data?.line;
+  const ways = useMemo(() => collect([[way, 1], [around, 0]].flatMap(([line, main]) => (line ? [{ type: "Feature", geometry: { type: "LineString", coordinates: line as number[][] }, properties: { main } } as Feature] : []))), [way, around]);
+  // Show the whole way, with its middle in front.
+  useEffect(() => {
+    if (!ready || !way) return;
+    opened.current = true;
+    const [lon, lat] = way[Math.floor(way.length / 2)];
+    map.current?.flyTo({ center: [((lon + 540) % 360) - 180, lat], zoom: wholeGlobe(map.current.getContainer()), duration: still ? 0 : 1600 });
+  }, [ready, way]); // eslint-disable-line react-hooks/exhaustive-deps
   const arcs = useMemo(() => {
     if (!world || !anchors.size) return collect([]);
     const name = (c: string) => world.countries[c]?.name ?? c;
@@ -101,7 +113,6 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
   // Fly to whatever was opened, from wherever it was opened.
   const spot = locate(selected, pic);
   const target = spot ? `${selected}|${spot.lat}` : "";
-  const opened = useRef(false);
   useEffect(() => {
     if (!ready) return;
     if (!selected && opened.current) {
@@ -181,6 +192,10 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
             <Source id="arcs" type="geojson" data={arcs}>
               <Layer id="arcs" type="line" layout={{ "line-cap": "round" }} paint={{ "line-color": ["match", ["get", "level"], 2, HEAT[2], 1, HEAT[1], "#a3abb9"], "line-width": ["interpolate", ["linear"], ["get", "now"], 1e10, 0.8, 5e11, 4], "line-opacity": ["match", ["get", "level"], 0, 0.42, 0.85] }} />
               <Layer id="arcs-hit" type="line" paint={{ "line-width": 12, "line-opacity": 0 }} />
+            </Source>
+            <Source id="ways" type="geojson" data={ways}>
+              <Layer id="way-around" type="line" filter={["==", ["get", "main"], 0]} paint={{ "line-color": "#c3c8d1", "line-width": 1.6, "line-dasharray": [2, 2] }} />
+              <Layer id="way" type="line" filter={["==", ["get", "main"], 1]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": "#ffffff", "line-width": 2.4 }} />
             </Source>
             <Source id="ports" type="geojson" data={ports}>
               <Layer id="ports" type="circle" layout={{ visibility: layers.ports || type === "port" ? "visible" : "none" }}

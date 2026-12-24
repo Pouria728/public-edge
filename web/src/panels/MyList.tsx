@@ -35,7 +35,7 @@ export function MyList() {
   return (
     <div className="scroll">
       <p className="intro">
-        {!items.length ? "Open a company, passage, bet, investor or country and press Follow. From then on you only read what changed here."
+        {!items.length ? "Open a company, passage, sea route, bet, investor or country and press Follow. From then on you only read what changed here."
           : moved.length ? `${moved.length} of ${items.length} changed since you last looked.` : `Nothing changed on your list of ${items.length}.`}
         {moved.length > 0 && <> <button className="link" onClick={() => look(moved)}>Mark as read</button></>}
       </p>

@@ -7,6 +7,7 @@ const json = (body: unknown) => ({ contentType: "application/json", headers: { "
 
 const PASSAGES = [["p1", "Suez Canal", 30.6, 32.3, 60, 36], ["p2", "Panama Canal", 9.1, -79.7, 35, 35]] as const;
 const PORT = { portid: "port1", portname: "Rotterdam", country: "Netherlands", ISO3: "NLD", lat: 51.95, lon: 4.1, vessel_count_total: 30000, industry_top1: "Oil", industry_top2: "", industry_top3: "" };
+const SHANGHAI = { ...PORT, portid: "port2", portname: "Shanghai", country: "China", ISO3: "CHN", lat: 31.23, lon: 121.6, vessel_count_total: 41000 };
 
 async function open(page: Page, hash = "", broken: string[] = []) {
   await page.route(/^https?:\/\/(?!localhost)/, (route) => {
@@ -25,7 +26,7 @@ async function open(page: Page, hash = "", broken: string[] = []) {
       return features(Array.from({ length: 747 }, (_, i) => 750 - i).filter((b) => day(b) >= from && day(b) < to).flatMap((b) =>
         PASSAGES.map(([portid, , , , usual, now]) => ({ date: day(b), portid, n_total: b < 10 ? now : usual + (b % 3), n_tanker: 10, n_container: 10 }))));
     }
-    if (url.includes("PortWatch_ports_database")) return features(url.includes("resultOffset=0") ? [PORT] : []);
+    if (url.includes("PortWatch_ports_database")) return features(url.includes("resultOffset=0") ? [PORT, SHANGHAI] : []);
     if (url.includes("Daily_Ports_Data")) return features(Array.from({ length: 300 }, (_, i) => ({ date: day(303 - i), portcalls: 80, portcalls_tanker: 20, portcalls_container: 30 })));
     if (url.includes("earthquake.usgs.gov"))
       return route.fulfill(json({ features: [
@@ -196,7 +197,7 @@ test("a company is tied to what moves its industry", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /bet on Gold/ })).toBeVisible();
 });
 
-for (const [name, hash] of [["first screen", ""], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"], ["the quarter", "#/quarter"]] as const)
+for (const [name, hash] of [["first screen", ""], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"], ["the quarter", "#/quarter"], ["sea route", "#/route:port2,port1"]] as const)
   test(`readable with a screen reader and in low contrast: ${name}`, async ({ page }) => {
     await open(page, hash);
     await expect(page.locator(hash ? ".subject" : ".brief button").first()).toBeVisible();
@@ -433,4 +434,36 @@ test("a mark on the light globe opens its subject", async ({ page }) => {
   await open(page);
   await page.locator(".map.light text", { hasText: "Suez Canal" }).click();
   await expect(page.getByRole("heading", { name: "Suez Canal", exact: true })).toBeVisible();
+});
+
+test("a sea route shows each passage on the way and the way around", async ({ page }) => {
+  const errors = await open(page, "#/route:port2,port1");
+  const panel = page.locator(".inspector");
+  await expect(panel.getByRole("heading", { name: "Shanghai to Rotterdam" })).toBeVisible();
+  await expect(panel.locator(".read")).toContainText("Many ships that used to pass Suez Canal no longer do. The way around is");
+  await expect(panel.getByRole("heading", { name: "The way around" })).toBeVisible();
+  await expect(panel.locator(".chain").first()).toContainText(/Suez Canal.*\d\d% fewer/s);
+  await panel.getByRole("button", { name: "Turn the route around" }).click();
+  await expect(panel.getByRole("heading", { name: "Rotterdam to Shanghai" })).toBeVisible();
+  await expect(page).toHaveURL(/route:port1,port2/);
+  expect(errors).toEqual([]);
+});
+
+test("a sea route is found by typing it, and can be followed", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder(/Country, company/).fill("china to rotterdam");
+  await page.getByRole("button", { name: /Sea route: Shanghai to Rotterdam/ }).click();
+  await expect(page.getByRole("heading", { name: "Shanghai to Rotterdam" })).toBeVisible();
+  await page.getByRole("button", { name: "Follow", exact: true }).click();
+  await page.getByRole("button", { name: "World", exact: true }).click();
+  await page.getByText("My list", { exact: true }).first().click();
+  await expect(page.locator(".watch")).toContainText("Shanghai to Rotterdam");
+  await expect(page.locator(".watch")).toContainText("1 unusual");
+});
+
+test("a sea route works on a phone and says so when the ports are missing", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "#/route:port2,port1", ["PortWatch_ports_database"]);
+  await expect(page.locator(".inspector")).toContainText("did not send its list of ports", { timeout: 20000 });
 });

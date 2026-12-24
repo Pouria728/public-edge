@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { useCompanies } from "../panels/Company";
 import { day } from "./format";
 import { countryAt } from "./geo";
+import { ends, useRoutes, type Stop } from "./route";
 import type { LayerId, Level } from "./model";
 import type { Picture } from "./useWorld";
 import { FOLLOWS, KEY, read, type Watched } from "./saved";
@@ -26,11 +27,12 @@ export function followId(id: string, pic: Picture): string | null {
     const s = pic.all.find((x) => x.id === id);
     return s?.layer === "insider" ? `stock:${s.data.ticker}` : null;
   }
+  if (type === "route" && !ends(id).every(Boolean)) return null;
   return FOLLOWS.includes(type) ? id : null;
 }
 
 export type Item = Watched & { name: string; text: string; value: string | null; level: Level; layer: LayerId };
-export function describe(w: Watched, pic: Picture, companies?: Record<string, [string, string?, number?]>): Item {
+export function describe(w: Watched, pic: Picture, companies?: Record<string, [string, string?, number?]>, routes?: Map<string, Stop[] | null>): Item {
   const [type, key] = w.id.split(/:(.*)/s);
   const base = { ...w, name: key, text: "Loading", value: null, level: 0 as Level, layer: "insider" as LayerId };
   if (type === "passage" || type === "bet") {
@@ -49,6 +51,13 @@ export function describe(w: Watched, pic: Picture, companies?: Record<string, [s
     const f = pic.q.insider.data?.investors.find((x) => x.id === key);
     return f ? { ...base, name: f.name, text: "Portfolio on", value: day(f.period), layer: "money" } : { ...base, text: "Comes with the next nightly update", layer: "money" };
   }
+  if (type === "route") {
+    const [from, to] = ends(w.id).map((p) => pic.q.ports.data?.find((x) => x.id === p)?.name);
+    const stops = routes?.get(w.id), odd = stops?.filter((s) => s.state?.level) ?? [];
+    const name = from && to ? `${from} to ${to}` : "Sea route";
+    if (!stops) return { ...base, name, layer: "shipping" };
+    return { ...base, name, layer: "shipping", text: odd.length ? odd.map((s) => s.name).join(", ") : "Every passage on the way looks normal", value: odd.length ? `${odd.length} unusual` : "Normal", level: odd.reduce<Level>((m, s) => (s.state!.level > m ? s.state!.level : m), 0) };
+  }
   const shape = pic.shapes.filter((s) => s.properties.iso3 === key);
   const country = pic.q.world.data?.countries[key];
   if (!shape.length || !country) return { ...base, layer: "trade" };
@@ -59,6 +68,7 @@ export function describe(w: Watched, pic: Picture, companies?: Record<string, [s
 export function useItems(pic: Picture): Item[] {
   const { list } = useWatch();
   const companies = useCompanies(list.some((w) => w.id.startsWith("stock:"))).data?.companies;
-  return list.map((w) => describe(w, pic, companies));
+  const routes = useRoutes(list.filter((w) => w.id.startsWith("route:")).map((w) => w.id), pic);
+  return list.map((w) => describe(w, pic, companies, routes));
 }
 export const changed = (i: Item) => !!i.seen && !!i.value && i.seen !== i.value;

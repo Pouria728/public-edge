@@ -15,6 +15,7 @@ import LayerRail, { SourceList } from "./panels/LayerRail";
 import { useCompanies } from "./panels/Company";
 import Timeline from "./panels/Timeline";
 import { filterId } from "./core/buys";
+import { portFor } from "./core/route";
 import { Ticker } from "./panels/TradingView";
 
 const CODE = "https://github.com/Pouria728/public-edge";
@@ -90,6 +91,7 @@ function Search() {
     for (const p of q.ports.data ?? [])
       out.push({ id: `port:${p.id}`, label: portName(p.name), description: `${p.country}, ${count(p.ships / 365)} ships a day`, leftSection: <Glyph layer="ports" />, onClick: () => select(`port:${p.id}`) });
     out.push({ id: "change", label: "What changed between two dates", description: "Ships, funds' bets and interest, then and now", keywords: ["compare", "difference", "history"], leftSection: <Glyph layer="shipping" />, onClick: () => select(`change:${addDays(iso(Date.now()), -30)}`) });
+    out.push({ id: "route", label: "Is my sea route disturbed?", description: "Every strait and canal between two ports", keywords: ["shipping", "voyage", "freight", "supply"], leftSection: <Glyph layer="shipping" />, onClick: () => select("route:,") });
     out.push({ id: "versus", label: "Compare companies", description: "Two or three side by side", keywords: ["versus", "vs"], leftSection: <Glyph layer="insider" />, onClick: () => select("versus:") });
     out.push({ id: "quarter", label: "What big investors bought and sold", description: "Eleven portfolios in one table", keywords: ["13F", "consensus", "quarter", "hedge funds"], leftSection: <Glyph layer="money" />, onClick: () => select("quarter") });
     out.push({ id: "purchases", label: "All insider purchases", description: "Table: sort, filter, download", keywords: ["table", "screener", "bosses"], leftSection: <Glyph layer="insider" />, onClick: () => select(filterId({})) });
@@ -126,8 +128,11 @@ function Search() {
     const lost = asked.filter((w) => !tickerFor(w, companies ?? {}));
     const versus = companies && asked.length > 1 && pair.length
       ? [{ id: "versus", label: `Compare ${pair.join(" and ")}`, description: lost.length ? `No US company found for: ${lost.join(", ")}` : "Insiders, large investors, prices and books side by side", keywords: [query], leftSection: <Glyph layer="insider" />, onClick: () => select(`versus:${pair.join(",")}`) }] : [];
-    return [...new Set([...versus, ...exact, ...first, ...whole, ...found, ...actions])];
-  }, [found, actions, text, companies, query, select]);
+    // "Shanghai to Valencia" or "china to spain" asks for the way between them.
+    const [, a, b] = /^(.+?)\s+to\s+(.+)$/.exec(text) ?? [], from = a && portFor(a, q.ports.data ?? []), to = b && portFor(b, q.ports.data ?? []);
+    const route = from && to && from !== to ? [{ id: "way", label: `Sea route: ${from.name} to ${to.name}`, description: "The straits and canals on the way", keywords: [query], leftSection: <Glyph layer="shipping" />, onClick: () => select(`route:${from.id},${to.id}`) }] : [];
+    return [...new Set([...route, ...versus, ...exact, ...first, ...whole, ...found, ...actions])];
+  }, [found, actions, text, companies, query, select, q.ports.data]);
   return (
     <Spotlight onSpotlightOpen={() => setUsed(true)} actions={list} query={query} onQueryChange={setQuery} limit={9} shortcut={null} nothingFound="Nothing by that name"
       searchProps={{ onKeyDown: takeFirst, leftSection: <IconSearch size={16} />, placeholder: "Country, company, person, strait or port" }} />

@@ -1,7 +1,7 @@
 /** The reader's list as it is stored. */
 export type Watched = { id: string; seen: string | null; at: string }; // seen: the value when last looked at
 export const KEY = "public-edge:list";
-export const FOLLOWS = ["passage", "bet", "stock", "fund", "country"];
+export const FOLLOWS = ["passage", "bet", "stock", "fund", "country", "route"];
 
 const SEEN = "public-edge:seen";
 /** Which unusual things this browser has shown before; null on the very first visit. */
