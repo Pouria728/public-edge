@@ -166,7 +166,7 @@ Earlier research in this repository: [cluster-buy backtest](reports/backtest_clu
 
 ## Next
 
-Test the shipping signal against prices the way the insider alerts were tested; add Spain (CNMV).
+The goal, what counts as finished and the order of work are in [`ROADMAP.md`](ROADMAP.md).
 
 ## Disclaimer
 
