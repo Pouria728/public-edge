@@ -1,12 +1,12 @@
 /** Every outside source: how it is read, and what the reader should know about it. */
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { unzipSync } from "fflate";
 import type { Feed } from "../types";
 import type { BetMarket, DailyShips, EarthItem, NewsItem, Passage, Port, Signal, World, YearShips } from "./model";
 import type { Prices } from "./past";
 import { natureLevel, quakeLevel } from "./unusual";
 import { iso } from "./format";
-import { HISTORY } from "./address";
+import { LONG, SHORT, type Span } from "./address";
 
 const MIN = 60_000;
 const BASE = import.meta.env.BASE_URL;
@@ -37,22 +37,20 @@ type RawPort = {
 const PORT_FIELDS = "portid,portname,country,ISO3,lat,lon,vessel_count_total,industry_top1,industry_top2,industry_top3";
 const industries = (p: RawPort) => [p.industry_top1, p.industry_top2, p.industry_top3].filter(Boolean);
 
-async function fetchPassages({ signal }: { signal: AbortSignal }) {
+async function fetchPassages({ signal }: { signal: AbortSignal }, span: Span) {
   // A year of history for every day the timeline can show. The service returns 10,000 rows at most.
-  const from = daysAgo(HISTORY + 385);
-  const mid = daysAgo(230);
+  const cuts = span === LONG ? [LONG + 385, 490, 230] : [SHORT + 385, 230];
   const fields = "date,portid,n_total,n_tanker,n_container";
   type Row = { date: string; portid: string; n_total: number; n_tanker: number; n_container: number };
   type YearRow = { portid: string; year: number; total: number; tanker: number; container: number };
   const average = (field: string, name: string) => ({ statisticType: "avg", onStatisticField: field, outStatisticFieldName: name });
-  const [meta, a, b, years] = await Promise.all([
+  const [meta, years, ...parts] = await Promise.all([
     portwatch<RawPort>("PortWatch_chokepoints_database", { outFields: PORT_FIELDS }, signal),
-    portwatch<Row>("Daily_Chokepoints_Data", { where: `date >= DATE '${from}' AND date < DATE '${mid}'`, outFields: fields, orderByFields: "date" }, signal),
-    portwatch<Row>("Daily_Chokepoints_Data", { where: `date >= DATE '${mid}'`, outFields: fields, orderByFields: "date" }, signal),
     portwatch<YearRow>("Daily_Chokepoints_Data", { groupByFieldsForStatistics: "portid,year", orderByFields: "year", outStatistics: JSON.stringify([average("n_total", "total"), average("n_tanker", "tanker"), average("n_container", "container")]) }, signal),
+    ...cuts.map((from, i) => portwatch<Row>("Daily_Chokepoints_Data", { where: `date >= DATE '${daysAgo(from)}'${i + 1 < cuts.length ? ` AND date < DATE '${daysAgo(cuts[i + 1])}'` : ""}`, outFields: fields, orderByFields: "date" }, signal)),
   ]);
   const days = new Map<string, DailyShips[]>();
-  for (const r of [...a, ...b]) {
+  for (const r of parts.flat()) {
     if (!days.has(r.portid)) days.set(r.portid, []);
     days.get(r.portid)!.push({ date: r.date, total: r.n_total, tanker: r.n_tanker, container: r.n_container });
   }
@@ -86,7 +84,7 @@ const FINANCIAL: Record<string, string> = {
   "13874A": "S&P 500", "209742": "Nasdaq 100", "043602": "US 10-year bonds", "099741": "Euro", "097741": "Japanese yen",
   "1170E1": "Market fear (VIX)", "133741": "Bitcoin",
 };
-async function fetchBets({ signal }: { signal: AbortSignal }, since = daysAgo(HISTORY + 1100), only?: string): Promise<BetMarket[]> {
+async function fetchBets({ signal }: { signal: AbortSignal }, since: string, only?: string): Promise<BetMarket[]> {
   type Row = Record<string, string>;
   const table = async (id: string, all: Record<string, string>, long: string, short: string) => {
     const names = only ? Object.fromEntries(Object.entries(all).filter(([c]) => c === only)) : all;
@@ -116,12 +114,12 @@ type Quake = {
   properties: { mag: number; place: string | null; time: number; url: string; alert: string | null };
   geometry: { coordinates: [number, number, number] };
 };
-async function fetchQuakes({ signal }: { signal: AbortSignal }): Promise<Signal[]> {
-  const d = await json<{ features: Quake[] }>(
-    `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minmagnitude=5&starttime=${daysAgo(HISTORY + 30)}`,
-    signal,
-  );
-  return d.features.map(({ id, properties: p, geometry: { coordinates: c } }) => ({
+async function fetchQuakes({ signal }: { signal: AbortSignal }, span: Span): Promise<Signal[]> {
+  const read = async (q: string) => (await json<{ features: Quake[] }>(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&${q}`, signal)).features;
+  const recent = daysAgo(SHORT + 30);
+  // Further back only the unusual ones, or thousands of small ones would have to be read.
+  const parts = await Promise.all([read(`minmagnitude=5&starttime=${recent}`), span === LONG ? read(`minmagnitude=6&starttime=${daysAgo(LONG + 30)}&endtime=${recent}`) : []]);
+  return parts.flat().map(({ id, properties: p, geometry: { coordinates: c } }) => ({
     id: `quake:${id}`, layer: "earth", lat: c[1], lon: c[0], time: new Date(p.time).toISOString(),
     title: `Earthquake, ${p.place ?? "open ocean"}`,
     detail: `Magnitude ${p.mag.toFixed(1)}, ${Math.round(c[2])} km deep`,
@@ -140,9 +138,9 @@ const KIND: Record<string, string> = {
   wildfires: "Wildfire", severeStorms: "Storm", volcanoes: "Volcano", seaLakeIce: "Iceberg", floods: "Flood",
   landslides: "Landslide", drought: "Drought", dustHaze: "Dust", snow: "Snow",
 };
-async function fetchNature({ signal }: { signal: AbortSignal }): Promise<Signal[]> {
+async function fetchNature({ signal }: { signal: AbortSignal }, span: Span): Promise<Signal[]> {
   // Thousands of small fires would fill the list, and floods come as heavy outlines instead of points.
-  const list = (q: string) => json<{ events: Eonet[] }>(`https://eonet.gsfc.nasa.gov/api/v3/events?status=all&days=${HISTORY + 30}&${q}`, signal);
+  const list = (q: string) => json<{ events: Eonet[] }>(`https://eonet.gsfc.nasa.gov/api/v3/events?status=all&days=${span + 30}&${q}`, signal);
   const parts = await Promise.all([list("category=severeStorms,volcanoes,seaLakeIce"), list("category=wildfires&magID=ac&magMin=5000")]);
   return parts.flatMap((d) => d.events).flatMap((e): Signal[] => {
     const g = e.geometry.filter((x) => x.type === "Point").at(-1);
@@ -242,23 +240,23 @@ export const SOURCES: Record<SourceId, { name: string; covers: string; cadence: 
     note: "2,000 ports with their yearly ship calls. Daily numbers load when a port is opened." },
   world: { name: "UN Comtrade and World Bank", covers: "Trade and countries", cadence: "Yearly statistics", every: Infinity, url: "https://comtradeplus.un.org",
     note: "Goods trade reported by 38 large economies. Partner figures rarely match exactly." },
-  quakes: { name: "USGS", covers: "Earthquakes", cadence: "Every few minutes", every: 5 * MIN, url: "https://earthquake.usgs.gov", note: "Magnitude 5 and above." },
+  quakes: { name: "USGS", covers: "Earthquakes", cadence: "Every few minutes", every: 5 * MIN, url: "https://earthquake.usgs.gov", note: "Magnitude 5 and above, and 6 and above for days more than four months ago." },
   nature: { name: "NASA EONET", covers: "Storms, large fires, volcanoes", cadence: "Several times a day", every: 30 * MIN, url: "https://eonet.gsfc.nasa.gov",
     note: "A curated list, so not every event is on it. Fires are listed for North America only, from 20 square kilometres." },
   news: { name: "GDELT", covers: "World events", cadence: "Every 15 minutes", every: 15 * MIN, url: "https://www.gdeltproject.org",
     note: "The last two hours, sorted by machine. Places and event types are sometimes wrong, and a report is not proof." },
 };
 
-export function useSources() {
+export function useSources(span: Span) {
   const [insider, bets, passages, ports, world, quakes, nature, news] = useQueries({
     queries: [
       { queryKey: ["insider"], queryFn: ({ signal }: { signal: AbortSignal }) => json<Feed>(`${BASE}data/feed.json`, signal), refetchInterval: SOURCES.insider.every },
-      { queryKey: ["bets"], queryFn: fetchBets, refetchInterval: SOURCES.bets.every },
-      { queryKey: ["passages"], queryFn: fetchPassages, refetchInterval: SOURCES.passages.every },
+      { queryKey: ["bets", span], queryFn: (c: { signal: AbortSignal }) => fetchBets(c, daysAgo(span + 1100)), placeholderData: keepPreviousData<BetMarket[]>, refetchInterval: SOURCES.bets.every },
+      { queryKey: ["passages", span], queryFn: (c: { signal: AbortSignal }) => fetchPassages(c, span), placeholderData: keepPreviousData<Awaited<ReturnType<typeof fetchPassages>>>, refetchInterval: SOURCES.passages.every },
       { queryKey: ["ports"], queryFn: fetchPorts, staleTime: Infinity },
       { queryKey: ["world"], queryFn: ({ signal }: { signal: AbortSignal }) => json<World>(`${BASE}data/world.json`, signal), staleTime: Infinity },
-      { queryKey: ["quakes"], queryFn: fetchQuakes, refetchInterval: SOURCES.quakes.every },
-      { queryKey: ["nature"], queryFn: fetchNature, refetchInterval: SOURCES.nature.every },
+      { queryKey: ["quakes", span], queryFn: (c: { signal: AbortSignal }) => fetchQuakes(c, span), placeholderData: keepPreviousData<Signal[]>, refetchInterval: SOURCES.quakes.every },
+      { queryKey: ["nature", span], queryFn: (c: { signal: AbortSignal }) => fetchNature(c, span), placeholderData: keepPreviousData<Signal[]>, refetchInterval: SOURCES.nature.every },
       { queryKey: ["news"], queryFn: fetchNews, refetchInterval: SOURCES.news.every },
     ],
   });

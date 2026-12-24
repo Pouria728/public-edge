@@ -4,7 +4,7 @@ import { useMediaQuery } from "@mantine/hooks";
 import { Spotlight, spotlight, type SpotlightActionData } from "@mantine/spotlight";
 import { IconBrandGithub, IconSearch } from "@tabler/icons-react";
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
-import { count, portName, shortName } from "./core/format";
+import { addDays, count, iso, portName, shortName } from "./core/format";
 import { useStore } from "./core/store";
 import { PictureContext, usePicture, useWorldPicture } from "./core/useWorld";
 import { Glyph } from "./map/shapes";
@@ -73,6 +73,8 @@ function Search() {
       out.push({ id: `country:${k}`, label: shortName(c.name), description: "Country", keywords: [k, c.iso2], leftSection: <Glyph layer="trade" />, onClick: () => select(`country:${k}`) });
     for (const p of q.ports.data ?? [])
       out.push({ id: `port:${p.id}`, label: portName(p.name), description: `${p.country}, ${count(p.ships / 365)} ships a day`, leftSection: <Glyph layer="ports" />, onClick: () => select(`port:${p.id}`) });
+    out.push({ id: "change", label: "What changed between two dates", description: "Ships, funds' bets and interest, then and now", keywords: ["compare", "difference", "history"], leftSection: <Glyph layer="shipping" />, onClick: () => select(`change:${addDays(iso(Date.now()), -30)}`) });
+    out.push({ id: "versus", label: "Compare companies", description: "Two or three side by side", keywords: ["versus", "vs"], leftSection: <Glyph layer="insider" />, onClick: () => select("versus:") });
     out.push({ id: "purchases", label: "All insider purchases", description: "Table: sort, filter, download", keywords: ["table", "screener", "bosses"], leftSection: <Glyph layer="insider" />, onClick: () => select(filterId({})) });
     return out;
   }, [all, q.world.data, q.ports.data, q.insider.data, select]);
@@ -89,8 +91,12 @@ function Search() {
   const list = useMemo(() => {
     const exact = found.filter((f) => f.id.toLowerCase() === `stock:${text}`);
     const first = text.length > 2 ? actions.filter((a) => /^(country|fund|passage):/.test(a.id) && a.label!.toLowerCase().startsWith(text)) : [];
-    return [...new Set([...exact, ...first, ...found, ...actions])];
-  }, [found, actions, text]);
+    // "OXY, XOM" or "oxy vs xom" asks for the two side by side.
+    const pair = [...new Set(text.toUpperCase().split(/\s*(?:,|\bVS\b\.?)\s*/).filter(Boolean))];
+    const versus = companies && pair.length > 1 && pair.length <= 3 && pair.every((t) => companies[t])
+      ? [{ id: "versus", label: `Compare ${pair.join(" and ")}`, description: "Insiders, large investors, prices and books side by side", keywords: [query], leftSection: <Glyph layer="insider" />, onClick: () => select(`versus:${pair.join(",")}`) }] : [];
+    return [...new Set([...versus, ...exact, ...first, ...found, ...actions])];
+  }, [found, actions, text, companies, query, select]);
   return (
     <Spotlight actions={list} query={query} onQueryChange={setQuery} limit={9} shortcut="mod + K" tagsToIgnore={[]} nothingFound="Nothing by that name"
       searchProps={{ leftSection: <IconSearch size={16} />, placeholder: "Country, company, person, strait or port" }} />

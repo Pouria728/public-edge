@@ -1,9 +1,9 @@
 import { lazy, Suspense, useMemo } from "react";
 import { ActionIcon, Button, CopyButton, Tooltip } from "@mantine/core";
 import { AreaChart, BarChart, LineChart } from "@mantine/charts";
-import { IconArrowLeft, IconArrowsDiagonal, IconArrowsDiagonalMinimize2, IconQuote } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowsDiagonal, IconArrowsDiagonalMinimize2, IconQuote, IconScale } from "@tabler/icons-react";
 import type { DailyShips, Level, PassageState, Signal } from "../core/model";
-import { ago, count, day, money, percent, portName, shortDay, shortName, signed } from "../core/format";
+import { ago, count, day, grew, money, percent, portName, shortDay, shortName, signed } from "../core/format";
 import { countryAt, km } from "../core/geo";
 import { locate } from "../core/locate";
 import { SOURCES, usePortCalls } from "../core/sources";
@@ -14,6 +14,7 @@ import { side } from "../core/words";
 import { LESSON_FOR, LESSONS } from "../core/lessons";
 import { betChain, passageChain } from "../core/chain";
 import { ChainView } from "./Brief";
+import Change from "./Change";
 import { cite } from "../core/cite";
 import { CompanyFile, Drivers, Exposed, useCompanies } from "./Company";
 import { LessonCard } from "./Guide";
@@ -24,6 +25,7 @@ import { Fact, LevelTag, Out, Section, SignalRow } from "./parts";
 import { Books, PriceChart } from "./TradingView";
 
 const PurchaseTable = lazy(() => import("./Purchases"));
+const Versus = lazy(() => import("./Versus"));
 
 const Head = ({ kind, title, level, sub }: { kind: string; title: string; level?: Level; sub?: string }) => (
   <header className="subject">
@@ -201,7 +203,7 @@ function FundView({ id }: { id: string }) {
       <div className="columns">
         <Section title="Largest changes in the quarter" aside={<Out href={f.url}>SEC report</Out>}>
           {f.moves.map((m) => (
-            <div key={m.name + m.kind} className="pair"><span>{m.name}<small>{MOVE[m.kind]}{m.change != null && `, ${signed(m.change)} shares`}</small></span><span className="num">{m.value < 0 ? "\u2212" : "+"}{money(Math.abs(m.value))}</span></div>
+            <div key={m.name + m.kind} className="pair"><span>{m.name}<small>{MOVE[m.kind]}{m.change != null && `, ${grew(m.change, "shares")}`}</small></span><span className="num">{m.value < 0 ? "\u2212" : "+"}{money(Math.abs(m.value))}</span></div>
           ))}
           {!f.moves.length && <p className="empty">No earlier report to compare with.</p>}
         </Section>
@@ -351,12 +353,14 @@ function Subject({ id }: { id: string }) {
   const pic = usePicture();
   const [type, key] = id.split(/:(.*)/s);
   if (type === "purchases") return <Suspense fallback={<p className="empty">Loading</p>}><PurchaseTable filter={key ?? ""} /></Suspense>;
+  if (type === "versus") return <Suspense fallback={<p className="empty">Loading</p>}><Versus list={key ?? ""} /></Suspense>;
+  if (type === "change") return <Change since={key ?? ""} />;
   if (type === "country") return <CountryView iso3={key} />;
   if (type === "port") return <PortView id={key} />;
   if (type === "fund") return <FundView id={key} />;
   if (type === "stock") return <StockView ticker={key} />;
   const s = pic.all.find((x) => x.id === id);
-  if (!s) return <p className="empty">{Object.values(pic.q).some((x) => x.isPending) ? "Loading" : "This item is no longer in the sources. World events are kept for two hours, earthquakes and storms for 90 days, insider alerts for six months."}</p>;
+  if (!s) return <p className="empty">{Object.values(pic.q).some((x) => x.isPending) ? "Loading" : "This item is no longer in the sources. World events are kept for two hours, earthquakes, storms and insider alerts for a year."}</p>;
   if (s.layer === "insider") return <Insider s={s} />;
   if (s.layer === "shipping") return <PassageView s={s} />;
   if (s.layer === "money") return <BetView s={s} />;
@@ -372,7 +376,8 @@ export default function Inspector({ id }: { id: string }) {
   const { select, wide, set, back } = useStore();
   const pic = usePicture();
   const item = pic.all.find((s) => s.id === id);
-  const page = id.startsWith("purchases") ? "purchases" : id; // its filters are part of the address
+  const type = id.split(":")[0];
+  const page = ["purchases", "versus", "change"].includes(type) ? type : id; // their choices are part of the address
   return (
     <div className={`panel-body inspector${wide ? " wide" : ""}`} tabIndex={-1}>
       <nav>
@@ -383,6 +388,7 @@ export default function Inspector({ id }: { id: string }) {
             {({ copied, copy }) => <Tooltip label="Copy a sentence with its date, source and link"><Button variant="subtle" color="gray" size="compact-sm" leftSection={<IconQuote size={14} />} onClick={copy}>{copied ? "Copied" : "Cite"}</Button></Tooltip>}
           </CopyButton>
         )}
+        {type === "stock" && <Button variant="subtle" color="gray" size="compact-sm" leftSection={<IconScale size={14} />} onClick={() => select(`versus:${id.slice(6)}`)}>Compare</Button>}
         <Follow id={id} />
         <Tooltip label={wide ? "Smaller panel" : "Open as workspace"}>
           <ActionIcon variant="subtle" color="gray" visibleFrom="md" aria-label={wide ? "Smaller panel" : "Open as workspace"} onClick={() => set({ wide: !wide })}>

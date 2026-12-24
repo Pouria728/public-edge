@@ -21,9 +21,8 @@ async function open(page: Page, hash = "", broken: string[] = []) {
     if (url.includes("Daily_Chokepoints_Data") && url.includes("portid ="))
       return features(Array.from({ length: 900 }, (_, i) => 903 - i).map((b) => ({ date: day(b), n_total: b < 10 || (b > 380 && b < 400) ? 36 : 60 + (b % 3) })));
     if (url.includes("Daily_Chokepoints_Data")) {
-      const cut = day(230);
-      const old = url.includes(" AND ");
-      return features(Array.from({ length: 472 }, (_, i) => 475 - i).filter((b) => day(b) < cut === old).flatMap((b) =>
+      const [from, to = "9999"] = [...url.matchAll(/DATE '([\d-]+)'/g)].map((m) => m[1]);
+      return features(Array.from({ length: 747 }, (_, i) => 750 - i).filter((b) => day(b) >= from && day(b) < to).flatMap((b) =>
         PASSAGES.map(([portid, , , , usual, now]) => ({ date: day(b), portid, n_total: b < 10 ? now : usual + (b % 3), n_tanker: 10, n_container: 10 }))));
     }
     if (url.includes("PortWatch_ports_database")) return features(url.includes("resultOffset=0") ? [PORT] : []);
@@ -196,7 +195,7 @@ test("a company is tied to what moves its industry", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /bet on Gold/ })).toBeVisible();
 });
 
-for (const [name, hash] of [["first screen", ""], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"]] as const)
+for (const [name, hash] of [["first screen", ""], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"]] as const)
   test(`readable with a screen reader and in low contrast: ${name}`, async ({ page }) => {
     await open(page, hash);
     await expect(page.locator(hash ? ".subject" : ".brief button").first()).toBeVisible();
@@ -315,4 +314,49 @@ test("on a phone the opened item is on screen, and the explanation is within rea
   await page.reload(); // the same as arriving by a link
   await expect(page.locator(".subject")).toBeInViewport({ ratio: 0.9 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("the timeline stretches to a year, and a link to an old day does so by itself", async ({ page }) => {
+  const errors = await open(page);
+  await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toBeVisible();
+  await expect(page.locator(".bars span")).toHaveCount(91);
+  await page.locator(".span").getByText("1y").click();
+  await expect(page.locator(".bars span")).toHaveCount(366);
+  await page.goto("about:blank");
+  await open(page, `#/passage:p1?date=${day(300)}`);
+  await expect(page.locator(".level")).toHaveText("Normal");
+  await expect(page.locator(".bars span")).toHaveCount(366);
+  expect(errors).toEqual([]);
+});
+
+test("two days can be put side by side, shared, and turned round", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "What changed?" }).click();
+  const row = page.locator(".then button", { hasText: "Suez Canal" });
+  await expect(row).toContainText("became unusual");
+  await expect(row).toContainText("40"); // six days of 36 and one normal day
+  await page.getByLabel("First day").fill(day(200));
+  await expect(page).toHaveURL(new RegExp(`change:${day(200)}`));
+  await expect(row).toContainText("became unusual");
+  await page.getByLabel("First day").fill(day(0));
+  await expect(page.getByText(/Choose a first day before/)).toBeVisible();
+  await page.getByRole("button", { name: "A month" }).click();
+  await row.click();
+  await expect(page.locator(".subject h2")).toHaveText("Suez Canal");
+});
+
+test("companies are compared from a company page and from the search", async ({ page }) => {
+  await open(page, "#/stock:OXY");
+  await page.getByRole("button", { name: "Compare" }).click();
+  await expect(page.getByText(/Choose one more company/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Two or three companies" }).fill("XOM");
+  await page.getByRole("option", { name: /\(XOM\)/ }).click();
+  await expect(page.locator(".versus thead")).toContainText("XOM");
+  await expect(page.locator(".versus")).toContainText("Berkshire Hathaway");
+  await expect(page).toHaveURL(/versus:OXY(,|%2C)XOM/);
+  await page.keyboard.press("Escape");
+  await page.locator(".top .search").click();
+  await page.getByPlaceholder(/Country, company/).fill("intc vs nvda");
+  await page.getByRole("button", { name: /Compare INTC and NVDA/ }).click();
+  await expect(page.locator(".versus thead")).toContainText("NVDA");
 });

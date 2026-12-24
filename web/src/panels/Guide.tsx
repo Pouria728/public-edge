@@ -3,7 +3,7 @@ import { useKeepScroll } from "../core/keep";
 import { filterId } from "../core/buys";
 import { betIdeas, companyIdeas, supplyIdeas, type Idea } from "../core/ideas";
 import { LESSONS, type Lesson } from "../core/lessons";
-import { shortDay } from "../core/format";
+import { addDays, shortDay } from "../core/format";
 import { useStore } from "../core/store";
 import { usePicture } from "../core/useWorld";
 import type { LayerId } from "../core/model";
@@ -41,7 +41,7 @@ export function Ideas() {
   useKeepScroll(box, "ideas");
   const feed = q.insider.data;
   // Only what was public on the chosen day.
-  const companies = useMemo(() => companyIdeas((feed?.alerts ?? []).filter((a) => a.date <= asOf), (feed?.investors ?? []).filter((f) => f.filed <= asOf)), [feed, asOf]);
+  const companies = useMemo(() => companyIdeas((feed?.alerts ?? []).filter((a) => a.date <= asOf && a.date > addDays(asOf, -180)), (feed?.investors ?? []).filter((f) => f.filed <= asOf)), [feed, asOf]);
   const crowded = useMemo(() => betIdeas(bets), [bets]);
   const supply = useMemo(() => supplyIdeas(states), [states]);
   return (

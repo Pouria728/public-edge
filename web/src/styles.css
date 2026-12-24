@@ -157,3 +157,12 @@ kbd { font: 11px var(--mono); color: var(--faint); }
   .inspector { scroll-margin-top: 4px; } .filters { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.bars.long { gap: 0; } .bars.wait { opacity: 0.4; } .span { flex: none; background: none; }
+.clock .link { display: block; margin-left: auto; }
+.dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; } .dates input { color-scheme: dark; } .quick { grid-column: 1 / -1; display: flex; gap: 6px; }
+.grid4.then .under { text-align: left; font-family: "Geist Variable", sans-serif; }
+.pick { margin-bottom: 14px; } .faint { color: var(--faint); }
+.versus-box { overflow-x: auto; } .versus { width: 100%; border-collapse: collapse; } .versus th, .versus td { padding: 6px 10px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-weight: 400; }
+.versus tbody th { color: var(--faint); font-size: 12px; } .versus td { min-width: 92px; }
+.then > div { display: contents; } .grid4 button:focus-visible span:first-child { outline: 1px solid var(--soft); outline-offset: 2px; }

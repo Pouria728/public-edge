@@ -43,7 +43,7 @@ depends on. New insider alerts are also available as an RSS feed (`data/alerts.x
 Around them: market prices and company accounts (TradingView), interest rates (US Treasury), economic figures (via FRED, St. Louis Fed), country figures (World Bank), city lights and yesterday's
 satellite picture (NASA GIBS). Everything opens in the same side panel, links to its original
 source, and lists what else is happening nearby. The date slider moves the whole screen back up to
-90 days. If a source does not answer, the page says so; nothing is simulated.
+a year, **What changed?** puts two days side by side, and **Compare** does the same for companies. If a source does not answer, the page says so; nothing is simulated.
 
 ## What counts as unusual
 

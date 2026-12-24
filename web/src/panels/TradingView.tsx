@@ -42,6 +42,18 @@ export const PriceChart = memo(({ ticker, height = 200 }: { ticker: string; heig
   }} />
 ));
 
+/** Several shares in one chart, as gains since the start. The small chart cannot draw a second line. */
+export const PriceRace = memo(({ tickers }: { tickers: string }) => {
+  const [symbol, ...rest] = tickers.split(",");
+  return (
+    <Widget script="advanced-chart" height={320} config={{
+      symbol, height: 320, theme: "dark", backgroundColor: "#0f1114", gridColor: "rgba(255,255,255,0.04)", interval: "D", range: "12M", style: "2",
+      hide_top_toolbar: true, hide_side_toolbar: true, hide_volume: true, allow_symbol_change: false, save_image: false,
+      compareSymbols: rest.map((s) => ({ symbol: s, position: "SameScale" })),
+    }} />
+  );
+});
+
 /** Income, balance sheet and cash flow: what a long-term investor reads first. */
 export const Books = memo(({ ticker }: { ticker: string }) => (
   <Widget script="financials" height={420} config={{ symbol: ticker, height: 420, displayMode: "adaptive", largeChartUrl: "" }} />

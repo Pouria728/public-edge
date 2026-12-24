@@ -6,7 +6,6 @@ import type { BetState, PassageState, Signal } from "./model";
 import { useSources } from "./sources";
 import { betState, passageState, spellStart, tradeShifts, weekly, withLasting } from "./unusual";
 import { addDays, count, iso, money, percent, shortName } from "./format";
-import { HISTORY } from "./address";
 import { misplaced } from "./geo";
 import { useStore } from "./store";
 import { betTitle, lastingFor, side } from "./words";
@@ -40,8 +39,10 @@ function betSignal(b: BetState): Signal {
 }
 
 export function useWorldPicture() {
-  const q = useSources();
-  const { back, window } = useStore();
+  const { back, window, span } = useStore();
+  const q = useSources(span);
+  /** The long timeline was asked for and some of it is still on its way. */
+  const widening = Object.values(q).some((x) => x.isPlaceholderData);
   const today = iso(Date.now());
   const asOf = addDays(today, -back);
 
@@ -112,7 +113,7 @@ export function useWorldPicture() {
       .sort((a, b) => b.time.localeCompare(a.time));
   }, [all, asOf, window, insiderThrough]);
 
-  /** How many unusual things each of the last 90 days had. */
+  /** How many unusual things began on each day of the timeline. */
   const timeline = useMemo(() => {
     const n = new Map<string, [number, number]>();
     const add = (d: string, level: number) => {
@@ -124,20 +125,20 @@ export function useWorldPicture() {
     for (const s of [...insider, ...(quakes ?? []), ...(nature ?? [])]) add(s.time.slice(0, 10), s.level);
     for (const p of passages) {
       let before = 0;
-      for (let i = Math.max(0, p.days.length - HISTORY - 1); i < p.days.length; i++) {
+      for (let i = Math.max(0, p.days.length - span - 1); i < p.days.length; i++) {
         const now = passageState(p.passage, p.days, p.weeks, i)?.level ?? 0;
         // Count the day it became unusual, not every day it stayed so.
         if (now && !before) add(p.days[i].date, now);
         before = now;
       }
     }
-    return Array.from({ length: HISTORY + 1 }, (_, i) => {
-      const date = addDays(today, i - HISTORY);
+    return Array.from({ length: span + 1 }, (_, i) => {
+      const date = addDays(today, i - span);
       return { date, n: n.get(date) ?? [0, 0] };
     });
-  }, [insider, quakes, nature, passages, today]);
+  }, [insider, quakes, nature, passages, today, span]);
 
-  return { q, asOf, all, signals, bets, passages, states, shifts, shapes, anchors, timeline, insiderThrough };
+  return { q, asOf, all, signals, bets, passages, states, shifts, shapes, anchors, timeline, widening, insiderThrough };
 }
 export type Picture = ReturnType<typeof useWorldPicture>;
 export const PictureContext = createContext<Picture | null>(null);

@@ -33,7 +33,7 @@ from public_edge.signals.radar import radar_from_counts
 
 log = logging.getLogger(__name__)
 
-FEED_DAYS = 180
+FEED_DAYS = 375  # the timeline of the site goes back a year
 WORKERS = 6  # they share one speed limit, see Edgar
 COMPANY_COLUMNS = ["cik", "ticker", "company", "first_filed", "best", "last", "sic"]
 PLACE_COLUMNS = ["cik", "city", "state", "zip", "source"]

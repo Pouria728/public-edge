@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { day, money, percent, shortDay, signed } from "../core/format";
+import { day, grew, money, percent, shortDay } from "../core/format";
 import type { Investor } from "../types";
 import { drivers, exposed } from "../core/drivers";
 import { sameName } from "../core/ideas";
@@ -24,7 +24,7 @@ const HOLDING = { new: "New this quarter", more: "Bought more", less: "Sold some
 export function lastMove(f: Investor, name: string): string {
   const h = f.held.find((x) => sameName(x[0]) === name);
   const m = h?.[2] ? { kind: h[2], change: h[3] } : f.moves.find((x) => sameName(x.name) === name);
-  if (m) return `${HOLDING[m.kind]}${m.change != null ? `, ${signed(m.change)} shares` : ""}`;
+  if (m) return `${HOLDING[m.kind]}${m.change != null ? `, ${grew(m.change, "shares")}` : ""}`;
   return f.compared ? "No real change in the quarter" : "";
 }
 

@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { hashFor, parseHash } from "./address";
+import { firstDay, hashFor, LONG, parseHash, SHORT, spanFor, type Span } from "./address";
+import { iso } from "./format";
 import type { LayerId } from "./model";
 
 export type View = "graphite" | "night" | "satellite";
@@ -18,17 +19,26 @@ type State = Tabs & {
   layers: Record<LayerId, boolean>;
   view: View;
   window: Window;
+  span: Span; // how far the timeline reaches
   back: number; // days before today the clock is set to; 0 is live
   selected: string | null;
   wide: boolean; // investigation workspace open
   toggle: (id: LayerId) => void;
   only: (id: LayerId) => void;
-  set: (s: Partial<Pick<State, "view" | "window" | "back" | "wide" | "tab" | "about" | keyof Tabs>>) => void;
+  set: (s: Partial<Pick<State, "view" | "window" | "span" | "back" | "wide" | "tab" | "about" | keyof Tabs>>) => void;
   select: (id: string | null) => void;
   refine: (id: string) => void; // same page, other filters: Back should not step through them
 };
 
 const ALL: Record<LayerId, boolean> = { insider: true, money: true, shipping: true, ports: false, trade: true, news: true, earth: true };
+
+/** Any date outside the short timeline, open or compared with, needs the long one. */
+const reach = (id: string | null, back: number): Span => {
+  const first = firstDay(id);
+  return spanFor(Math.max(back, first ? (Date.parse(iso(Date.now())) - Date.parse(first)) / 864e5 : 0));
+};
+const widen = (id: string | null, back: number, span: Span) => (span === LONG ? LONG : reach(id, back));
+const start = parseHash(location.hash);
 
 const address = (id: string | null, back: number) => hashFor(id, back) || location.pathname + location.search;
 
@@ -36,14 +46,15 @@ export const useStore = create<State>((set, get) => ({
   layers: ALL,
   view: "night",
   window: 7,
-  back: parseHash(location.hash).back,
+  span: widen(start.selected, start.back, SHORT),
+  back: start.back,
   tab: "unusual",
   about: false,
   panel: "now",
   supply: "goods",
   money: "bets",
   people: null,
-  selected: parseHash(location.hash).selected,
+  selected: start.selected,
   wide: false,
   toggle: (id) => set((s) => ({ layers: { ...s.layers, [id]: !s.layers[id] } })),
   only: (id) =>
@@ -51,21 +62,21 @@ export const useStore = create<State>((set, get) => ({
       const alone = Object.entries(s.layers).every(([k, on]) => on === (k === id));
       return { layers: alone ? ALL : (Object.fromEntries(Object.keys(ALL).map((k) => [k, k === id])) as Record<LayerId, boolean>) };
     }),
-  set: (s) => set(s),
+  set: (s) => set((old) => ({ ...s, ...(s.back === undefined || s.span ? {} : { span: widen(old.selected, s.back, old.span) }) })),
   select: (id) => {
     if (id === get().selected) return;
-    set(id ? { selected: id } : { selected: null, wide: false });
+    set(id ? { selected: id, span: widen(id, get().back, get().span) } : { selected: null, wide: false });
     history.pushState(null, "", address(id, get().back));
   },
   refine: (id) => {
-    set({ selected: id });
+    set({ selected: id, span: widen(id, get().back, get().span) });
     history.replaceState(null, "", address(id, get().back));
   },
 }));
-const follow = () => useStore.setState(parseHash(location.hash));
+const follow = () => { const to = parseHash(location.hash); useStore.setState((s) => ({ ...to, span: widen(to.selected, to.back, s.span) })); };
 addEventListener("popstate", follow);
 addEventListener("hashchange", follow);
-// The date joins the address once the slider rests; a replay would otherwise rewrite it 90 times.
+// The date joins the address once the slider rests; a replay would otherwise rewrite it at every step.
 let rest: ReturnType<typeof setTimeout>;
 useStore.subscribe((s, old) => {
   if (s.back === old.back) return;
