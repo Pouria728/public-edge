@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 from public_edge.alerts import bigmoney as bm
@@ -160,3 +161,18 @@ def test_share_classes_are_one_company_but_funds_of_one_provider_are_not():
     out = bm.summarise("berkshire hathaway inc", "2026-11-16", "x.txt", now, before)
     assert out["positions"] == 3 and out["held"][0] == ["Alphabet", 400, "more", 1.0]
     assert [m["name"] for m in out["moves"]] == ["Alphabet"]
+
+
+def test_portfolios_stored_without_changes_are_read_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(bm, "fetch_yields", lambda _: [["2026-12-22", 4.4, 4.8, 5.0, 5.4]])
+    monkeypatch.setattr(bm, "INVESTORS", {"berkshire hathaway inc": ("Berkshire Hathaway", "")})
+    path = tmp_path / "bigmoney.json"
+    full = bm.update(path, FakeEdgar(), date(2026, 12, 23))
+    old = json.loads(path.read_text("utf-8"))
+    for f in old["investors"]:
+        del f["compared"]
+        f["held"] = [row[:2] for row in f["held"]]
+    path.write_text(json.dumps(old), "utf-8")
+    again = bm.update(path, FakeEdgar(), date(2026, 12, 24))
+    assert again["investors"] == full["investors"]
+    assert any(len(row) == 4 for row in again["investors"][0]["held"])

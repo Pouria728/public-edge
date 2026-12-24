@@ -247,7 +247,10 @@ def update(path: Path, edgar: Edgar | None, today: date) -> dict:
         log.warning("yields kept as they were: %s", exc)
     period = due(today)
     late = {f["name"] for f in data["investors"] if f["period"] != period.isoformat()}
-    missing = len(data["investors"]) < len(INVESTORS)
+    # Some never fetched, or stored before holdings carried their change.
+    missing = len(data["investors"]) < len(INVESTORS) or any(
+        "compared" not in f for f in data["investors"]
+    )
     if edgar and (missing or (late and today <= period + GIVE_UP)):
         try:
             data["investors"] = fetch_investors(edgar, period, data["investors"])
