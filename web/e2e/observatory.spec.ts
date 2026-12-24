@@ -169,7 +169,7 @@ test("followed things stay on the list and say what changed", async ({ page }) =
   await page.evaluate(() => localStorage.setItem("public-edge:list", JSON.stringify([{ id: "passage:p1", seen: "+3%", at: "2026-01-05T00:00:00Z" }])));
   await page.reload();
   await page.getByRole("tab", { name: /My list\s*1/ }).click();
-  await expect(page.locator(".watch")).toContainText("Was +3% on 5 Jan");
+  await expect(page.locator(".watch")).toContainText("Was 3% more on 5 Jan");
   await page.getByRole("button", { name: "Mark as read" }).click();
   await expect(page.getByText("Nothing changed on your list of 1")).toBeVisible();
   await page.getByRole("button", { name: "Stop following Suez Canal" }).click();
@@ -183,7 +183,7 @@ test("a blockade that has lasted a year is still called unusual", async ({ page 
   await page.reload();
   await expect(page.locator(".subject")).toContainText("in 2019 to 2023 it was 100");
   await expect(page.locator(".read")).toContainText("This is no passing dip");
-  await expect(page.locator(".section", { hasText: "Compared with 2019 to 2023" })).toContainText("\u221265%");
+  await expect(page.locator(".section", { hasText: "Compared with 2019 to 2023" })).toContainText("65% fewer");
 });
 
 test("a company is tied to what moves its industry", async ({ page }) => {

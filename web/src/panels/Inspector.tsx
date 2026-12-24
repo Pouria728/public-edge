@@ -3,7 +3,7 @@ import { ActionIcon, Button, CopyButton, Tooltip } from "@mantine/core";
 import { AreaChart, BarChart, LineChart } from "@mantine/charts";
 import { IconArrowLeft, IconArrowsDiagonal, IconArrowsDiagonalMinimize2, IconQuote, IconScale } from "@tabler/icons-react";
 import type { DailyShips, Level, PassageState, Signal } from "../core/model";
-import { ago, count, day, money, nearDay, percent, portName, shortDay, shortName, signed } from "../core/format";
+import { ago, count, day, fewer, money, nearDay, percent, portName, shortDay, shortName, signed } from "../core/format";
 import { countryAt, km } from "../core/geo";
 import { locate } from "../core/locate";
 import { SOURCES, usePortCalls, type SourceId } from "../core/sources";
@@ -155,8 +155,8 @@ function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
         <Section title={p.lasting ? `Compared with ${p.lasting.from} to ${p.lasting.to}` : "Compared with its own year"}>
           <dl className="facts">
             <Fact label="Last week">{count(p.now)}</Fact><Fact label="Usual">{count(p.usual)}</Fact>
-            <Fact label={p.lasting ? "95% of the past year's weeks" : "Normal range"}>{count(p.low)} to {count(p.high)}</Fact><Fact label="Difference"><span className={`metric l${p.level}`}>{signed(p.change)}</span></Fact>
-            {kinds.map((x) => <Fact key={x.k} label={x.k === "tanker" ? "Tankers" : "Container ships"}>{count(x.now)}, {x.usual ? signed(x.now / x.usual - 1) : "no change"}</Fact>)}
+            <Fact label={p.lasting ? "95% of the past year's weeks" : "Normal range"}>{count(p.low)} to {count(p.high)}</Fact><Fact label="Difference"><span className={`metric l${p.level}`}>{fewer(p.change)}</span></Fact>
+            {kinds.map((x) => <Fact key={x.k} label={x.k === "tanker" ? "Tankers" : "Container ships"}>{count(x.now)}, {x.usual ? fewer(x.now / x.usual - 1) : "no change"}</Fact>)}
           </dl>
           <p className="hint">{p.lasting ? "The past year is at least a quarter away from the years before it, and so is the last week." : "Unusual means outside the range of 95% of the weeks in the year before. Holidays and weather can do that too."}</p>
         </Section>
@@ -216,7 +216,7 @@ function FundView({ id }: { id: string }) {
       <div className="columns">
         <Section title="Largest changes in the quarter" aside={<Out href={f.url}>SEC report</Out>}>
           {f.moves.map((m) => (
-            <div key={m.name + m.kind} className="pair"><Named name={m.name} under={dealWords(m)} /><span className="num">{m.value < 0 ? "\u2212" : "+"}{money(Math.abs(m.value))}</span></div>
+            <div key={m.name + m.kind} className="pair"><Named name={m.name} under={dealWords(m)} /><span className="num">{m.value < 0 ? "sold" : "bought"} {money(Math.abs(m.value))}</span></div>
           ))}
           {!f.moves.length && <p className="empty">No earlier report to compare with.</p>}
         </Section>

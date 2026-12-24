@@ -17,10 +17,13 @@ export function remember(keys: string[]) {
   try { localStorage.setItem(SEEN, JSON.stringify([...new Set([...keys, ...(seenBefore ?? [])])].slice(0, 1500))); } catch { /* private window */ }
 }
 
+/** Lists saved before the site wrote changes in words hold "\u221297%"; left alone they would all look changed. */
+const inWords = (seen: unknown) => (typeof seen !== "string" ? null : /^[+\u2212]0%$/.test(seen) ? "no change" : seen.replace(/^([+\u2212])([\d.]+%)$/, (_, s, n) => `${n} ${s === "+" ? "more" : "fewer"}`));
+
 export function read(raw: string | null): Watched[] {
   try {
     const list: unknown = JSON.parse(raw ?? "[]");
-    return Array.isArray(list) ? list.filter((w) => typeof w?.id === "string" && FOLLOWS.includes(w.id.split(":")[0])) : [];
+    return Array.isArray(list) ? list.filter((w) => typeof w?.id === "string" && FOLLOWS.includes(w.id.split(":")[0])).map((w) => ({ ...w, seen: inWords(w.seen) })) : [];
   } catch {
     return [];
   }

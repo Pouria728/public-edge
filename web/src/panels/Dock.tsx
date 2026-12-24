@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { SegmentedControl, Tooltip } from "@mantine/core";
 import { LineChart, Sparkline } from "@mantine/charts";
-import { count, money, monthName, percent, shortName, signed } from "../core/format";
+import { count, fewer, money, monthName, percent, shortName, signed } from "../core/format";
 import { useStore } from "../core/store";
 import { usePicture } from "../core/useWorld";
 import { betMove, side } from "../core/words";
@@ -37,9 +37,9 @@ function Passages() {
         return (
           <button key={s.passage.id} className={`line${selected === `passage:${s.passage.id}` ? " on" : ""}`} onClick={() => select(`passage:${s.passage.id}`)}>
             <span className="name">{s.passage.name}</span>
-            <Sparkline w={88} h={18} data={shape(p.weeks.slice(Math.max(6, end - 180), end + 1))} color={s.level === 2 ? "orange.5" : s.level ? "orange.2" : "gray.6"} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
+            <Sparkline w={56} h={18} data={shape(p.weeks.slice(Math.max(6, end - 180), end + 1))} color={s.level === 2 ? "orange.5" : s.level ? "orange.2" : "gray.6"} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
             <span className="num">{count(s.now)} <small>a day</small></span>
-            <span className={`num metric l${s.level}`}>{signed(s.change)}</span>
+            <span className={`num metric l${s.level}`}>{fewer(s.change)}</span>
           </button>
         );
       })}
@@ -178,7 +178,7 @@ function Rates() {
       <Today />
       <div className="rates">
         {([["3 months", 1], ["2 years", 2], ["10 years", 3], ["30 years", 4]] as const).map(([n, i]) => (
-          <div key={n}><small>{n}</small><b className="num">{now[i].toFixed(2)}%</b><small>{now[i] >= month[i] ? "+" : "\u2212"}{Math.abs(now[i] - month[i]).toFixed(2)} in a month</small></div>
+          <div key={n}><small>{n}</small><b className="num">{now[i].toFixed(2)}%</b><small>{now[i] >= month[i] ? "up" : "down"} {Math.abs(now[i] - month[i]).toFixed(2)} in a month</small></div>
         ))}
       </div>
       <p>{gap < 0 ? "Short loans cost more than long ones. That has often come before a recession." : `Lending for 10 years pays ${gap.toFixed(2)} points more than for 2 years, the normal order.`}</p>

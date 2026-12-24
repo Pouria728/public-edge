@@ -56,7 +56,7 @@ export default function Quarter() {
           { accessor: "name", title: "Share", render: (s) => { const t = tickerOf(s.name); return t ? <button className="cell" onClick={() => select(`stock:${t}`)}>{s.name} <small>{t}</small></button> : s.name; } },
           { accessor: "bought", title: "Bought", render: (s) => <Deals list={s.bought} /> },
           { accessor: "sold", title: "Sold", render: (s) => <Deals list={s.sold} /> },
-          { accessor: "net", title: "Together", textAlign: "right", render: (s) => <span className="num">{s.net < 0 ? "\u2212" : "+"}{money(Math.abs(s.net))}</span> },
+          { accessor: "net", title: "Together", textAlign: "right", render: (s) => <span className="num">{s.net < 0 ? "sold" : "bought"} {money(Math.abs(s.net))}</span> },
         ]}
       />
       <p className="hint">From the 150 largest holdings of each investor and what each sold. Dollars are the shares moved at the price on the last day of the quarter, not what was paid. These reports come out up to 45 days late, and Renaissance and Bridgewater trade thousands of shares by computer, so one more name on a list says little.</p>

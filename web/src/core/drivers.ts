@@ -1,7 +1,7 @@
 /** What outside the company moves its business, and how that looks today. */
 import type { Feed, Gauge } from "../types";
 import type { BetState, Level, PassageState } from "./model";
-import { count, signed } from "./format";
+import { count, fewer, signed } from "./format";
 import { side } from "./words";
 
 type Rule = { industry: string; bets?: string[]; passages?: string[]; gauges?: string[]; rates?: boolean; why: string };
@@ -31,7 +31,7 @@ export function drivers(group: string | undefined, bets: BetState[], states: Pas
   if (!rule) return null;
   const list: Driver[] = [
     ...(rule.bets ?? []).flatMap((c) => bets.filter((b) => b.market.code === c)).map((b) => ({ id: `bet:${b.market.code}`, name: `Funds' bet on ${b.market.name}`, text: `Usually ${side(b.usual)}`, value: side(b.now.net), level: b.level })),
-    ...(rule.passages ?? []).flatMap((n) => states.filter((s) => s.passage.name === n)).map((s) => ({ id: `passage:${s.passage.id}`, name: s.passage.name, text: `${count(s.now)} ships a day, ${s.lasting ? `in ${s.lasting.from} to ${s.lasting.to} it was` : "usually"} ${count(s.usual)}`, value: signed(s.change), level: s.level })),
+    ...(rule.passages ?? []).flatMap((n) => states.filter((s) => s.passage.name === n)).map((s) => ({ id: `passage:${s.passage.id}`, name: s.passage.name, text: `${count(s.now)} ships a day, ${s.lasting ? `in ${s.lasting.from} to ${s.lasting.to} it was` : "usually"} ${count(s.usual)}`, value: fewer(s.change), level: s.level })),
     ...(rule.gauges ?? []).flatMap((id) => economy.filter((g) => g.id === id)).map((g) => ({ id: null, name: g.name, text: `Against a year ago. Typical is ${signed(g.usual)}`, value: signed(g.change), level: g.level })),
   ];
   const now = yields.at(-1), month = yields.at(-22);

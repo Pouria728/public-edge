@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { BarChart } from "@mantine/charts";
 import type { BetState, PassageState, YearShips } from "../core/model";
-import { day, percent, signed } from "../core/format";
+import { day, fewer, percent, signed } from "../core/format";
 import { BET_GAP, betEpisodes, middle, priceRecord, SHIP_GAP, shipEpisodes, split, type Episode } from "../core/past";
 import { useBetHistory, usePassageHistory, usePrices } from "../core/sources";
 import { side } from "../core/words";
@@ -33,7 +33,7 @@ export function PassagePast({ p }: { p: PassageState }) {
         <>
           <Lasted {...found} since={h.data![186]?.date.slice(0, 4) ?? "2019"} />
           {found.earlier.slice(-4).reverse().map((e) => (
-            <div key={e.start} className="pair"><span>{month(e.start)}<small>Lasted {time(e.days)}</small></span><span className="num">{signed(e.peak)}<small>at its strongest</small></span></div>
+            <div key={e.start} className="pair"><span>{month(e.start)}<small>Lasted {time(e.days)}</small></span><span className="num">{fewer(e.peak)}<small>at its strongest</small></span></div>
           ))}
           <p className="hint">{found.earlier.length < FEW ? "Few examples, so read this as history, not as a rule. " : ""}A pause shorter than a week counts as the same episode. The cause may have been different each time.</p>
         </>

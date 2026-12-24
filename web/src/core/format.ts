@@ -9,9 +9,12 @@ export const monthName = (ym: string) => date(`${ym}-01`, { month: "short", year
 /** Never rounds "almost all" up to all: 99.7% stays 99.7%. */
 const points = (x: number) => { const p = Math.abs(x) * 100; return p > 99 && p < 100 ? Math.min(99.9, Math.round(p * 10) / 10) : Math.round(p); };
 export const percent = (x: number) => `${x < 0 ? "-" : ""}${points(x)}%`;
-export const signed = (x: number) => Math.round(x * 100) === 0 ? "0%" : `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${points(x)}%`;
+/** In words, because a minus sign beside a name reads as a dash: "down 97%". */
+export const signed = (x: number) => (Math.round(x * 100) === 0 ? "no change" : `${x > 0 ? "up" : "down"} ${points(x)}%`);
+/** For things one counts: "97% fewer". */
+export const fewer = (x: number) => (Math.round(x * 100) === 0 ? "no change" : `${points(x)}% ${x > 0 ? "more" : "fewer"}`);
 /** "+2730%" says less than "28 times as many". */
-export const grew = (x: number, of: string) => (x >= 1 ? `${x + 1 < 9.95 ? +(x + 1).toFixed(1) : Math.round(x + 1)} times as many ${of}` : `${signed(x)} ${of}`);
+export const grew = (x: number, of: string) => (x >= 1 ? `${x + 1 < 9.95 ? +(x + 1).toFixed(1) : Math.round(x + 1)} times as many ${of}` : Math.round(x * 100) === 0 ? `as many ${of}` : `${fewer(x)} ${of}`);
 export const portName = (n: string) => (/^port\b/i.test(n) ? n : `Port of ${n}`);
 export const shortName = (n: string) =>
   n.replace(/^United States of America$/, "United States").replace(/^United Kingdom.*/, "United Kingdom").replace(/ \(.*\)$/, "")

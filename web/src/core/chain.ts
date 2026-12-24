@@ -1,7 +1,7 @@
 /** Follows one event through the other sources. Every answer is read from data; none is a forecast. */
 import type { BetState, DailyShips, PassageState, Signal } from "./model";
 import { km } from "./geo";
-import { count, percent, signed } from "./format";
+import { count, fewer as share, percent } from "./format";
 import { weekly } from "./unusual";
 import { betMove, lastingFor, olderGap, plainSide, points, side } from "./words";
 
@@ -60,7 +60,7 @@ export function passageChain(p: PassageState, days: DailyShips[], states: Passag
   const detour = routes.filter((s) => (fewer ? s.change >= 0.08 : s.change <= -0.08));
   if (names) steps.push({ ask: "Are they going another way?", sign: detour.length > 0,
     answer: !names.length ? "There is no other sea route that we count."
-      : `${detour.length ? "Perhaps. " : "No sign of it. "}${list(routes.map((r) => `${r.passage.name} is at ${signed(r.change)}`))} against ${p.lasting ? "what it had before" : "its usual traffic"}.`,
+      : `${detour.length ? "Perhaps. " : "No sign of it. "}${list(routes.map((r) => `${r.passage.name} has ${Math.round(r.change * 100) === 0 ? "as many ships as" : `${share(r.change)} ships than`} ${p.lasting ? "before" : "usual"}`))}.`,
     go: routes[0] && { id: `passage:${(detour[0] ?? routes[0]).passage.id}`, label: (detour[0] ?? routes[0]).passage.name } });
 
   const goods = p.passage.industries.flatMap((g) => (GOODS[g] ? [GOODS[g]] : []));
@@ -99,7 +99,7 @@ export function betChain(b: BetState, bets: BetState[], states: PassageState[]):
   const carries = states.filter((s) => s.passage.industries.some((g) => GOODS[g]?.family.includes(b.market.code)));
   const odd = carries.filter((s) => s.level).sort((x, y) => y.usual - x.usual);
   if (carries.length) steps.push({ ask: "Is its transport disturbed?", sign: odd.length > 0,
-    answer: odd.length ? `Traffic is unusual at ${list(odd.slice(0, 3).map((s) => `${s.passage.name} (${signed(s.change)})`))}, where such goods pass.` : `No. All ${carries.length} passages that carry it look normal.`,
+    answer: odd.length ? `Traffic is unusual at ${list(odd.slice(0, 3).map((s) => `${s.passage.name} (${share(s.change)} ships)`))}, where such goods pass.` : `No. All ${carries.length} passages that carry it look normal.`,
     go: odd[0] && { id: `passage:${odd[0].passage.id}`, label: odd[0].passage.name } });
   const n = steps.filter((s) => s.sign).length;
   return { steps, read: !b.level ? "The bet is within its normal range." : n >= 2 ? "Several sources moved together. That deserves a closer look at the cause." : n ? "One other source moved too. Not yet a pattern." : "The bet stands alone. Nothing else here supports it yet." };

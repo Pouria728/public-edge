@@ -113,7 +113,7 @@ describe("a lasting change", () => {
 describe("company drivers", () => {
   const passage = { passage: { id: "x", name: "Taiwan Strait" }, now: 90, usual: 120, change: -0.25, level: 1 } as never;
   it("links an industry only to what was measured", () => {
-    expect(drivers("chips", [], [passage], [], [])?.list).toMatchObject([{ id: "passage:x", value: "\u221225%", level: 1 }]);
+    expect(drivers("chips", [], [passage], [], [])?.list).toMatchObject([{ id: "passage:x", value: "25% fewer", level: 1 }]);
     expect(drivers("chips", [], [], [], [])).toBeNull();
     expect(drivers(undefined, [], [passage], [], [])).toBeNull();
   });
@@ -132,7 +132,7 @@ describe("what the five test readers stumbled over", () => {
     expect(b(20, 5)).toBe("Funds' bet on Oil is unusually positive");
     expect(b(-9, 4, "lowest")).toBe("Funds' bet on Oil is the most negative in 3 years");
   });
-  it("does not round almost all to all", () => expect([signed(-0.997), percent(0.9999), signed(-1), signed(27.3)]).toEqual(["\u221299.7%", "99.9%", "\u2212100%", "+2730%"]));
+  it("does not round almost all to all", () => expect([signed(-0.997), percent(0.9999), signed(-1), signed(27.3)]).toEqual(["down 99.7%", "99.9%", "down 100%", "up 2730%"]));
   it("keeps the date in the address", () => {
     const hash = hashFor("passage:x", 30, "2026-12-23");
     expect(hash).toBe("#/passage:x?date=2026-11-23");
@@ -266,14 +266,14 @@ describe("helpers", () => {
     expect(line.every((p, i) => !i || Math.abs(p[0] - line[i - 1][0]) < 90)).toBe(true);
   });
   it("writes numbers for people", () => {
-    expect([money(253_000), money(999_900_000), money(3.1e12), signed(-0.274)]).toEqual(["$253k", "$1.0B", "$3.1T", "\u221227%"]);
+    expect([money(253_000), money(999_900_000), money(3.1e12), signed(-0.274)]).toEqual(["$253k", "$1.0B", "$3.1T", "down 27%"]);
     expect(ago("2026-12-23T10:00:00Z", Date.parse("2026-12-23T12:00:00Z"))).toBe("2 h ago");
   });
 });
 
 describe("then and now", () => {
   it("words large growth as a multiple", () => {
-    expect([grew(27.3, "shares"), grew(1.5, "shares"), grew(0.98, "shares"), grew(-0.28, "shares")]).toEqual(["28 times as many shares", "2.5 times as many shares", "+98% shares", "\u221228% shares"]);
+    expect([grew(27.3, "shares"), grew(1.5, "shares"), grew(0.98, "shares"), grew(-0.28, "shares")]).toEqual(["28 times as many shares", "2.5 times as many shares", "98% more shares", "28% fewer shares"]);
   });
   it("knows which links need the long timeline", () => {
     expect([spanFor(90), spanFor(91), firstDay("change:2026-03-01"), firstDay("change:x"), firstDay("passage:p1")]).toEqual([90, 365, "2026-03-01", null, null]);

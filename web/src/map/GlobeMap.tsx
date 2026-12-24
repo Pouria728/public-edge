@@ -51,7 +51,7 @@ export default function GlobeMap() {
         const r = 0.22 * Math.sqrt(n);
         return point(s.lon! + r * Math.cos(n * 2.4), s.lat! + r * Math.sin(n * 2.4), {
           id: s.id, title: s.title, detail: s.detail, level: s.level, icon: `${s.layer}-${s.level}`,
-          name: s.layer === "shipping" ? s.data.passage.name : s.layer === "insider" ? s.data.company : "", metric: s.metric,
+          name: s.layer === "shipping" ? s.data.passage.name : s.layer === "insider" ? s.data.company : "", says: s.layer === "shipping" ? (Math.round(s.data.change * 100) === 0 ? "as many ships as usual" : `${s.metric} ships`) : s.layer === "insider" ? `insiders bought ${s.metric}` : "",
           order: -s.level * 10 - (s.layer === "shipping" ? 5 : 0),
         });
       }),
@@ -172,7 +172,7 @@ export default function GlobeMap() {
               <Layer id="chosen" type="circle" filter={["==", ["get", "id"], selected ?? ""]} paint={{ "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5, "circle-radius": 14 }} />
               <Layer id="marks" type="symbol" layout={{ "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, 0.42, 0.86], 5, ["match", ["get", "level"], 0, 0.7, 0.95]], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] }} paint={{ "icon-opacity": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, ["case", ["==", ["get", "icon"], "earth-0"], 0.28, 0.6], 1], 5, 1] }} />
               <Layer id="mark-names" type="symbol" filter={["all", ["!=", ["get", "name"], ""], [">=", ["get", "level"], ["step", ["zoom"], 1, 4, 0]]]}
-                layout={{ "text-field": ["concat", ["get", "name"], "  ", ["get", "metric"]], "text-font": ["Noto Sans Regular"], "text-size": 11.5, "text-anchor": "left", "text-offset": [1.1, 0], "symbol-sort-key": ["get", "order"], "text-optional": true }}
+                layout={{ "text-field": ["format", ["get", "name"], {}, "\n", {}, ["get", "says"], { "font-scale": 0.94, "text-color": ["match", ["get", "level"], 2, HEAT[2], 1, HEAT[1], "#8a919e"] }], "text-font": ["Noto Sans Regular"], "text-size": 11.5, "text-anchor": "left", "text-justify": "left", "text-max-width": 16, "text-offset": [1.1, 0], "symbol-sort-key": ["get", "order"], "text-optional": true }}
                 paint={{ "text-color": ["match", ["get", "level"], 2, "#ffd9c2", 1, "#f3e3cf", "#aab1bd"], "text-halo-color": "rgba(9,10,12,0.92)", "text-halo-width": 1.6 }} />
             </Source>
           </>
