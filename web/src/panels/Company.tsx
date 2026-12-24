@@ -37,10 +37,11 @@ export function useTickerOf() {
 }
 
 /** What a fund holds of a company, and what it did with it in its last reported quarter. */
-export function stake(f: Investor, name: string): { value: number; move: string } | null {
+export function stake(f: Investor, name: string): { value: number; left: boolean; move: string } | null {
   const h = f.held.find((x) => sameName(x[0]) === name), d = deals(f).get(name);
   if (!h && !d) return null;
-  return { value: h?.[1] ?? 0, move: d ? dealWords(d) : f.compared ? "No real change in the quarter" : "" };
+  // Part of it was sold and the rest is too small for the list: that is not "nothing left".
+  return { value: h?.[1] ?? 0, left: !!h || d?.kind !== "sold out", move: d ? dealWords(d) : f.compared ? "No real change in the quarter" : "" };
 }
 
 /** What would otherwise take a search in several SEC systems, for one company. */
@@ -67,8 +68,8 @@ export function CompanyFile({ ticker, except }: { ticker: string; except?: strin
       {owners.map(({ f, value, move }) => (
         <button key={f.id} className="pair own" onClick={() => select(`fund:${f.id}`)}><span>{f.name} owns it<small>{move || f.person}</small></span><span className="num">{money(value)}<small>{value / f.total < 0.01 ? "under 1%" : percent(value / f.total)} of its portfolio</small></span></button>
       ))}
-      {sold.map(({ f, move }) => (
-        <button key={f.id} className="pair own" onClick={() => select(`fund:${f.id}`)}><span>{f.name} owned it<small>{f.person}</small></span><span className="num">{move.split(",")[0]}</span></button>
+      {sold.map(({ f, move, left }) => (
+        <button key={f.id} className="pair own" onClick={() => select(`fund:${f.id}`)}><span>{f.name} {left ? "still owns some" : "owned it"}<small>{left ? "Not among its 150 largest holdings" : f.person}</small></span><span className="num">{move.split(",")[0]}{left && <small>{move.split(", ")[1]}</small>}</span></button>
       ))}
       <p className="hint">{funds.length ? (owners.length ? "" : `We did not find it among the 150 largest holdings of the ${funds.length} investors we follow. `) : back ? "The portfolio reports we hold came out after this day. " : "Large investors' holdings are added by the next nightly update. "}{file.data && `Insider records to ${day(file.data.through)}.`}</p>
       {alerts.map((o) => <SignalRow key={o.id} s={o} />)}

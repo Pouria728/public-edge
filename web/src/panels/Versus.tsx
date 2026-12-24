@@ -73,7 +73,7 @@ export default function Versus({ list }: { list: string }) {
                   {row("Unusual purchases", (c) => <span className={`l${c.alerts ? 1 : 0}`}>{c.alerts || "None"}</span>)}
                   {row("Last purchase on file", (c) => (c.last ? day(c.last) : c.none))}
                   {row("Largest since 2006", (c) => (c.best ? money(c.best) : c.none))}
-                  {held.map((f) => row(f.name, (c) => { const o = c.owners.get(f.id); return o ? <>{o.value ? money(o.value) : "Nothing left"}<small className="under">{[o.move, o.value ? `${o.share < 0.01 ? "Under 1%" : percent(o.share)} of its portfolio` : ""].filter(Boolean).join(". ")}</small></> : <span className="faint">Not found</span>; }))}
+                  {held.map((f) => row(f.name, (c) => { const o = c.owners.get(f.id); return o ? <>{o.value ? money(o.value) : o.left ? "Some left" : "Nothing left"}<small className="under">{[o.move, o.value ? `${o.share < 0.01 ? "Under 1%" : percent(o.share)} of its portfolio` : ""].filter(Boolean).join(". ")}</small></> : <span className="faint">Not found</span>; }))}
                 </tbody>
               </table>
             </div>

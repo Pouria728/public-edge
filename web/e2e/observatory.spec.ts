@@ -356,6 +356,17 @@ test("the quarter of all large investors is one table that leads to the companie
   expect(errors).toEqual([]);
 });
 
+test("a holding that was only partly sold is not called gone", async ({ page }) => {
+  await page.route("**/data/feed.json", async (r) => {
+    const f = await (await r.fetch()).json();
+    f.investors = [{ ...f.investors[0], held: [], moves: [], gone: [["Exxon Mobil", -1e8, -0.6], ["Occidental Petroleum", -2e8, null]] }];
+    await r.fulfill({ json: f });
+  });
+  await open(page, "#/versus:OXY,XOM");
+  await expect(page.locator(".versus")).toContainText("Nothing left");
+  await expect(page.locator(".versus")).toContainText("Some left");
+});
+
 test("the keyboard alone adds the right company, and unknown tickers are named", async ({ page }) => {
   await open(page, "#/versus:OXY,ZZZZQ");
   await expect(page.getByText(/no US company with the ticker ZZZZQ/)).toBeVisible();
