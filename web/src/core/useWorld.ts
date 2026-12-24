@@ -8,7 +8,7 @@ import { betState, passageState, spellStart, tradeShifts, weekly, withLasting } 
 import { addDays, count, iso, money, percent, shortName } from "./format";
 import { misplaced } from "./geo";
 import { useStore } from "./store";
-import { betTitle, lastingFor, side } from "./words";
+import { betTitle, lastingFor, olderGap, side } from "./words";
 import { remember, seenBefore } from "./saved";
 
 /** A thing is new when this browser never showed it at this level, not merely when it is recent. */
@@ -19,12 +19,12 @@ export const isNew = (s: Signal) => !!seenBefore && s.level > 0 && !seenBefore.h
 export const isFresh = (s: Signal, window: number) => !s.since || s.since > addDays(s.time.slice(0, 10), -window);
 
 function passageSignal(p: PassageState, since?: string): Signal {
-  const less = p.change < 0;
+  const less = p.change < 0, gap = olderGap(p);
   return {
     id: `passage:${p.passage.id}`, layer: "shipping", data: p, level: p.level, time: p.through, since,
     lat: p.passage.lat, lon: p.passage.lon, metric: `${less ? "\u2212" : "+"}${percent(Math.abs(p.change))}`,
     title: p.level ? `${percent(Math.abs(p.change))} ${less ? "fewer" : "more"} ships than ${p.lasting ? "normal" : "usual"}${p.lasting ? ` ${lastingFor(p.lasting.since)}` : ""}, ${p.passage.name}` : `${p.passage.name}, normal traffic`,
-    detail: `${count(p.now)} ships a day in the last week, ${p.lasting ? `in ${p.lasting.from} to ${p.lasting.to} it was` : "usually"} ${count(p.usual)}${p.record && p.level ? `. The ${p.record === "lowest" ? "quietest" : "busiest"} week in a year` : ""}`,
+    detail: `${count(p.now)} ships a day in the last week, ${p.lasting ? `in ${p.lasting.from} to ${p.lasting.to} it was` : "usually"} ${count(p.usual)}${p.record && p.level ? `. The ${p.record === "lowest" ? "quietest" : "busiest"} week in a year` : ""}${gap ? `. Like the rest of the past year, that is ${gap}` : ""}`,
   };
 }
 

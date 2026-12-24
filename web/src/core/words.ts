@@ -1,8 +1,16 @@
-import type { BetState } from "./model";
-import { monthName } from "./format";
+import type { BetState, PassageState } from "./model";
+import { monthName, percent } from "./format";
 
-/** "since Mar 2026", or "for over a year" when it began before the days we hold. */
-export const lastingFor = (since: string | null) => (since ? `since ${monthName(since.slice(0, 7))}` : "for over a year");
+/** "since Mar 2026", or "since 2024" when only the yearly averages reach that far. */
+export const lastingFor = (since: string | null) => (since ? `since ${since.length === 4 ? since : monthName(since.slice(0, 7))}` : "for over a year");
+
+/** A passage can be normal for the past year while that whole year is lower than the years before. */
+export function olderGap(p: PassageState): string | null {
+  if (p.level || !p.before || !p.older) return null;
+  const now = p.now / p.before - 1, year = p.usual / p.before - 1;
+  return Math.min(Math.abs(now), Math.abs(year)) >= 0.15 && now > 0 === year > 0 ? `${percent(Math.abs(now))} ${now < 0 ? "below" : "above"} ${p.older.from} to ${p.older.to}` : null;
+}
+export const points = (x: number) => { const n = Math.abs(x).toFixed(0); return `${n} ${n === "1" ? "point" : "points"}`; };
 
 export const side = (net: number) => (Math.round(net) === 0 ? "even" : `${Math.abs(net).toFixed(0)}% ${net < 0 ? "short" : "long"}`);
 
@@ -20,7 +28,8 @@ export function betTitle(b: BetState) {
 
 /** How far the net bet moved in four weeks, in points. This is where fast money is going. */
 export function betMove(b: BetState): number {
-  const then = Date.parse(b.now.date) - 28 * 864e5;
-  const old = b.market.weeks.slice(0, b.at + 1).findLast((w) => Date.parse(w.date) <= then);
-  return old ? b.now.net - old.net : 0;
+  // Holidays move a report by a day or two, so take the one nearest to four weeks back.
+  const off = (w: { date: string }) => Math.abs(Date.parse(b.now.date) - Date.parse(w.date) - 28 * 864e5);
+  const old = b.market.weeks.slice(Math.max(0, b.at - 8), b.at).reduce<(typeof b.now) | null>((a, w) => (!a || off(w) < off(a) ? w : a), null);
+  return old && off(old) <= 5 * 864e5 ? b.now.net - old.net : 0;
 }

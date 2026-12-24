@@ -166,3 +166,8 @@ kbd { font: 11px var(--mono); color: var(--faint); }
 .versus-box { overflow-x: auto; } .versus { width: 100%; border-collapse: collapse; } .versus th, .versus td { padding: 6px 10px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-weight: 400; }
 .versus tbody th { color: var(--faint); font-size: 12px; } .versus td { min-width: 92px; }
 .then > div { display: contents; } .grid4 button:focus-visible span:first-child { outline: 1px solid var(--soft); outline-offset: 2px; }
+.link { padding-block: 4px; } .link.same { padding: 0; font-size: inherit; color: inherit; text-align: left; } .link.lead { display: block; margin: 0 14px 4px; }
+.deal { display: block; } .deal + .deal { margin-top: 4px; } .deal small { display: block; } .calm { margin: 10px 0 0; color: var(--soft); font-size: 12.5px; }
+.maplibregl-ctrl-attrib, .rates small { font-size: 11.5px; }
+.filters.quarter { display: flex; flex-wrap: wrap; } .filters.quarter > :first-child { flex: none; } .filters.quarter > :last-child { flex: 1 1 140px; }
+.versus th, .versus td { padding-right: 5px; } .versus td { min-width: 76px; overflow-wrap: anywhere; }

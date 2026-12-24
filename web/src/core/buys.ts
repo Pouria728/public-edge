@@ -20,6 +20,14 @@ export function pick(rows: Buy[], f: Filter, asOf: string) {
   return rows.filter((b) => b.filed <= asOf && b.filed >= from && b.value >= Number(f.min) && (!f.industry || b.industry === f.industry) && (!f.unusual || b.unusual) && (!words.length || hit(b)));
 }
 
+/** What was on file on a chosen day. The company list only knows today, so later purchases are taken out. */
+export function onFile(row: [name: string, last?: string, best?: number] | undefined, buys: Buy[], asOf: string) {
+  const [, last, best] = row ?? [];
+  const later = buys.filter((b) => b.filed > asOf);
+  if (!last || last <= asOf) return { last, best, known: true };
+  return { last: buys.find((b) => b.filed <= asOf)?.filed, best: later.every((b) => b.value < (best ?? 0)) ? best : undefined, known: false };
+}
+
 type File = { since: string; through: string; columns: (keyof Buy)[]; rows: (string | number | null)[][] };
 
 /** Every insider purchase since the daily files begin. Loaded only when somebody asks for it. */

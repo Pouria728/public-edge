@@ -129,7 +129,7 @@ def money(x: float) -> str:
         return f"${x / 1e9:.1f} billion"
     if x >= 999_500:
         return f"${x / 1e6:.1f} million"
-    return f"${round(x / 1e3):,}k"
+    return f"${int(x / 1e3 + 0.5):,}k"  # a half goes up, as on the site
 
 
 def headline(company: str, purchases: list[dict]) -> str:

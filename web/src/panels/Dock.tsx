@@ -80,6 +80,7 @@ function Mood() {
   if (!m) return insider.isError ? <Broken /> : <p className="empty">Reading insider reports</p>;
   return (
     <div className="mood">
+      <Today />
       <p>
         <b className={m.status === "normal" ? "" : "loud"}>{percent(m.buyer_share)}</b> of insiders who traded in {monthName(m.month)} were buying. Usual is {percent(m.usual)}, so this is {m.status === "normal" ? "normal" : m.status}.
       </p>
@@ -155,6 +156,7 @@ function Investors() {
   return (
     <div className="table scroll">
       <Today />
+      <button className="link lead" onClick={() => select("quarter")}>Which shares did several of them buy or sell?</button>
       {list.map((f) => (
         <button key={f.id} className="line shift" onClick={() => select(`fund:${f.id}`)}>
           <span className="name">{f.name} <small>{f.person}</small></span><span className="num">{money(f.total)}</span><span />

@@ -69,19 +69,19 @@ insider rules below have been tested against prices.
 | Top executive | the CEO or CFO spends more than $1 million |
 
 Left out: trades scheduled in advance (10b5-1 plans), share plans and offerings (several people,
-same day, same price), funds and blank-check companies, newly listed companies, typing errors.
+same day, same price), funds and blank-check companies, newly listed companies, typing errors. A purchase reported by two people counts once.
 
 ## Do these alerts matter? Tested on 20 years
 
 The same code that runs every night was run over 309,321 purchases (2006 to Q3 2026) and found
-6,139 alerts. Each one with price history was compared with its **10 most similar stocks** on the
+6,103 alerts. Each one with price history was compared with its **10 most similar stocks** on the
 same day (trading volume, volatility, price level, past 3-month move). 50% is a coin flip.
 
 | Window | Alerts that beat similar stocks | 95% interval |
 |---|---|---|
-| Around the day it became public | **72%** (n = 3,674) | 70% to 74% |
+| Around the day it became public | **72%** (n = 3,657) | 70% to 74% |
 | Next month | 50% | 48% to 52% |
-| Next 12 months | 51% (n = 3,381) | 49% to 52% |
+| Next 12 months | 51% (n = 3,365) | 49% to 52% |
 
 - **The news moves the price, and it does so at once.** The result holds in 2007-2018 (70%) and in
   2019-2026 (74%).

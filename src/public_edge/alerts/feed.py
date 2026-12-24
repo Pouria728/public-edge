@@ -285,17 +285,22 @@ def export(state: State, evidence: dict, today: date) -> dict:
     }
 
 
-def companies(state: State) -> dict:
-    """Every US company with insider reports: ticker -> name, last purchase, largest one."""
-    b = state.buys[state.buys["planned"].fillna(0) != 1]
-    # One report at a time, as in the 20-year history: adding up a day would not compare.
-    recent = b.groupby("cik").agg(last=("filed", "max"), best=("value", "max"))
-    # Tickers are handed on to other companies. Only companies seen lately have an industry
-    # code, so they come first; then the one seen last.
+def _today(state: State) -> pd.DataFrame:
+    """The company behind each ticker now. Tickers are handed on to other companies: only those
+    seen lately have an industry code, so they come first; then the one seen last."""
     c = state.companies
     seen = c["last"].fillna("").astype(str).str[:10].combine(c["first_filed"].astype(str), max)
     c = c.assign(live=c["sic"].fillna("") != "", seen=seen).sort_values(["live", "seen"])
-    c = c[c["ticker"].str.fullmatch(r"[A-Z]{1,5}(\.[A-Z])?")].drop_duplicates("ticker", keep="last")
+    usable = c["ticker"].str.fullmatch(r"[A-Z]{1,5}(\.[A-Z])?") & ~c["ticker"].isin(["NONE", "NA"])
+    return c[usable].drop_duplicates("ticker", keep="last")
+
+
+def companies(state: State) -> dict:
+    """Every US company with insider reports: ticker -> name, last purchase, largest one."""
+    b = _shown(state)
+    # One report at a time, as in the 20-year history: adding up a day would not compare.
+    recent = b.groupby("cik").agg(last=("filed", "max"), best=("value", "max"))
+    c = _today(state)
     rows = {}
     for cik, ticker, name, best, last in zip(
         c["cik"], c["ticker"], c["company"], c["best"], c["last"], strict=True
@@ -319,16 +324,42 @@ PURCHASE_COLUMNS = ["filed", "traded", "ticker", "company", "industry", "person"
 PURCHASE_COLUMNS += ["value", "price", "unusual", "cik", "accession"]
 
 
+def _shown(state: State) -> pd.DataFrame:
+    """The purchases the site lists: each once, under the right company, without typing errors."""
+    b = state.buys
+    b = b[(b["planned"].fillna(0) != 1) & (b["value"] >= PURCHASE_MIN) & (b["shares"] > 0)]
+    b = b[b["value"] <= rules.MAX_VALUE]
+    b = b[b["company"].map(rules.is_business).astype(bool)]
+    best = dict(zip(state.companies["cik"], state.companies["best"].fillna(0), strict=True))
+    price = b["value"] / b["shares"]
+    sudden = [
+        rules._implausible(v, best.get(k, 0)) for k, v in zip(b["cik"], b["value"], strict=True)
+    ]
+    berkshire = b["cik"] == 1067983  # the one share that really costs hundreds of thousands
+    b = b[
+        ~((price > 20_000) & ~berkshire)
+        & ~((price > 1_000) & pd.Series(sudden, b.index, dtype=bool))
+    ]
+    # Some reports carry another company's ticker by mistake, so the company number decides.
+    names = dict(zip(state.companies["cik"], state.companies["company"], strict=True))
+    ours = dict(zip(state.companies["cik"], state.companies["ticker"].fillna(""), strict=True))
+    owner = _today(state).set_index("ticker")["company"].to_dict()
+    b = b.assign(
+        ticker=[ours.get(k) or t for k, t in zip(b["cik"], b["ticker"].fillna(""), strict=True)]
+    )
+    same = [
+        t in owner and _start(owner[t]) == _start(names.get(k, n))
+        for k, t, n in zip(b["cik"], b["ticker"], b["company"], strict=True)
+    ]
+    b = b[pd.Series(same, b.index, dtype=bool)].sort_values(["filed", "accession"])
+    return b[~rules.joint_reports(b)]
+
+
 def purchases(state: State) -> dict:
     """Every insider purchase of at least $10,000 since the daily files begin, for the table on
     the site and the company pages. Rows are lists, because there are thousands of them."""
-    b = state.buys
-    ticker = b["ticker"].fillna("")
-    usable = ticker.str.fullmatch(r"[A-Z]{1,5}(\.[A-Z])?") & ~ticker.isin(["NONE", "NA"])
-    b = b[usable & (b["planned"].fillna(0) != 1) & (b["value"] >= PURCHASE_MIN) & (b["shares"] > 0)]
-    b = b[[rules.is_business(n) for n in b["company"]]]
+    b = _shown(state).sort_values(["filed", "value"], ascending=False)
     shown = {p["accession"] for a in state.alerts().to_dict("records") for p in a["purchases"]}
-    b = b[b["value"] <= rules.MAX_VALUE].sort_values(["filed", "value"], ascending=False)
     sic = dict(zip(state.companies["cik"], state.companies["sic"], strict=True))
     names = dict(zip(state.companies["cik"], state.companies["company"], strict=True))
     return {

@@ -51,8 +51,9 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
         <List.Item>a CEO or CFO spends more than $1 million.</List.Item>
       </List>
       <Text size="sm">
-        We leave out purchases that were scheduled in advance, company share plans, investment funds and obvious
-        typing errors. We also leave out insider <b>sales</b>: when we tested them, prices barely reacted.
+        We leave out purchases that were scheduled in advance, company share plans (three or more people, same day,
+        same price), shares of investment funds, companies with less than a year of reports, and obvious typing
+        errors. One purchase reported by two people, such as a fund and its manager, counts once. We also leave out insider <b>sales</b>: when we tested them, prices barely reacted.
       </Text>
       <Text size="sm" fw={600}>
         Do these alerts move the price? Share of {n.toLocaleString("en-US")} past alerts that did better than 10
@@ -74,7 +75,10 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
       </Text>
       <Text size="xs" c="dimmed">
         Limits: only companies that still trade today have price history, so failed companies are missing. Trading
-        costs are not included.
+        costs are not included. Of all alerts, {n.toLocaleString("en-US")} could be tested: the others had no price
+        history, a price under $1 or almost no trading. Similar stocks are the 10 closest in size of trading, price
+        swings, price and gain over the past three months, without an alert of their own. We compare with the middle
+        one of them, from the first closing price after the report was public.
       </Text>
     </Stack>
   );

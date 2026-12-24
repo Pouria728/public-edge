@@ -90,8 +90,18 @@ def _implausible(value: float, previous_best: float) -> bool:
     return value >= JUMP_VALUE and previous_best < JUMP_FROM
 
 
+def joint_reports(df: pd.DataFrame) -> pd.Series:
+    """True for a repeat of one purchase. A fund and its manager, or a couple, each report the same
+    shares: same company, day, number, price and holding afterwards. It is still one purchase."""
+    same = ["cik", "trade_date", "shares", "value", "owned_after"]
+    # Someone who owned nothing before may match a colleague by chance, so those are kept.
+    return df.duplicated(same) & (df["owned_after"] > df["shares"])
+
+
 def eligible(buys: pd.DataFrame, first_seen: dict[int, pd.Timestamp]) -> pd.DataFrame:
-    """Keep purchases that look like a personal decision to invest in an operating company."""
+    """Keep purchases that look like a personal decision to invest. Column `business` is False for
+    funds and blank-check companies: they never raise an alert, but a company that used to be one
+    (Energy Services Acquisition Corp.) keeps those years in its history."""
     df = buys.copy()
     for col in ("filed", "trade_date"):
         df[col] = pd.to_datetime(df[col])
@@ -103,10 +113,12 @@ def eligible(buys: pd.DataFrame, first_seen: dict[int, pd.Timestamp]) -> pd.Data
         & df["value"].between(GROUP_MIN_EACH, MAX_VALUE)
     ]
     names = {n: is_business(n) for n in df["company"].unique()}
-    df = df[df["company"].map(names) & ~df["sic"].fillna("").astype(str).isin(_FUND_SICS)]
+    fund = df["sic"].fillna("").astype(str).isin(_FUND_SICS)
+    df["business"] = df["company"].map(names).astype(bool) & ~fund
     age = (df["filed"] - df["cik"].map(first_seen)).dt.days
     df = df[age >= MIN_COMPANY_AGE_DAYS]
     df = df.sort_values(["filed", "accession"])
+    df = df[~joint_reports(df)]
     price = (df["value"] / df["shares"]).round(2)
     # Against the company's earlier purchases only, so nothing later is used.
     usual = price.groupby(df["cik"]).transform(lambda p: p.expanding().median().shift())
@@ -138,6 +150,9 @@ def find_alerts(
     for row in df.itertuples(index=False):
         cik, filed, value = row.cik, row.filed, float(row.value)
         if _implausible(value, best[cik]):
+            continue
+        if not row.business:
+            best[cik], last[cik] = max(best[cik], value), filed
             continue
         age = (filed - first_seen[cik]).days
         window = recent[cik]

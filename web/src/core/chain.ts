@@ -3,7 +3,7 @@ import type { BetState, DailyShips, PassageState, Signal } from "./model";
 import { km } from "./geo";
 import { count, percent, signed } from "./format";
 import { weekly } from "./unusual";
-import { betMove, lastingFor, plainSide, side } from "./words";
+import { betMove, lastingFor, olderGap, plainSide, points, side } from "./words";
 
 type Link = { id: string; label: string };
 export type Step = { ask: string; answer: string; sign: boolean; go?: Link; more?: Link[] };
@@ -44,7 +44,7 @@ export function byType(days: DailyShips[]) {
   });
 }
 
-export function passageChain(p: PassageState, days: DailyShips[], states: PassageState[], bets: BetState[], signals: Signal[]): Chain {
+export function passageChain(p: PassageState, days: DailyShips[], states: PassageState[], bets: BetState[], signals: Signal[], natureKnown = true): Chain {
   const fewer = p.change < 0;
   const steps: Step[] = [];
 
@@ -52,7 +52,7 @@ export function passageChain(p: PassageState, days: DailyShips[], states: Passag
   const types = byType(days).map((t) => (old ? { ...t, usual: old[t.name] } : t)).map((t) => ({ ...t, diff: t.now - t.usual })).sort((a, b) => (fewer ? a.diff - b.diff : b.diff - a.diff));
   const lead = types[0];
   steps.push({ ask: fewer ? "Which ships are missing?" : "Which ships are coming?", sign: false,
-    answer: `Mostly ${lead.name}: ${count(lead.now)} a day, ${p.lasting ? "earlier" : "usually"} ${count(lead.usual)}.` });
+    answer: `Mostly ${lead.name}: ${count(lead.now)} a day, ${p.lasting ? "earlier" : "usually"} ${count(lead.usual)}.${p.change <= -0.5 ? " Ships that switch off their position signal are not counted, as often happens near a conflict, so the true number can be higher." : ""}` });
 
   const names = DETOUR[p.passage.name];
   // A lasting change has to be compared with the same older years on every route.
@@ -71,13 +71,14 @@ export function passageChain(p: PassageState, days: DailyShips[], states: Passag
   const moving = linked.filter((b) => Math.abs(betMove(b)) >= 3 || b.level);
   const shown = [...new Set([...linked.slice(0, 1), ...moving])].slice(0, 3);
   if (linked.length) steps.push({ ask: "Is fast money moving in those goods?", sign: moving.length > 0,
-    answer: `${moving.length ? "Yes, though it can have any reason" : "No"}. ${shown.map((b) => `${b.market.name}: ${plainSide(b.now.net)}, usually ${plainSide(b.usual)}, ${Math.abs(betMove(b)) < 1 ? "unchanged" : `${Math.abs(betMove(b)).toFixed(0)} points towards a ${betMove(b) > 0 ? "rise" : "fall"}`} in four weeks`).join(". ")}.`,
+    answer: `${moving.length ? "Yes, though it can have any reason" : "No"}. ${shown.map((b) => `${b.market.name}: ${plainSide(b.now.net)}, usually ${plainSide(b.usual)}, ${Math.abs(betMove(b)) < 1 ? "unchanged" : `${points(betMove(b))} towards a ${betMove(b) > 0 ? "rise" : "fall"}`} in four weeks`).join(". ")}.`,
     more: shown.map((b) => ({ id: `bet:${b.market.code}`, label: b.market.name })) });
 
   const near = signals.filter((s) => s.layer === "earth" && s.level && s.lat != null && km(p.passage, s) < 1000).sort((a, b) => km(p.passage, a) - km(p.passage, b))[0];
-  steps.push({ ask: "Is nature in the way?", sign: !!near, answer: near ? `${near.title}, ${Math.round(km(p.passage, near))} km away.` : "No strong storm or earthquake within 1,000 km.", go: near && { id: near.id, label: "Open" } });
+  steps.push({ ask: "Is nature in the way?", sign: !!near, answer: near ? `${near.title}, ${Math.round(km(p.passage, near))} km away.` : !natureKnown ? "We could not check: the earthquake or storm source did not answer." : "No strong storm or earthquake within 1,000 km.", go: near && { id: near.id, label: "Open" } });
 
-  const read = !p.level ? "Traffic is normal, so there is nothing to follow."
+  const gap = olderGap(p);
+  const read = !p.level ? (gap ? `Normal for the past year, but that year itself is different: ${gap}. The change is older than a year.` : "Traffic is normal, so there is nothing to follow.")
     : p.lasting ? `This is no passing dip. ${fewer ? (detour.length ? `It has been like this ${lastingFor(p.lasting.since)}, and ships seem to have taken another way, which costs time and fuel.` : `It has been like this ${lastingFor(p.lasting.since)}, and we see no other way being used, so what passed here has to come from elsewhere.`) : detour.length ? `Ships that avoid another passage have been coming this way ${lastingFor(p.lasting.since)}.` : "The higher traffic has become the new normal."}`
     : near ? "Nature nearby may explain it, so it could pass quickly."
     : detour.length ? "It looks more like a change of route than lost trade."
@@ -89,7 +90,7 @@ export function passageChain(p: PassageState, days: DailyShips[], states: Passag
 export function betChain(b: BetState, bets: BetState[], states: PassageState[]): Chain {
   const move = betMove(b);
   const steps: Step[] = [{ ask: "Is the bet still growing?", sign: Math.abs(move) >= 3 && Math.sign(move) === Math.sign(b.now.net - b.usual),
-    answer: Math.abs(move) < 1 ? "No, it hardly changed in four weeks." : `It moved ${Math.abs(move).toFixed(0)} points towards a ${move > 0 ? "rise" : "fall"} in four weeks.` }];
+    answer: Math.abs(move) < 1 ? "No, it hardly changed in four weeks." : `It moved ${points(move)} towards a ${move > 0 ? "rise" : "fall"} in four weeks.` }];
   const family = Object.values(FAMILY).find((f) => f.includes(b.market.code)) ?? [];
   const others = bets.filter((o) => family.includes(o.market.code) && o !== b);
   const agree = others.filter((o) => o.level && Math.sign(o.now.net - o.usual) === Math.sign(b.now.net - b.usual));

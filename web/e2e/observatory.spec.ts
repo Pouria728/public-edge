@@ -195,7 +195,7 @@ test("a company is tied to what moves its industry", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /bet on Gold/ })).toBeVisible();
 });
 
-for (const [name, hash] of [["first screen", ""], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"]] as const)
+for (const [name, hash] of [["first screen", ""], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"], ["the quarter", "#/quarter"]] as const)
   test(`readable with a screen reader and in low contrast: ${name}`, async ({ page }) => {
     await open(page, hash);
     await expect(page.locator(hash ? ".subject" : ".brief button").first()).toBeVisible();
@@ -343,6 +343,46 @@ test("two days can be put side by side, shared, and turned round", async ({ page
   await page.getByRole("button", { name: "A month" }).click();
   await row.click();
   await expect(page.locator(".subject h2")).toHaveText("Suez Canal");
+});
+
+test("the quarter of all large investors is one table that leads to the companies", async ({ page }) => {
+  const errors = await open(page, "#/quarter");
+  await expect(page.getByRole("heading", { name: "What they did with the same shares" })).toBeVisible();
+  await page.getByPlaceholder("Find a share").fill("alphabet");
+  await expect(page.locator(".buys tbody tr")).toHaveCount(1);
+  await expect(page.locator(".buys tbody tr")).toContainText(/Sold/);
+  await page.locator(".buys .cell").click();
+  await expect(page).toHaveURL(/#\/stock:GOOGL/);
+  expect(errors).toEqual([]);
+});
+
+test("the keyboard alone adds the right company, and unknown tickers are named", async ({ page }) => {
+  await open(page, "#/versus:OXY,ZZZZQ");
+  await expect(page.getByText(/no US company with the ticker ZZZZQ/)).toBeVisible();
+  const box = page.locator(".pick input").first();
+  await box.fill("XOM");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/#\/versus:OXY,XOM/);
+  await box.fill("cvx");
+  await box.press("Escape");
+  await expect(page.getByRole("heading", { name: "Side by side" })).toBeVisible();
+});
+
+test("a pasted search opens with Enter, and names work side by side", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder(/Country, company/).fill("intel vs nvidia");
+  await expect(page.getByText("Compare INTC and NVDA")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#\/versus:INTC,NVDA/);
+});
+
+test("a source that is down is not blamed on the item, and nature stays unknown", async ({ page }) => {
+  await open(page, "#/passage:p1", ["earthquake.usgs.gov"]);
+  await expect(page.getByText(/We could not check/)).toBeVisible({ timeout: 20_000 });
+  await open(page, "#/quake:big", ["earthquake.usgs.gov"]);
+  await page.reload();
+  await expect(page.getByText(/USGS did not answer/)).toBeVisible({ timeout: 20_000 });
 });
 
 test("companies are compared from a company page and from the search", async ({ page }) => {

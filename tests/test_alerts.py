@@ -504,3 +504,33 @@ def test_rss_is_valid_and_escaped():
     [item] = ET.fromstring(feed.rss({"alerts": [alert]})).iter("item")
     assert item.findtext("title") == "A & B <Co>"
     assert item.findtext("pubDate").startswith("Fri, 02 Oct 2026")
+
+
+def test_one_purchase_reported_by_two_people_counts_once():
+    couple = [
+        buy(day=400, owner=o, value=1_500_000.0, title="CEO", shares=1000, owned_after=9000)
+        for o in (1, 2)
+    ]
+    (alert,) = found(couple)
+    assert len(alert["purchases"]) == 1
+    # Two newcomers with the same small package are two people.
+    assert not rules.joint_reports(pd.DataFrame([c | {"owned_after": 1000} for c in couple])).any()
+
+
+def test_years_as_a_blank_check_company_stay_in_its_history():
+    rows = [
+        buy(day=400, value=900_000.0, company="Acme Acquisition Corp."),
+        buy(day=3000, owner=2, value=800_000.0),
+    ]
+    got = found(rows)
+    assert not any("record" in a["rules"] for a in got)
+    assert all(a["company"] == "Acme Corp" for a in got)
+
+
+def test_a_month_that_has_only_begun_is_not_compared():
+    from public_edge.alerts import economy
+
+    weeks = [((date(2025, 1, 4) + timedelta(days=7 * i)).isoformat(), 1.0) for i in range(50)]
+    assert economy.whole_months(weeks)[-1][0] == "2025-11-29"
+    monthly = [(f"2025-{m:02}-01", 1.0) for m in range(1, 13)]
+    assert economy.whole_months(monthly) == monthly

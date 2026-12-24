@@ -3,6 +3,8 @@ export const addDays = (d: string, n: number) => iso(Date.parse(d) + n * 864e5);
 const date = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
 export const day = (d: string) => date(d, { day: "numeric", month: "short", year: "numeric" });
 export const shortDay = (d: string) => date(d, { day: "numeric", month: "short" });
+/** Adds the year when it is not the year of `now`: "19 Dec" a year ago reads like last week. */
+export const nearDay = (d: string, now: string) => (d.slice(0, 4) === now.slice(0, 4) ? shortDay(d) : day(d));
 export const monthName = (ym: string) => date(`${ym}-01`, { month: "short", year: "numeric" });
 /** Never rounds "almost all" up to all: 99.7% stays 99.7%. */
 const points = (x: number) => { const p = Math.abs(x) * 100; return p > 99 && p < 100 ? Math.min(99.9, Math.round(p * 10) / 10) : Math.round(p); };

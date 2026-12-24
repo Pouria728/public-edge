@@ -55,6 +55,16 @@ function Sources() {
   );
 }
 
+/** "xom" or "exxon": the exact ticker, else the shortest company name that starts so. */
+function tickerFor(word: string, companies: Record<string, [name: string, ...rest: unknown[]]>): string | undefined {
+  if (companies[word.toUpperCase()]) return word.toUpperCase();
+  return word.length < 3 ? undefined : Object.entries(companies).filter(([, c]) => c[0].toLowerCase().startsWith(word)).sort((a, b) => a[1][0].length - b[1][0].length)[0]?.[0];
+}
+/** After pasting, the list can arrive later than the text, and then nothing is marked for Enter. */
+const takeFirst = (e: React.KeyboardEvent) => {
+  if (e.key === "Enter" && !document.querySelector("[data-action][data-selected]")) document.querySelector<HTMLElement>("[data-action]")?.click();
+};
+
 function Search() {
   const { q, all } = usePicture();
   const { select } = useStore();
@@ -75,6 +85,7 @@ function Search() {
       out.push({ id: `port:${p.id}`, label: portName(p.name), description: `${p.country}, ${count(p.ships / 365)} ships a day`, leftSection: <Glyph layer="ports" />, onClick: () => select(`port:${p.id}`) });
     out.push({ id: "change", label: "What changed between two dates", description: "Ships, funds' bets and interest, then and now", keywords: ["compare", "difference", "history"], leftSection: <Glyph layer="shipping" />, onClick: () => select(`change:${addDays(iso(Date.now()), -30)}`) });
     out.push({ id: "versus", label: "Compare companies", description: "Two or three side by side", keywords: ["versus", "vs"], leftSection: <Glyph layer="insider" />, onClick: () => select("versus:") });
+    out.push({ id: "quarter", label: "What big investors bought and sold", description: "Eleven portfolios in one table", keywords: ["13F", "consensus", "quarter", "hedge funds"], leftSection: <Glyph layer="money" />, onClick: () => select("quarter") });
     out.push({ id: "purchases", label: "All insider purchases", description: "Table: sort, filter, download", keywords: ["table", "screener", "bosses"], leftSection: <Glyph layer="insider" />, onClick: () => select(filterId({})) });
     return out;
   }, [all, q.world.data, q.ports.data, q.insider.data, select]);
@@ -90,16 +101,20 @@ function Search() {
   // "Germany" is the country before it is New Germany Fund, but an exact ticker always wins.
   const list = useMemo(() => {
     const exact = found.filter((f) => f.id.toLowerCase() === `stock:${text}`);
-    const first = text.length > 2 ? actions.filter((a) => /^(country|fund|passage):/.test(a.id) && a.label!.toLowerCase().startsWith(text)) : [];
+    const first = text.length > 2 ? actions.filter((a) => (/^(country|fund|passage):/.test(a.id) && a.label!.toLowerCase().startsWith(text)) || a.label!.toLowerCase() === `funds' bet on ${text}`) : [];
+    const whole = text.length > 2 ? found.filter((f) => f.label.toLowerCase().startsWith(`${text} (`)) : [];
     // "OXY, XOM" or "oxy vs xom" asks for the two side by side.
-    const pair = [...new Set(text.toUpperCase().split(/\s*(?:,|\bVS\b\.?)\s*/).filter(Boolean))];
-    const versus = companies && pair.length > 1 && pair.length <= 3 && pair.every((t) => companies[t])
-      ? [{ id: "versus", label: `Compare ${pair.join(" and ")}`, description: "Insiders, large investors, prices and books side by side", keywords: [query], leftSection: <Glyph layer="insider" />, onClick: () => select(`versus:${pair.join(",")}`) }] : [];
-    return [...new Set([...versus, ...exact, ...first, ...found, ...actions])];
+    const words = text.split(/\s+/), plain = !!companies && words.length > 1 && words.every((w) => companies[w.toUpperCase()]);
+    const asked = plain ? words : /,|\bvs\b/.test(text) ? text.split(/\s*(?:,|\bvs\b\.?)\s*/).filter(Boolean) : [];
+    const pair = [...new Set(asked.map((w) => tickerFor(w, companies ?? {}) ?? ""))].filter(Boolean).slice(0, 3);
+    const lost = asked.filter((w) => !tickerFor(w, companies ?? {}));
+    const versus = companies && asked.length > 1 && pair.length
+      ? [{ id: "versus", label: `Compare ${pair.join(" and ")}`, description: lost.length ? `No US company found for: ${lost.join(", ")}` : "Insiders, large investors, prices and books side by side", keywords: [query], leftSection: <Glyph layer="insider" />, onClick: () => select(`versus:${pair.join(",")}`) }] : [];
+    return [...new Set([...versus, ...exact, ...first, ...whole, ...found, ...actions])];
   }, [found, actions, text, companies, query, select]);
   return (
     <Spotlight actions={list} query={query} onQueryChange={setQuery} limit={9} shortcut="mod + K" tagsToIgnore={[]} nothingFound="Nothing by that name"
-      searchProps={{ leftSection: <IconSearch size={16} />, placeholder: "Country, company, person, strait or port" }} />
+      searchProps={{ onKeyDown: takeFirst, leftSection: <IconSearch size={16} />, placeholder: "Country, company, person, strait or port" }} />
   );
 }
 
@@ -115,7 +130,7 @@ function Shell() {
     right.current?.resize(wide && selected ? "56%" : 372);
   }, [wide, selected, right]);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("[role=dialog]") && select(null);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !(e.target as HTMLElement).closest?.(".pick") && !document.querySelector("[role=dialog]") && select(null);
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, [select]);

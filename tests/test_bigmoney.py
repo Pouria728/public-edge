@@ -170,9 +170,11 @@ def test_portfolios_stored_without_changes_are_read_again(tmp_path, monkeypatch)
     full = bm.update(path, FakeEdgar(), date(2026, 12, 23))
     old = json.loads(path.read_text("utf-8"))
     for f in old["investors"]:
-        del f["compared"]
+        del f["compared"], f["gone"]
         f["held"] = [row[:2] for row in f["held"]]
     path.write_text(json.dumps(old), "utf-8")
     again = bm.update(path, FakeEdgar(), date(2026, 12, 24))
     assert again["investors"] == full["investors"]
+    # Sold out, so it is not among the holdings, and still not lost.
+    assert again["investors"][0]["gone"] == [["Old Bank", -500, None]]
     assert any(len(row) == 4 for row in again["investors"][0]["held"])

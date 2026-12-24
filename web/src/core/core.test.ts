@@ -11,9 +11,10 @@ import { read } from "./saved";
 import { passageChain } from "./chain";
 import { ago, money, percent, signed } from "./format";
 import { hashFor, parseHash } from "./address";
-import { filterId, pick, readFilter, type Buy } from "./buys";
+import { filterId, onFile, pick, readFilter, type Buy } from "./buys";
+import { quarter } from "./quarter";
 import { toCsv } from "./cite";
-import { betTitle } from "./words";
+import { betMove, betTitle, lastingFor, olderGap } from "./words";
 import { arc, km, misplaced } from "./geo";
 import { companyIdeas, sameName } from "./ideas";
 import { LESSON_FOR, LESSONS } from "./lessons";
@@ -97,7 +98,7 @@ describe("a lasting change", () => {
     const ds = Array.from({ length: 300 }, (_, i) => ({ date: new Date(Date.UTC(2026, 1, 24) + i * 864e5).toISOString().slice(0, 10), total: i < 20 ? 85 : 4, tanker: 0, container: 0 }));
     const y = years([70, 74, 80, 94, 92, 90, 86, 16]);
     expect(withLasting(state(4, 5), y, ds, weekly(ds)).lasting?.since?.slice(0, 7)).toBe("2026-03");
-    expect(withLasting(state(4, 5), y, ds.slice(30), weekly(ds.slice(30))).lasting?.since).toBeNull();
+    expect(withLasting(state(4, 5), y, ds.slice(30), weekly(ds.slice(30))).lasting?.since).toBe("2026");
   });
   it("leaves alone a normal passage, a recovery and a small one", () => {
     expect(withLasting(state(82, 84), years([70, 74, 80, 94, 92, 90, 86, 84])).lasting).toBeUndefined();
@@ -161,6 +162,47 @@ describe("what the five test readers stumbled over", () => {
     expect(filterId({})).toBe("purchases");
   });
   it("writes files that a spreadsheet will not run as formulas", () => expect(toCsv([{ a: "=1+1", b: -2, c: 'x "y"' }])).toBe("a,b,c\r\n\"'=1+1\",-2,\"x \"\"y\"\"\""));
+});
+
+describe("what the second five test readers found", () => {
+  const ys = (xs: number[]) => xs.map((total, i) => ({ year: 2019 + i, total, tanker: 0, container: 0 }));
+  const at = (now: number, usual: number) => ({ passage: { ...passage, name: "Strait" }, through: "2026-12-20", now, usual, low: 0, high: 99, change: now / usual - 1, level: 0, record: null }) as PassageState;
+  const bab = ys([53, 54, 59, 67, 74, 32, 34, 32]);
+  it("does not restart a change of years after a few better weeks", () => {
+    const ds = Array.from({ length: 400 }, (_, i) => ({ date: new Date(Date.UTC(2025, 10, 16) + i * 864e5).toISOString().slice(0, 10), total: i > 80 && i < 91 ? 50 : 32, tanker: 0, container: 0 }));
+    const since = withLasting(at(32, 33), bab, ds, weekly(ds)).lasting!.since;
+    expect(since).toBe("2024");
+    expect(lastingFor(since)).toBe("since 2024");
+  });
+  it("does not let an earlier short dip start a blockade", () => {
+    const ds = Array.from({ length: 400 }, (_, i) => ({ date: new Date(Date.UTC(2025, 10, 16) + i * 864e5).toISOString().slice(0, 10), total: i >= 105 ? 4 : i % 25 < 8 ? 55 : 86, tanker: 0, container: 0 }));
+    expect(withLasting(at(4, 5), ys([70, 74, 80, 94, 92, 90, 86, 16]), ds, weekly(ds)).lasting!.since?.slice(0, 7)).toMatch(/2026-0[23]/);
+  });
+  it("says when a normal year is itself lower than the years before", () => {
+    expect(olderGap(withLasting(at(43, 42), ys([52, 53, 58, 67, 74, 40, 38, 41])))).toBe("23% below 2019 to 2024");
+    expect(olderGap(withLasting(at(54, 55), ys([52, 53, 58, 57, 56, 55, 54, 55])))).toBeNull();
+  });
+  it("compares a bet with the report nearest to four weeks before", () => {
+    const weeks = [["2026-11-17", -9], ["2026-11-24", -6], ["2026-12-01", -7], ["2026-12-21", -9.4]].map(([date, net]) => ({ date, net }));
+    expect(betMove({ market: { weeks }, at: 3, now: weeks[3] } as never)).toBeCloseTo(-3.4);
+  });
+  it("does not call nature quiet when nobody answered", () => {
+    const p = { ...at(20, 40), level: 1 } as PassageState;
+    const ask = (known: boolean) => passageChain(p, days(40, 20), [p], [], [], known).steps.at(-1)!.answer;
+    expect(ask(false)).toMatch(/could not check/);
+    expect(ask(true)).toMatch(/No strong storm/);
+  });
+  it("shows a company as it was known on the chosen day", () => {
+    const buys = [{ filed: "2026-12-21", value: 10e6 }, { filed: "2026-02-01", value: 1e6 }] as Buy[];
+    expect(onFile(["Chips", "2026-12-21", 10e6], buys, "2026-03-18")).toEqual({ last: "2026-02-01", best: undefined, known: false });
+    expect(onFile(["Chips", "2026-12-21", 30e6], buys, "2026-03-18").best).toBe(30e6);
+    expect(onFile(["Chips", "2026-12-21", 10e6], buys, "2026-12-24")).toMatchObject({ last: "2026-12-21", best: 10e6, known: true });
+  });
+  it("adds up what the large investors did with one share", () => {
+    const f = (id: string, held: unknown[], moves: unknown[]) => ({ id, name: id, held, moves });
+    const [chip] = quarter([f("a", [["Chips Inc", 150, "more", 0.5]], []), f("b", [], [{ name: "CHIPS INC-CL A", kind: "less", value: -400, change: -0.997 }])] as never);
+    expect(chip).toMatchObject({ net: -350, size: 450, bought: [{ investor: "a", usd: 50 }], sold: [{ investor: "b", usd: -400 }] });
+  });
 });
 
 describe("my list", () => {

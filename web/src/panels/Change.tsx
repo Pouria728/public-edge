@@ -40,6 +40,10 @@ export default function Change({ since }: { since: string }) {
   const yields = q.insider.data?.yields ?? [];
   const a = yields.findLast((y) => y[0] <= since), b = yields.findLast((y) => y[0] <= asOf);
   const waiting = widening || q.passages.isPending || q.bets.isPending;
+  const until = (list: string[]) => list.reduce((m, d) => (d <= asOf && d > m ? d : m), "");
+  const shipDay = until(passages.map((p) => p.days.findLast((d) => d.date <= asOf)?.date ?? ""));
+  const betDay = until((q.bets.data ?? []).map((m) => m.weeks.findLast((w) => w.date <= asOf)?.date ?? ""));
+  const small = passages.filter((p) => !ships.some((r) => r.id === `passage:${p.passage.id}`)).map((p) => p.passage.name);
   const moved = ships.filter((r) => Math.abs(r.diff) >= 0.1).length;
   const start = (d: string) => refine(`change:${d}`);
   return (
@@ -57,10 +61,11 @@ export default function Change({ since }: { since: string }) {
         <>
           {ships.length > 0 && <p className="read">{moved ? `${moved} of ${ships.length} sea passages changed by a tenth or more.` : "No sea passage changed by a tenth or more."} The largest change: {ships[0].name}, from {count(ships[0].before)} ships a day to {count(ships[0].now)}.{bets[0] && ` Among funds' bets, ${bets[0].name} moved most: from ${side(bets[0].before)} to ${side(bets[0].now)}.`}</p>}
           <div className="columns">
-            <Section title="Ships a day" aside={<span>Weekly averages</span>} take={{ about: `Ships a day, ${day(since)} and ${day(asOf)}`, name: `ships-${since}-${asOf}`, source: "IMF PortWatch", rows: ships.map((r) => ({ passage: r.name, [since]: +r.before.toFixed(1), [asOf]: +r.now.toFixed(1), change: +r.diff.toFixed(3) })) }}>
+            <Section title="Ships a day" aside={<span>Weekly averages, counted to {shortDay(shipDay || asOf)}</span>} take={{ about: `Ships a day, ${day(since)} and ${day(asOf)}`, name: `ships-${since}-${asOf}`, source: "IMF PortWatch", rows: ships.map((r) => ({ passage: r.name, [since]: +r.before.toFixed(1), [asOf]: +r.now.toFixed(1), change: +r.diff.toFixed(3) })) }}>
               {ships.length ? <Rows rows={ships} show={count} diff={signed} first={since} last={asOf} /> : <p className="empty">{q.passages.isError ? "The ship counts could not be loaded." : "No ship counts for these days."}</p>}
+              {ships.length > 0 && small.length > 0 && <p className="hint">Not in the list, because fewer than 5 ships a day pass or a count is missing: {small.join(", ")}.</p>}
             </Section>
-            <Section title="Funds' bets" aside={<span>Change in points</span>} take={{ about: `Funds' net bets in % of open contracts, ${day(since)} and ${day(asOf)}`, name: `bets-${since}-${asOf}`, source: "CFTC", rows: bets.map((r) => ({ market: r.name, [since]: +r.before.toFixed(1), [asOf]: +r.now.toFixed(1), points: +r.diff.toFixed(1) })) }}>
+            <Section title="Funds' bets" aside={<span>In points, report of {shortDay(betDay || asOf)}</span>} take={{ about: `Funds' net bets in % of open contracts, ${day(since)} and ${day(asOf)}`, name: `bets-${since}-${asOf}`, source: "CFTC", rows: bets.map((r) => ({ market: r.name, [since]: +r.before.toFixed(1), [asOf]: +r.now.toFixed(1), points: +r.diff.toFixed(1) })) }}>
               {bets.length ? <Rows rows={bets} show={side} diff={points} first={since} last={asOf} /> : <p className="empty">{q.bets.isError ? "The bets could not be loaded." : "No bets for these days."}</p>}
             </Section>
             {a && b && (

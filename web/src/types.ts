@@ -94,4 +94,5 @@ export type Investor = {
   compared?: boolean; // false or missing: no earlier report was read
   held: [name: string, value: number, kind?: Move, change?: number | null][];
   moves: { name: string; kind: Move; value: number; change: number | null }[];
+  gone?: [name: string, value: number, change: number | null][]; // sold, and too small now for `held`
 };

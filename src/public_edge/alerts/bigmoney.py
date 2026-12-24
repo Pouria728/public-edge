@@ -168,6 +168,12 @@ def summarise(key: str, filed: str, path: str, now: tuple, before: dict[str, dic
         # that matters: name, value, then the kind and size of the change if there was one.
         "held": [[*r, *how.get(r[0], [])] for r in rows[:150]],
         "moves": changes[:8],
+        # Sold positions that the list above no longer shows: [name, dollars, change or None].
+        "gone": [
+            [m["name"], m["value"], m["change"]]
+            for m in changes
+            if m["value"] < 0 and m["name"] not in {r[0] for r in rows[:150]}
+        ][:150],
     }
 
 
@@ -189,13 +195,14 @@ def with_full_names(investors: list[dict], known: list[str]) -> list[dict]:
                     for h in held[:8]
                 ],
                 "moves": [m | {"name": full.get(m["name"], m["name"])} for m in f["moves"]],
+                "gone": [[full.get(n, n), *rest] for n, *rest in f.get("gone", [])],
             }
         )
     return out
 
 
 def _named(f: dict) -> list[str]:
-    return [m["name"] for m in f["moves"]]
+    return [*(m["name"] for m in f["moves"]), *(g[0] for g in f.get("gone", []))]
 
 
 def fetch_investors(edgar: Edgar, period: date, known: list[dict]) -> list[dict]:
@@ -205,8 +212,8 @@ def fetch_investors(edgar: Edgar, period: date, known: list[dict]) -> list[dict]
     for key, (filed, path) in current.items():
         name = INVESTORS[key][0]
         old = have.get(name, {})
-        # Copies from before holdings carried their change are read once more.
-        if old.get("period") == period.isoformat() and "compared" in old:
+        # Copies from before the sold positions were listed are read once more.
+        if old.get("period") == period.isoformat() and "gone" in old:
             continue
         try:
             now = parse_13f(edgar.get(path) or "")
@@ -247,9 +254,9 @@ def update(path: Path, edgar: Edgar | None, today: date) -> dict:
         log.warning("yields kept as they were: %s", exc)
     period = due(today)
     late = {f["name"] for f in data["investors"] if f["period"] != period.isoformat()}
-    # Some never fetched, or stored before holdings carried their change.
+    # Some never fetched, or stored before the sold positions were listed.
     missing = len(data["investors"]) < len(INVESTORS) or any(
-        "compared" not in f for f in data["investors"]
+        "gone" not in f for f in data["investors"]
     )
     if edgar and (missing or (late and today <= period + GIVE_UP)):
         try:

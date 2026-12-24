@@ -1,12 +1,12 @@
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { ActionIcon, Button, CopyButton, Tooltip } from "@mantine/core";
 import { AreaChart, BarChart, LineChart } from "@mantine/charts";
 import { IconArrowLeft, IconArrowsDiagonal, IconArrowsDiagonalMinimize2, IconQuote, IconScale } from "@tabler/icons-react";
 import type { DailyShips, Level, PassageState, Signal } from "../core/model";
-import { ago, count, day, grew, money, percent, portName, shortDay, shortName, signed } from "../core/format";
+import { ago, count, day, money, nearDay, percent, portName, shortDay, shortName, signed } from "../core/format";
 import { countryAt, km } from "../core/geo";
 import { locate } from "../core/locate";
-import { SOURCES, usePortCalls } from "../core/sources";
+import { SOURCES, usePortCalls, type SourceId } from "../core/sources";
 import { useStore } from "../core/store";
 import { weekly } from "../core/unusual";
 import { usePicture } from "../core/useWorld";
@@ -16,7 +16,8 @@ import { betChain, passageChain } from "../core/chain";
 import { ChainView } from "./Brief";
 import Change from "./Change";
 import { cite } from "../core/cite";
-import { CompanyFile, Drivers, Exposed, useCompanies } from "./Company";
+import { CompanyFile, Drivers, Exposed, useCompanies, useTickerOf } from "./Company";
+import { dealWords } from "../core/quarter";
 import { LessonCard } from "./Guide";
 import { Follow } from "./MyList";
 import { BetPast, PassagePast, PassageYears } from "./Past";
@@ -26,6 +27,7 @@ import { Books, PriceChart } from "./TradingView";
 
 const PurchaseTable = lazy(() => import("./Purchases"));
 const Versus = lazy(() => import("./Versus"));
+const Quarter = lazy(() => import("./Quarter"));
 
 const Head = ({ kind, title, level, sub }: { kind: string; title: string; level?: Level; sub?: string }) => (
   <header className="subject">
@@ -87,9 +89,12 @@ const TheBooks = ({ ticker }: { ticker: string }) => (
   </Section>
 );
 
+const KIND: Record<string, string> = {
+  top_exec: "a CEO or CFO spent over $1 million", record: "the purchase was the largest at that company", group: "three or more insiders bought within two weeks", comeback: "an insider bought for the first time in three years",
+};
 function Insider({ s }: { s: Signal & { layer: "insider" } }) {
   const a = s.data;
-  const { q } = usePicture();
+  const { q, asOf } = usePicture();
   const table = q.insider.data?.evidence.table;
   const row = (w: string) => table?.find((r) => r.rule === a.rules[0] && r.window === w && r.period === "all");
   const news = row("reaction"), year = row("12m");
@@ -103,15 +108,16 @@ function Insider({ s }: { s: Signal & { layer: "insider" } }) {
         <Section title="Who bought" aside={<span>Names open the SEC report</span>}>
           {a.purchases.map((p) => (
             <div key={p.url} className="pair">
-              <span><Out href={p.url}>{p.name}</Out><small>{p.role}, reported {shortDay(p.filed)}</small></span>
-              <span className="num">{money(p.value)}<small>at ${p.price.toLocaleString("en-US")}, {shortDay(p.bought)}</small></span>
+              <span><Out href={p.url}>{p.name}</Out><small>{p.role}, reported {nearDay(p.filed, asOf)}</small></span>
+              <span className="num">{money(p.value)}<small>at ${p.price.toLocaleString("en-US")}, {nearDay(p.bought, asOf)}</small></span>
             </div>
           ))}
+          <p className="hint">Not every purchase is made on the open market. Some insiders take part in a share sale of the company itself; the SEC report says so in its notes.</p>
         </Section>
         {news && year && (
-          <Section title={`After ${news.n.toLocaleString("en-US")} alerts like this`}>
-            <dl className="facts"><Fact label="Beat similar shares on the news">{percent(news.beat)}</Fact><Fact label="Beat them a year later">{percent(year.beat)}</Fact></dl>
-            <p className="hint">50% is a coin flip. An alert says something unusual happened, not that you should buy.</p>
+          <Section title="How earlier alerts of this kind ended">
+            <p>A year later {percent(year.beat)} of {year.n.toLocaleString("en-US")} had done better than similar shares. {Math.abs(year.beat - 0.5) < 0.05 ? "That is close to a coin flip" : year.beat < 0.5 ? "That is worse than a coin flip" : "That is better than a coin flip"}, so an alert is no reason to buy.</p>
+            <p className="hint">Counted: alerts since 2006 where {KIND[a.rules[0]] ?? "something unusual was bought"}. On the day of the news {percent(news.beat)} did better, but by the time you read it that day is over.</p>
           </Section>
         )}
         <CompanyFile ticker={a.ticker} except={s.id} />
@@ -124,13 +130,14 @@ function Insider({ s }: { s: Signal & { layer: "insider" } }) {
 
 function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
   const p = s.data;
-  const { passages, states, bets, signals } = usePicture();
+  const { q, passages, states, bets, signals } = usePicture();
+  const natureKnown = !!q.quakes.data && !!q.nature.data;
   const days = useMemo(() => {
     const d = passages.find((x) => x.passage.id === p.passage.id)!.days;
     const end = d.findIndex((x) => x.date === p.through);
     return d.slice(Math.max(0, end - 371), end + 1);
   }, [passages, p]);
-  const chain = useMemo(() => passageChain(p, days, states, bets, signals), [p, days, states, bets, signals]);
+  const chain = useMemo(() => passageChain(p, days, states, bets, signals, natureKnown), [p, days, states, bets, signals, natureKnown]);
   const kinds = (["tanker", "container"] as const).map((k) => {
     const w = weekly(days, k), h = w.slice(6, -7).sort((a, b) => a - b);
     return { k, now: w.at(-1)!, usual: p.lasting ? p.lasting[k] : h[Math.floor(h.length / 2)] };
@@ -148,7 +155,7 @@ function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
         <Section title={p.lasting ? `Compared with ${p.lasting.from} to ${p.lasting.to}` : "Compared with its own year"}>
           <dl className="facts">
             <Fact label="Last week">{count(p.now)}</Fact><Fact label="Usual">{count(p.usual)}</Fact>
-            <Fact label={p.lasting ? "Range in the past year" : "Normal range"}>{count(p.low)} to {count(p.high)}</Fact><Fact label="Difference"><span className={`metric l${p.level}`}>{signed(p.change)}</span></Fact>
+            <Fact label={p.lasting ? "95% of the past year's weeks" : "Normal range"}>{count(p.low)} to {count(p.high)}</Fact><Fact label="Difference"><span className={`metric l${p.level}`}>{signed(p.change)}</span></Fact>
             {kinds.map((x) => <Fact key={x.k} label={x.k === "tanker" ? "Tankers" : "Container ships"}>{count(x.now)}, {x.usual ? signed(x.now / x.usual - 1) : "no change"}</Fact>)}
           </dl>
           <p className="hint">{p.lasting ? "The past year is at least a quarter away from the years before it, and so is the last week." : "Unusual means outside the range of 95% of the weeks in the year before. Holidays and weather can do that too."}</p>
@@ -192,23 +199,30 @@ function BetView({ s }: { s: Signal & { layer: "money" } }) {
   );
 }
 
-const MOVE = { new: "New", "sold out": "Sold all", more: "Bought more", less: "Sold some" };
 function FundView({ id }: { id: string }) {
-  const { q } = usePicture();
+  const { q, asOf } = usePicture();
+  const { select } = useStore();
+  const tickerOf = useTickerOf();
+  const [all, setAll] = useState(false);
   const f = q.insider.data?.investors.find((x) => x.id === id);
   if (!f) return <p className="empty">{q.insider.isPending ? "Loading" : "No portfolio on file for this name."}</p>;
+  const n = (k?: string) => f.held.filter((h) => h[2] === k).length;
+  const Named = ({ name, under }: { name: string; under?: string }) => { const t = tickerOf(name); return <span>{t ? <button className="link same" onClick={() => select(`stock:${t}`)}>{name}</button> : name}{under && <small>{under}</small>}</span>; };
   return (
     <>
       <Head kind="Investor" title={f.name} sub={`${f.person}. ${money(f.total)} in ${f.positions} US-listed shares on ${day(f.period)}`} />
+      {f.filed > asOf && <p className="hint now">This report came out on {day(f.filed)}, after the day you chose.</p>}
+      {f.compared && <p className="read">Of its {f.held.length} largest holdings, {n("new")} are new, {n("more")} grew, {n("less")} shrank and {n(undefined)} hardly changed. <button className="link" onClick={() => select("quarter")}>Compare with the other investors</button></p>}
       <div className="columns">
         <Section title="Largest changes in the quarter" aside={<Out href={f.url}>SEC report</Out>}>
           {f.moves.map((m) => (
-            <div key={m.name + m.kind} className="pair"><span>{m.name}<small>{MOVE[m.kind]}{m.change != null && `, ${grew(m.change, "shares")}`}</small></span><span className="num">{m.value < 0 ? "\u2212" : "+"}{money(Math.abs(m.value))}</span></div>
+            <div key={m.name + m.kind} className="pair"><Named name={m.name} under={dealWords(m)} /><span className="num">{m.value < 0 ? "\u2212" : "+"}{money(Math.abs(m.value))}</span></div>
           ))}
           {!f.moves.length && <p className="empty">No earlier report to compare with.</p>}
         </Section>
         <Section title="Largest holdings">
-          {f.top.map((h) => <div key={h.name + h.value} className="pair"><span>{h.name}</span><span className="num">{money(h.value)}<small>{percent(h.share)}</small></span></div>)}
+          {f.held.slice(0, all ? undefined : 8).map(([name, value, kind, change]) => <div key={name} className="pair"><Named name={name} under={kind && dealWords({ kind, change })} /><span className="num">{money(value)}<small>{value / f.total < 0.01 ? "under 1%" : percent(value / f.total)}</small></span></div>)}
+          {f.held.length > 8 && <button className="link" onClick={() => setAll(!all)}>{all ? "Only the largest" : `All ${f.held.length}${f.positions > f.held.length ? " we hold" : ""}`}</button>}
         </Section>
         <p className="hint">Made public {day(f.filed)}, up to 45 days after the quarter ended, so some of this may already be sold. Cash, short positions and foreign shares are not in these reports. Values use the quarter-end price.</p>
       </div>
@@ -217,18 +231,30 @@ function FundView({ id }: { id: string }) {
 }
 
 function PortView({ id }: { id: string }) {
-  const { q } = usePicture();
+  const { q, asOf } = usePicture();
   const { select } = useStore();
   const p = q.ports.data?.find((x) => x.id === id);
   const calls = usePortCalls(id);
-  const last = calls.data && calls.data.length > 6 ? weekly(calls.data).at(-1) : undefined;
+  const { days, weeks } = useMemo(() => { const d = (calls.data ?? []).filter((x) => x.date <= asOf); return { days: d.slice(-371), weeks: weekly(d) }; }, [calls.data, asOf]);
+  const last = weeks.length > 6 ? weeks.at(-1) : undefined, month = weeks.at(-29), year = weeks.at(-365);
   if (!p) return <p className="empty">{q.ports.isPending ? "Loading ports" : "This port is not in the list."}</p>;
   return (
     <>
       <Head kind="Port" title={portName(p.name)} sub={`${p.country}. ${last ? `${count(last)} ships a day in the last week, ` : ""}${count(p.ships / 365)} a day is its yearly average`} />
       <div className="columns">
-        <Section title="Ship calls a day, one year" aside={calls.data?.length ? <span>Weekly average to {shortDay(calls.data.at(-1)!.date)}</span> : undefined}>
-          {calls.isError ? <p className="empty">The daily numbers could not be loaded.</p> : calls.data?.length ? <ShipChart days={calls.data} /> : <p className="empty">{calls.isPending ? "Loading daily numbers" : "No daily numbers for this port."}</p>}
+        {last !== undefined && year !== undefined && year > 0 && (
+          <Section title="Last week against earlier weeks">
+            <dl className="facts">
+              <Fact label={`Week to ${nearDay(days.at(-1)!.date, asOf)}`}>{count(last)} a day</Fact>
+              {!!month && <Fact label="Four weeks earlier">{count(month)}, {signed(last / month - 1)} since</Fact>}
+              <Fact label="A year earlier">{count(year)}, {signed(last / year - 1)} since</Fact>
+            </dl>
+            <p className="hint">One week can be low because of a holiday or a storm.</p>
+          </Section>
+        )}
+        <Section title="Ship calls a day, one year" aside={days.length ? <span>Weekly average to {nearDay(days.at(-1)!.date, asOf)}</span> : undefined}
+          take={days.length ? { about: portName(p.name), name: `${p.name.toLowerCase().replace(/\W+/g, "-")}-ship-calls`, source: "IMF PortWatch", rows: days.map((d) => ({ date: d.date, calls: d.total, tankers: d.tanker, container_ships: d.container })) } : undefined}>
+          {calls.isError ? <p className="empty">The daily numbers could not be loaded.</p> : days.length ? <ShipChart days={days} /> : <p className="empty">{calls.isPending ? "Loading daily numbers" : "No daily numbers for this port."}</p>}
         </Section>
         {p.industries.length > 0 && <Section title="Main goods"><p>{p.industries.join(", ")}</p></Section>}
         {q.world.data?.countries[p.iso3] && <button className="link" onClick={() => select(`country:${p.iso3}`)}>Open {shortName(q.world.data.countries[p.iso3].name)}</button>}
@@ -335,10 +361,11 @@ function Event({ s }: { s: Signal & { layer: "news" | "earth" } }) {
 }
 
 function StockView({ ticker }: { ticker: string }) {
-  const name = useCompanies().data?.companies[ticker]?.[0];
+  const file = useCompanies().data;
+  const name = file?.companies[ticker]?.[0];
   return (
     <>
-      <Head kind="Company" title={name ? `${name} (${ticker})` : ticker} />
+      <Head kind="Company" title={name ? `${name} (${ticker})` : ticker} sub={file && !name ? "No US company with this ticker has filed insider reports, so we have nothing on file. Check the spelling." : undefined} />
       <div className="columns">
         <CompanyFile ticker={ticker} />
         <Drivers ticker={ticker} />
@@ -349,18 +376,23 @@ function StockView({ ticker }: { ticker: string }) {
   );
 }
 
+const FROM: Record<string, SourceId> = { passage: "passages", bet: "bets", insider: "insider", quake: "quakes", nature: "nature", news: "news" };
 function Subject({ id }: { id: string }) {
   const pic = usePicture();
   const [type, key] = id.split(/:(.*)/s);
   if (type === "purchases") return <Suspense fallback={<p className="empty">Loading</p>}><PurchaseTable filter={key ?? ""} /></Suspense>;
   if (type === "versus") return <Suspense fallback={<p className="empty">Loading</p>}><Versus list={key ?? ""} /></Suspense>;
+  if (type === "quarter") return <Suspense fallback={<p className="empty">Loading</p>}><Quarter /></Suspense>;
   if (type === "change") return <Change since={key ?? ""} />;
   if (type === "country") return <CountryView iso3={key} />;
   if (type === "port") return <PortView id={key} />;
   if (type === "fund") return <FundView id={key} />;
   if (type === "stock") return <StockView ticker={key} />;
   const s = pic.all.find((x) => x.id === id);
-  if (!s) return <p className="empty">{Object.values(pic.q).some((x) => x.isPending) ? "Loading" : "This item is no longer in the sources. World events are kept for two hours, earthquakes, storms and insider alerts for a year."}</p>;
+  const from = FROM[type];
+  if (!s && !from) return <p className="empty">There is no page at this address. Search with Ctrl K, or close this panel.</p>;
+  if (!s && pic.q[from].isError) return <p className="empty">{SOURCES[from].name} did not answer, so this cannot be shown now. <button className="link" onClick={() => void pic.q[from].refetch()}>Try again</button></p>;
+  if (!s) return <p className="empty">{pic.q[from].isPending || pic.widening ? "Loading" : type === "passage" || type === "bet" ? "We have no numbers for this one on the chosen day." : "This item is no longer in the sources. World events are kept for two hours, earthquakes, storms and insider alerts for a year."}</p>;
   if (s.layer === "insider") return <Insider s={s} />;
   if (s.layer === "shipping") return <PassageView s={s} />;
   if (s.layer === "money") return <BetView s={s} />;

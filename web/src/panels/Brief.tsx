@@ -17,6 +17,7 @@ export function Brief() {
     () => passages.reduce((n, p) => n + p.days.length * 3, 0) + (q.bets.data ?? []).reduce((n, m) => n + m.weeks.length * 3, 0) + (feed ? feed.yields.length * 4 + feed.economy.reduce((n, g) => n + g.history.length, 0) + feed.alerts.length : 0) + signals.length + (q.ports.data?.length ?? 0),
     [passages, q.bets.data, q.ports.data, feed, signals],
   );
+  const market = bets.find((b) => b.market.code === "13874A");
   if (!lines.length) return <p className="empty">Reading the sources</p>;
   return (
     <section className="brief">
@@ -30,6 +31,7 @@ export function Brief() {
       {lines.map((l) => (l.id ? (
         <button key={l.topic} data-id={l.id} onClick={() => select(l.id)}><b>{l.topic}</b><span>{l.text}</span></button>
       ) : <div key={l.topic}><b>{l.topic}</b><span>{l.text}</span></div>))}
+      {market && <p className="calm"><b>Own a broad fund, not single shares?</b> Unusual does not mean dangerous: a few things here are orange in most weeks by chance alone. Funds&apos; bet on the S&amp;P 500 is {market.level ? "unusual now" : "normal"}. <button className="link" onClick={() => select("bet:13874A")}>See it</button></p>}
       <p className="hint">Read for you: {figures.toLocaleString("en-US")} figures from {Object.values(q).filter((x) => x.data).length} sources.</p>
     </section>
   );

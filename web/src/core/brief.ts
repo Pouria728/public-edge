@@ -1,7 +1,7 @@
 /** The day in a few sentences, assembled from every source that answered. */
 import type { Feed } from "../types";
 import type { BetState, PassageState, Signal } from "./model";
-import { count, money, monthName, percent, shortDay } from "./format";
+import { count, grew, money, monthName, percent, shortDay } from "./format";
 import { betTitle, lastingFor, plainSide } from "./words";
 import { passageShare } from "./chain";
 
@@ -31,7 +31,7 @@ export function brief(feed: Feed | undefined, states: PassageState[], bets: BetS
   const boss = feed?.alerts.filter((a) => a.rare)[0];
   if (boss) add("Bosses", `${boss.headline.replace(/\.$/, "")} (${shortDay(boss.date)}).`, `insider:${boss.id}`);
   const fund = feed?.investors?.[0];
-  if (fund?.moves[0]) add("Investors", `${fund.name}'s largest change last quarter: ${fund.moves[0].value > 0 ? "bought" : "sold"} ${money(Math.abs(fund.moves[0].value))} of ${fund.moves[0].name}.`, `fund:${fund.id}`);
+  if (fund?.moves[0]) add("Investors", `${fund.name}'s largest change last quarter: ${fund.moves[0].value > 0 ? "bought" : "sold"} ${money(Math.abs(fund.moves[0].value))} of ${fund.moves[0].name}${fund.moves[0].change != null ? ` (${grew(fund.moves[0].change, "shares")})` : ""}.`, `fund:${fund.id}`);
 
   const quake = signals.filter((s) => s.layer === "earth" && s.level).sort((a, b) => b.level - a.level || b.time.localeCompare(a.time))[0];
   if (quake) add("Nature", `${quake.title}, ${quake.detail.toLowerCase()} (${shortDay(quake.time)}).`, quake.id);

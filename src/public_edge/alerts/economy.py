@@ -48,9 +48,19 @@ def by_month(rows: list[tuple[str, float]]) -> list[tuple[str, float]]:
     return [(m, sum(v) / len(v)) for m, v in sorted(months.items())]
 
 
+def whole_months(rows: list[tuple[str, float]]) -> list[tuple[str, float]]:
+    """Without a newest month that has only begun: two weeks of December against a whole December
+    compares different things. Weekly figures have at least four values in every month."""
+    last = rows[-1][0][:7] if rows else ""
+    weekly = len(rows) > 3 * len({day[:7] for day, _ in rows})
+    if weekly and sum(day[:7] == last for day, _ in rows) < 4:
+        return [r for r in rows if r[0][:7] != last]
+    return rows
+
+
 def judge(rows: list[tuple[str, float]]) -> dict | None:
     """Compare the newest year-on-year change with those of the ten years before."""
-    months = by_month(rows)
+    months = by_month(whole_months(rows))
     value = dict(months)
     changes = []
     for m, v in months:

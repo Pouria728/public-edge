@@ -235,7 +235,7 @@ export const SOURCES: Record<SourceId, { name: string; covers: string; cadence: 
   bets: { name: "CFTC", covers: "Funds' bets", cadence: "Weekly, about three days behind", every: 360 * MIN, url: "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
     note: "Futures only. In shares and bonds many short positions are half of a paired trade, so compare them with their own past." },
   passages: { name: "IMF PortWatch", covers: "Shipping passages", cadence: "Weekly, a few days behind", every: 360 * MIN, url: "https://portwatch.imf.org",
-    note: "Ship counts estimated from satellite position signals. The newest days can still be revised." },
+    note: "Ship counts estimated from satellite position signals. The newest days can still be revised, and ships that switch off their signal are missing." },
   ports: { name: "IMF PortWatch", covers: "Ports", cadence: "Yearly averages", every: Infinity, url: "https://portwatch.imf.org",
     note: "2,000 ports with their yearly ship calls. Daily numbers load when a port is opened." },
   world: { name: "UN Comtrade and World Bank", covers: "Trade and countries", cadence: "Yearly statistics", every: Infinity, url: "https://comtradeplus.un.org",
@@ -285,7 +285,7 @@ export const usePortCalls = (id: string) =>
     queryFn: async ({ signal }) => {
       type Row = { date: string; portcalls: number; portcalls_tanker: number; portcalls_container: number };
       const rows = await portwatch<Row>("Daily_Ports_Data", {
-        where: `portid = '${id.replace(/\W/g, "")}' AND date >= DATE '${daysAgo(400)}'`,
+        where: `portid = '${id.replace(/\W/g, "")}' AND date >= DATE '${daysAgo(LONG + 400)}'`,
         outFields: "date,portcalls,portcalls_tanker,portcalls_container", orderByFields: "date",
       }, signal);
       return rows.map((r): DailyShips => ({ date: r.date, total: r.portcalls, tanker: r.portcalls_tanker, container: r.portcalls_container }));

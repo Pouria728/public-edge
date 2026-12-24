@@ -44,21 +44,26 @@ export function withLasting(s: PassageState, years: YearShips[], days: DailyShip
   const before = mid("total");
   if (before < 5) return s;
   const change = s.now / before - 1;
-  const known = { ...s, before };
+  const known = { ...s, before, older: { from: old[0].year, to: old[old.length - 1].year } };
   // Both the past year and the past week must be far off, on the same side.
   const size = Math.min(Math.abs(s.usual / before - 1), Math.abs(change));
   if (size < 0.25 || Math.sign(s.usual - before) !== Math.sign(change)) return known;
   const level: Level = size >= 0.5 ? 2 : 1;
   if (level < s.level) return known;
-  // The day after the last week that was still close to the older years.
+  // Four weeks together decide how far back it goes, so neither one better week ends it nor one bad
+  // week long before starts it. Then the unbroken run of far weeks at that point tells the day. If the
+  // days we hold are too few to see a normal week before it, the yearly averages tell the year.
+  const far = (x: number) => (x / before - 1) * Math.sign(change) >= 0.25;
   const last = days.findLastIndex((d) => d.date <= s.through);
   let i = last;
-  while (i >= 6 && Math.abs(weeks[i] / before - 1) >= 0.25) i--;
-  const since = i >= 6 && i < last ? days[i + 1].date : null;
-  return { ...known, level, change, usual: before, record: null, lasting: { from: old[0].year, to: old[old.length - 1].year, tanker: mid("tanker"), container: mid("container"), since } };
+  while (i >= 27 && far((weeks[i] + weeks[i - 7] + weeks[i - 14] + weeks[i - 21]) / 4)) i--;
+  let start = i + 1;
+  while (start > 6 && far(weeks[start - 1])) start--;
+  let since = start - 6 > 7 && start <= last ? days[start].date : null;
+  if (!since) for (const y of years.filter((y) => y.year <= end + 2).sort((a, b) => b.year - a.year)) { if (!far(y.total)) break; since = String(y.year); }
+  return { ...known, level, change, usual: before, record: null, lasting: { ...known.older, tanker: mid("tanker"), container: mid("container"), since } };
 }
 
-/** A bet is unusual outside the range of 95% of the last three years, very unusual at a new extreme. */
 /** First day of the unusual spell that is still running at `at`; `pause` quiet steps do not end it. */
 export function spellStart(at: number, level: (i: number) => number, pause: number, limit: number): number {
   let start = at;
@@ -66,6 +71,7 @@ export function spellStart(at: number, level: (i: number) => number, pause: numb
   return start;
 }
 
+/** A bet is unusual outside the range of 95% of the last three years, very unusual at a new extreme. */
 export function betState(market: BetMarket, asOf: string): BetState | null {
   const at = market.weeks.findLastIndex((w) => w.date <= asOf);
   if (at < 0) return null;
