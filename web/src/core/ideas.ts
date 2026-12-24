@@ -2,7 +2,7 @@
 import type { Alert, Investor } from "../types";
 import type { BetState, PassageState } from "./model";
 import { count, percent } from "./format";
-import { betMove, betTitle, plainSide, points } from "./words";
+import { betMove, betTitle, points, side } from "./words";
 
 export type Idea = { id: string; title: string; date: string; why: string[]; score: number };
 
@@ -36,7 +36,7 @@ export const betIdeas = (bets: BetState[]): Idea[] =>
     const move = betMove(b);
     return {
       id: `bet:${b.market.code}`, title: betTitle(b), date: b.now.date, score: b.level,
-      why: [`Their bets are ${plainSide(b.now.net)}, usually ${plainSide(b.usual)}`, ...(Math.abs(move) >= 1 ? [`In four weeks they moved ${points(move)} towards a ${move > 0 ? "rise" : "fall"}`] : [])],
+      why: [`Their bets are ${side(b.now.net)}, usually ${side(b.usual)}`, ...(Math.abs(move) >= 1 ? [`In four weeks they moved ${points(move)} towards a ${move > 0 ? "rise" : "fall"}`] : [])],
     };
   });
 

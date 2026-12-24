@@ -2,7 +2,7 @@
 import type { Feed } from "../types";
 import type { BetState, PassageState, Signal } from "./model";
 import { count, grew, money, monthName, percent, shortDay } from "./format";
-import { betTitle, lastingFor, plainSide } from "./words";
+import { betTitle, lastingFor, side } from "./words";
 import { passageShare } from "./chain";
 
 export type Line = { id: string | null; topic: string; text: string };
@@ -17,7 +17,7 @@ export function brief(feed: Feed | undefined, states: PassageState[], bets: BetS
   else if (states.length) add("Ships", `All ${states.length} sea passages look normal.`);
 
   const bet = bets.filter((b) => b.level).sort((a, b) => b.level - a.level)[0];
-  if (bet) add("Money", `${betTitle(bet)}: ${plainSide(bet.now.net)}, usually ${plainSide(bet.usual)}.`, `bet:${bet.market.code}`);
+  if (bet) add("Money", `${betTitle(bet)}: ${side(bet.now.net)}, usually ${side(bet.usual)}.`, `bet:${bet.market.code}`);
   else if (bets.length) add("Money", "Funds hold no extreme bets.");
 
   const y = feed?.yields ?? [];

@@ -73,7 +73,7 @@ export function BetPast({ b }: { b: BetState }) {
           {r && (
             <>
               <p className="read"><b>What the price did next.</b> Three months later {b.market.name} was higher {r.rose} of {r.n} times. In any three months of those years it was higher {percent(r.usualRose)} of the time. The middle result was {signed(r.typical)}.</p>
-              {r.list.slice(-4).reverse().map((x) => <div key={x.start} className="pair"><span>{month(x.start)}<small>Net bet {side(x.net)}, now {side(b.now.net)}</small></span><span className="num">{signed(x.move)}<small>three months later</small></span></div>)}
+              {r.list.slice(-4).reverse().map((x) => <div key={x.start} className="pair"><span>{month(x.start)}<small>Bets were {side(x.net)}, now {side(b.now.net)}</small></span><span className="num">{signed(x.move)}<small>three months later</small></span></div>)}
             </>
           )}
           <p className="hint">{found.earlier.length < FEW ? "Few examples, so this can easily be chance. " : ""}Each time is judged against the three years before it, so the level itself can differ a lot from today. A pause shorter than three months counts as the same episode. {r ? `Counted from the first Monday after each report came out. Prices: ${prices!.source}, to ${day(prices!.weeks.at(-1)![0])}.` : "No free official price exists for this market, so only the length is shown."}</p>

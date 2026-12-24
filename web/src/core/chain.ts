@@ -3,7 +3,7 @@ import type { BetState, DailyShips, PassageState, Signal } from "./model";
 import { km } from "./geo";
 import { count, fewer as share, percent } from "./format";
 import { weekly } from "./unusual";
-import { betMove, lastingFor, olderGap, plainSide, points, side } from "./words";
+import { betMove, lastingFor, olderGap, points, side } from "./words";
 
 type Link = { id: string; label: string };
 export type Step = { ask: string; answer: string; sign: boolean; go?: Link; more?: Link[] };
@@ -71,7 +71,7 @@ export function passageChain(p: PassageState, days: DailyShips[], states: Passag
   const moving = linked.filter((b) => Math.abs(betMove(b)) >= 3 || b.level);
   const shown = [...new Set([...linked.slice(0, 1), ...moving])].slice(0, 3);
   if (linked.length) steps.push({ ask: "Is fast money moving in those goods?", sign: moving.length > 0,
-    answer: `${moving.length ? "Yes, though it can have any reason" : "No"}. ${shown.map((b) => `${b.market.name}: ${plainSide(b.now.net)}, usually ${plainSide(b.usual)}, ${Math.abs(betMove(b)) < 1 ? "unchanged" : `${points(betMove(b))} towards a ${betMove(b) > 0 ? "rise" : "fall"}`} in four weeks`).join(". ")}.`,
+    answer: `${moving.length ? "Yes, though it can have any reason" : "No"}. ${shown.map((b) => `${b.market.name}: ${side(b.now.net)}, usually ${side(b.usual)}, ${Math.abs(betMove(b)) < 1 ? "unchanged" : `${points(betMove(b))} towards a ${betMove(b) > 0 ? "rise" : "fall"}`} in four weeks`).join(". ")}.`,
     more: shown.map((b) => ({ id: `bet:${b.market.code}`, label: b.market.name })) });
 
   const near = signals.filter((s) => s.layer === "earth" && s.level && s.lat != null && km(p.passage, s) < 1000).sort((a, b) => km(p.passage, a) - km(p.passage, b))[0];
@@ -95,7 +95,7 @@ export function betChain(b: BetState, bets: BetState[], states: PassageState[]):
   const others = bets.filter((o) => family.includes(o.market.code) && o !== b);
   const agree = others.filter((o) => o.level && Math.sign(o.now.net - o.usual) === Math.sign(b.now.net - b.usual));
   if (others.length) steps.push({ ask: "Do related markets agree?", sign: agree.length > 0,
-    answer: `${agree.length ? "Yes. " : "Not clearly. "}${others.map((o) => `${o.market.name} is ${side(o.now.net)}, usually ${side(o.usual)}`).join(". ")}.`, go: { id: `bet:${(agree[0] ?? others[0]).market.code}`, label: (agree[0] ?? others[0]).market.name } });
+    answer: `${agree.length ? "Yes. " : "Not clearly. "}${others.map((o) => `${o.market.name}: ${side(o.now.net)}, usually ${side(o.usual)}`).join(". ")}.`, go: { id: `bet:${(agree[0] ?? others[0]).market.code}`, label: (agree[0] ?? others[0]).market.name } });
   const carries = states.filter((s) => s.passage.industries.some((g) => GOODS[g]?.family.includes(b.market.code)));
   const odd = carries.filter((s) => s.level).sort((x, y) => y.usual - x.usual);
   if (carries.length) steps.push({ ask: "Is its transport disturbed?", sign: odd.length > 0,

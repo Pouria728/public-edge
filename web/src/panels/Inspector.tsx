@@ -184,7 +184,7 @@ function BetView({ s }: { s: Signal & { layer: "money" } }) {
         </Section>
         <ChainView chain={betChain(b, bets, states)} />
         <BetPast b={b} />
-        <Section title="Net bet, three years" aside={<span>% of open contracts</span>}
+        <Section title="The bet over three years" aside={<span>% of open contracts</span>}
           take={{ about: `Funds' bet on ${b.market.name}`, name: `funds-bet-${b.market.name.toLowerCase().replace(/\W+/g, "-")}`, source: "CFTC", rows: b.market.weeks.slice(0, b.at + 1).map((w) => ({ date: w.date, long: w.long, short: w.short, net_percent: +w.net.toFixed(2) })) }}>
           <LineChart h={180} data={data} dataKey="date" series={[{ name: "Net", color: b.level ? "orange.4" : "gray.4" }]} withDots={false} gridAxis="none" strokeWidth={1.5} unit="%" curveType="linear" yAxisProps={{ width: 44 }} xAxisProps={{ interval: Math.floor(data.length / 3) }}
             referenceLines={[{ y: 0, color: "gray.7" }, { y: b.usual, color: "orange.3", label: "usual", labelPosition: "insideTopRight" }]} />
@@ -224,7 +224,7 @@ function FundView({ id }: { id: string }) {
           {f.held.slice(0, all ? undefined : 8).map(([name, value, kind, change]) => <div key={name} className="pair"><Named name={name} under={kind && dealWords({ kind, change })} /><span className="num">{money(value)}<small>{value / f.total < 0.01 ? "under 1%" : percent(value / f.total)}</small></span></div>)}
           {f.held.length > 8 && <button className="link" onClick={() => setAll(!all)}>{all ? "Only the largest" : `All ${f.held.length}${f.positions > f.held.length ? " we hold" : ""}`}</button>}
         </Section>
-        <p className="hint">Made public {day(f.filed)}, up to 45 days after the quarter ended, so some of this may already be sold. Cash, short positions and foreign shares are not in these reports. Values use the quarter-end price.</p>
+        <p className="hint">Made public {day(f.filed)}, up to 45 days after the quarter ended, so some of this may already be sold. Cash, bets on a fall and foreign shares are not in these reports. Values use the quarter-end price.</p>
       </div>
     </>
   );

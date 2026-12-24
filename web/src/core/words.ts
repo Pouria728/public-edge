@@ -12,10 +12,11 @@ export function olderGap(p: PassageState): string | null {
 }
 export const points = (x: number) => { const n = Math.abs(x).toFixed(0); return `${n} ${n === "1" ? "point" : "points"}`; };
 
-export const side = (net: number) => (Math.round(net) === 0 ? "even" : `${Math.abs(net).toFixed(0)}% ${net < 0 ? "short" : "long"}`);
+/** A net bet for someone who has never heard of going short or long. */
+export const side = (net: number) => (Math.round(net) === 0 ? "evenly split" : `${Math.abs(net).toFixed(0)}% more on a ${net < 0 ? "fall" : "rise"}`);
 
-/** The same for someone who has never heard of going short. */
-export const plainSide = (net: number) => (Math.round(net) === 0 ? "evenly split" : `${Math.abs(net).toFixed(0)}% more on a ${net < 0 ? "fall" : "rise"}`);
+/** For narrow columns: "fall 9%". Needs a line beside it that explains it. */
+export const lean = (net: number) => (Math.round(net) === 0 ? "even" : `${net < 0 ? "fall" : "rise"} ${Math.abs(net).toFixed(0)}%`);
 
 export function betTitle(b: BetState) {
   const up = b.now.net > b.usual;

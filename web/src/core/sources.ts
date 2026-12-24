@@ -233,7 +233,7 @@ export const SOURCES: Record<SourceId, { name: string; covers: string; cadence: 
   insider: { name: "SEC EDGAR", covers: "Insider buying", cadence: "Every weekday night", every: 60 * MIN, url: "https://www.sec.gov/edgar",
     note: "US-listed companies only. Published within two days of the purchase." },
   bets: { name: "CFTC", covers: "Funds' bets", cadence: "Weekly, about three days behind", every: 360 * MIN, url: "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
-    note: "Futures only. In shares and bonds many short positions are half of a paired trade, so compare them with their own past." },
+    note: "Futures only. In shares and bonds many bets on a fall are half of a paired trade, so compare them with their own past." },
   passages: { name: "IMF PortWatch", covers: "Shipping passages", cadence: "Weekly, a few days behind", every: 360 * MIN, url: "https://portwatch.imf.org",
     note: "Ship counts estimated from satellite position signals. The newest days can still be revised, and ships that switch off their signal are missing." },
   ports: { name: "IMF PortWatch", covers: "Ports", cadence: "Yearly averages", every: Infinity, url: "https://portwatch.imf.org",

@@ -5,7 +5,7 @@ import { betRows, shipRows, turned, type Row } from "../core/compare";
 import { addDays, count, day, iso, shortDay, fewer } from "../core/format";
 import { useStore } from "../core/store";
 import { usePicture } from "../core/useWorld";
-import { side } from "../core/words";
+import { lean, side } from "../core/words";
 import { Section, SignalRow } from "./parts";
 
 const points = (x: number) => (Math.round(x) === 0 ? "no change" : `${x > 0 ? "up" : "down"} ${Math.abs(x).toFixed(0)}`);
@@ -66,7 +66,8 @@ export default function Change({ since }: { since: string }) {
               {ships.length > 0 && small.length > 0 && <p className="hint">Not in the list, because fewer than 5 ships a day pass or a count is missing: {small.join(", ")}.</p>}
             </Section>
             <Section title="Funds' bets" aside={<span>In points, report of {shortDay(betDay || asOf)}</span>} take={{ about: `Funds' net bets in % of open contracts, ${day(since)} and ${day(asOf)}`, name: `bets-${since}-${asOf}`, source: "CFTC", rows: bets.map((r) => ({ market: r.name, [since]: +r.before.toFixed(1), [asOf]: +r.now.toFixed(1), points: +r.diff.toFixed(1) })) }}>
-              {bets.length ? <Rows rows={bets} show={side} diff={points} first={since} last={asOf} /> : <p className="empty">{q.bets.isError ? "The bets could not be loaded." : "No bets for these days."}</p>}
+              {bets.length ? <Rows rows={bets} show={lean} diff={points} first={since} last={asOf} /> : <p className="empty">{q.bets.isError ? "The bets could not be loaded." : "No bets for these days."}</p>}
+              {bets.length > 0 && <p className="hint">&quot;Fall 9%&quot; means 9% more bets on a fall than on a rise. &quot;Down&quot; means they moved towards a fall.</p>}
             </Section>
             {a && b && (
               <Section title="US interest" aside={<span>US Treasury</span>}>

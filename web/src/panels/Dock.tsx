@@ -140,7 +140,7 @@ function Bets() {
           <span className="name">{b.market.name}</span>
           <Sparkline w={70} h={18} data={shape(b.market.weeks.slice(0, b.at + 1).map((w) => w.net))} color={b.level === 2 ? "orange.5" : b.level ? "orange.2" : "gray.6"} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
           <span className="num">{arrow(betMove(b))}</span>
-          <span className={`num metric l${b.level}`}>{side(b.now.net)}</span>
+          <span className={`num metric says l${b.level}`}>{side(b.now.net)}</span>
         </button>
       ))}
     </div>

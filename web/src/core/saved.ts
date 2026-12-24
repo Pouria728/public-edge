@@ -18,7 +18,7 @@ export function remember(keys: string[]) {
 }
 
 /** Lists saved before the site wrote changes in words hold "\u221297%"; left alone they would all look changed. */
-const inWords = (seen: unknown) => (typeof seen !== "string" ? null : /^[+\u2212]0%$/.test(seen) ? "no change" : seen.replace(/^([+\u2212])([\d.]+%)$/, (_, s, n) => `${n} ${s === "+" ? "more" : "fewer"}`));
+const inWords = (seen: unknown) => (typeof seen !== "string" ? null : /^[+\u2212]0%$/.test(seen) ? "no change" : seen === "even" ? "evenly split" : seen.replace(/^(\d+%) (short|long)$/, (_, n, w) => `${n} more on a ${w === "short" ? "fall" : "rise"}`).replace(/^([+\u2212])([\d.]+%)$/, (_, s, n) => `${n} ${s === "+" ? "more" : "fewer"}`));
 
 export function read(raw: string | null): Watched[] {
   try {
