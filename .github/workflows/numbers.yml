@@ -1,0 +1,52 @@
+name: Numbers
+
+# Picks 50 numbers at random from the live page and works each out again from its original source.
+# Every month, and whenever somebody asks, with another word for another 50.
+on:
+  schedule:
+    - cron: "41 9 3 * *"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Any word; the same word picks the same numbers while the data is the same
+        default: ""
+  push:
+    branches: [main]
+    paths: [".github/workflows/numbers.yml", "tests/numbers/**", "web/shown.mjs"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: numbers
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium-headless-shell
+        working-directory: web
+      - name: Read 50 numbers from the live page
+        working-directory: web
+        env:
+          SEED: ${{ inputs.seed || github.run_id }}
+        run: node shown.mjs "$SEED" ../shown.json
+      - name: Work them out from the original sources
+        env:
+          PE_SEC_USER_AGENT: ${{ secrets.PE_SEC_USER_AGENT }}
+        run: |
+          python tests/numbers/check.py shown.json report.md || failed=1
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          exit ${failed:-0}

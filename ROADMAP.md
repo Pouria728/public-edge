@@ -40,7 +40,7 @@ never seen the site**, with a link to the original source.
 
 | # | Gate | How it is measured | Now |
 |---|---|---|---|
-| 1 | Correct | 50 numbers picked at random match their original source, none wrong | not done as one check; errors found so far are fixed |
+| 1 | Correct | 50 numbers picked at random match their original source, none wrong | half: three random sets on 24 Dec 2026 gave 84 of 84 right for ships, bets, economy, interest, earthquakes, countries and trade. The 22 SEC numbers of each set wait for `numbers.yml` on GitHub, because the SEC does not answer our computer |
 | 2 | Reliable | 10 scheduled nightly updates in a row without help | 1 of 10 (24 Dec 2026) |
 | 3 | Honest when it fails | old data is marked on the page, and we are told by message | sources that fail are named; no message yet |
 | 4 | Fast | largest content within 2.5 s on Lighthouse's phone test, performance 80 or more | yes: median of five on the live site 99 and 0.8 s, worst run 90 and 2.3 s, measured on GitHub's computer on 24 Dec 2026 (was 31 and 8.4 s). `speed.yml` repeats it after every release |

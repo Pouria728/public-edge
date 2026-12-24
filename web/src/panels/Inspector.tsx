@@ -213,7 +213,7 @@ function FundView({ id }: { id: string }) {
     <>
       <Head kind="Investor" title={f.name} sub={`${f.person}. ${money(f.total)} in ${f.positions} US-listed shares on ${day(f.period)}`} />
       {f.filed > asOf && <p className="hint now">This report came out on {day(f.filed)}, after the day you chose.</p>}
-      {f.compared && <p className="read">Of its {f.held.length} largest holdings, {n("new")} are new, {n("more")} grew, {n("less")} shrank and {n(undefined)} hardly changed. <button className="link" onClick={() => select("quarter")}>Compare with the other investors</button></p>}
+      {f.compared && <p className="read">Of its {f.held.length} largest holdings, {n("new")} {n("new") === 1 ? "is" : "are"} new, {n("more")} grew, {n("less")} shrank and {n(undefined)} hardly changed. <button className="link" onClick={() => select("quarter")}>Compare with the other investors</button></p>}
       <div className="columns">
         <Section title="Largest changes in the quarter" aside={<Out href={f.url}>SEC report</Out>}>
           {f.moves.map((m) => (
