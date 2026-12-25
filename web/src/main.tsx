@@ -16,7 +16,7 @@ const theme = createTheme({
   autoContrast: true,
   defaultRadius: 3,
   fontFamily: "'Geist Variable', 'Segoe UI', system-ui, sans-serif",
-  fontSizes: { xs: "11.5px", sm: "13px", md: "14px" },
+  fontSizes: { xs: "13px", sm: "15px", md: "16px" },
   colors: {
     dark: ["#e4e7ec", "#c3c8d1", "#969da9", "#6d7480", "#3b414b", "#2a2f37", "#1d2127", "#14161a", "#0f1114", "#0a0b0d"],
     gray: ["#f4f5f7", "#e9ebef", "#dfe2e8", "#c9ced8", "#aab1bd", "#8a919e", "#6d7480", "#4d545f", "#343a43", "#22262d"],

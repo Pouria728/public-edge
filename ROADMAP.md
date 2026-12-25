@@ -44,7 +44,7 @@ never seen the site**, with a link to the original source.
 | 2 | Reliable | 10 scheduled nightly updates in a row without help | 1 of 10 (24 Dec 2026) |
 | 3 | Honest when it fails | old data is marked on the page, and we are told by message | sources that fail or come late are marked on the page; `watch.yml` opens a GitHub issue for a failed run or late data and closes it afterwards. **yes**: on 25 December 2026 a trial message arrived by e-mail and its issue was closed by the program |
 | 4 | Fast | largest content within 2.5 s on Lighthouse's phone test, performance 80 or more | yes: median of five on the live site 99 and 0.8 s, worst run 90 and 2.3 s, measured on GitHub's computer on 24 Dec 2026 (was 31 and 8.4 s). `speed.yml` repeats it after every release |
-| 5 | Usable by everyone | Lighthouse accessibility 100, keyboard and screen reader tests pass, readable at larger text | 100, tests pass; text still small |
+| 5 | Usable by everyone | Lighthouse accessibility 100, keyboard and screen reader tests pass, readable at larger text | 100 before the new layout, tests pass; since 25 Dec 2026 text is 15 px (was 13) and the smallest 12.5 px (was 10.5). To be measured again on the live site |
 | 6 | Allowed | written terms for every source; privacy and legal page | sources credited; no page yet, two terms to confirm |
 | 7 | Understood | 5 real people, no help: at least 8 of the 10 questions each | 0 of 5 (tests so far were by AI readers) |
 | 8 | Tested | every push passes all automated tests | yes |

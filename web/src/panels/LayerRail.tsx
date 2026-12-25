@@ -44,7 +44,7 @@ export default function LayerRail() {
   const late: Partial<Record<LayerId, boolean>> = back ? {} : { insider: isLate("insider", newest.insider), money: isLate("bets", newest.bets), shipping: isLate("passages", newest.passages) };
   return (
     <div className="rail">
-      <h2>Layers</h2>
+      <h2>On the globe</h2>
       {LAYERS.map((l) => {
         const list = signals.filter((s) => s.layer === l.id);
         const odd = l.id === "trade" ? shifts.filter((s) => s.level).length : list.filter((s) => s.level).length;

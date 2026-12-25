@@ -9,7 +9,7 @@ import { Section } from "./parts";
 
 export function Brief() {
   const { q, states, bets, passages, signals, asOf } = usePicture();
-  const { select, back, set } = useStore();
+  const { select, back } = useStore();
   const feed = q.insider.data;
   // Insider, rate and economy figures only exist for today, so an earlier date leaves them out.
   const lines = useMemo(() => brief(back ? undefined : feed, states, bets, signals), [feed, states, bets, signals, back]);
@@ -21,7 +21,6 @@ export function Brief() {
   if (!lines.length) return <p className="empty">Reading the sources</p>;
   return (
     <section className="brief">
-      <p className="what">What professionals follow and most people never see: ships, funds&apos; bets, bosses buying their own shares. Each is compared with its own past, and only the unusual turns <em>orange</em>. Facts, not advice. <button className="link" onClick={() => set({ about: true })}>How it works</button></p>
       <header>
         <h2>{back ? day(asOf) : "Today"} in one minute</h2>
         <CopyButton value={`Public Edge, ${day(asOf)}\n${lines.map((l) => `${l.topic}: ${l.text}`).join("\n")}`}>

@@ -6,6 +6,10 @@ export const SHORT = 90, LONG = 365;
 export type Span = typeof SHORT | typeof LONG;
 export const spanFor = (back: number): Span => (back > SHORT ? LONG : SHORT);
 
+/** The parts of the site. Each has its own address, "#/ships", and shows one thing at a time. */
+export const ROOMS = ["today", "ships", "money", "people", "list"] as const;
+export type Room = (typeof ROOMS)[number];
+
 /** "change:2026-03-01" compares that day with the day the clock is set to. */
 export const firstDay = (selected: string | null) => /^change:(\d{4}-\d\d-\d\d)$/.exec(selected ?? "")?.[1] ?? null;
 
@@ -16,6 +20,7 @@ export function parseHash(hash: string, today = iso(Date.now())) {
   const days = date ? Math.round((Date.parse(today) - Date.parse(date)) / 864e5) : 0;
   let selected = path;
   try { selected = decodeURIComponent(path); } catch { /* a cut-off link: use it as it is */ }
-  return { selected: selected || null, back: Math.min(LONG, Math.max(0, days || 0)) };
+  const room = ROOMS.find((r) => r === selected) ?? (selected ? undefined : "today"); // undefined: a link to one item says nothing about the room
+  return { selected: room ? null : selected, room, back: Math.min(LONG, Math.max(0, days || 0)) };
 }
-export const hashFor = (id: string | null, back: number, today = iso(Date.now())) => (id || back ? `#/${id ?? ""}${back ? `?date=${addDays(today, -back)}` : ""}` : "");
+export const hashFor = (id: string | null, back: number, today = iso(Date.now()), room: Room = "today") => (id || back || room !== "today" ? `#/${id ?? (room === "today" ? "" : room)}${back ? `?date=${addDays(today, -back)}` : ""}` : "");

@@ -21,8 +21,8 @@ const BETS = { "067651": "US oil", "023651": "Natural gas", "088691": "Gold", "0
 const facts = { gdp: "Output", growth: "Growth", inflation: "Inflation", trade_share: "Trade / output", population: "People" };
 
 const text = async (l) => (await l.innerText({ timeout: 15000 })).trim();
-const tab = (name, where) => async (p) => { await p.locator(".dock").getByText(name, { exact: true }).first().click(); await p.locator(".dock .line, .dock .rates").first().waitFor(); return where(p); };
-const line = (name, n) => (p) => text(p.locator(".dock .line", { has: p.locator(".name", { hasText: new RegExp(`^${name.replace(/[()&/]/g, "\\$&")}$`) }) }).locator(".num").nth(n));
+const tab = (name, where) => async (p) => { await p.getByRole("tab", { name, exact: true }).click(); await p.locator(".room .line, .room .rates").first().waitFor(); return where(p); };
+const line = (name, n) => (p) => text(p.locator(".room .line", { has: p.locator(".name", { hasText: new RegExp(`^${name.replace(/[()&/]/g, "\\$&")}$`) }) }).locator(".num").nth(n));
 const day = (d) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(d));
 
 const mine = some(passages, 9);
@@ -42,11 +42,11 @@ const picked = [
     read: async (p) => { const all = p.getByRole("button", { name: /^All \d+/ }); if (await all.count()) await all.click(); const pairs = await p.locator(".section", { hasText: "Largest holdings" }).locator(".pair").evaluateAll((l) => l.map((x) => [x.firstChild.firstChild.textContent, x.querySelector(".num").firstChild.textContent])); return pairs.find(([n]) => n === name)[1]; },
   })),
   ...some(feed.investors, 2).map((f) => ({ kind: "portfolio total", about: f.name, key: { url: f.url }, page: `fund:${f.id}`, read: async (p) => (await text(p.locator(".subject"))).match(/\$[\d.]+[TBMk]/)[0] })),
-  ...mine.map((c, i) => ({ kind: i < 5 ? "passage now" : "passage change", about: c.portname, key: { id: c.portid }, page: "", read: tab("Ships", line(c.portname, i < 5 ? 0 : 1)) })),
+  ...mine.map((c, i) => ({ kind: i < 5 ? "passage now" : "passage change", about: c.portname, key: { id: c.portid }, page: "ships", read: tab("Straits", line(c.portname, i < 5 ? 0 : 1)) })),
   ...some(ports, 3).map((c) => ({ kind: "port now", about: c.portname, key: { id: c.portid }, page: `port:${c.portid}`, read: async (p) => { const l = p.locator(".subject", { hasText: "in the last week" }); await l.waitFor(); return (await text(l)).match(/([\d.,]+) ships a day/)[1]; } })),
-  ...some(Object.entries(BETS), 5).map(([code, name]) => ({ kind: "bet", about: name, key: { code }, page: "", read: tab("Bets", line(name, 1)) })),
-  ...some(feed.economy, 4).map((g, i) => ({ kind: i < 2 ? "economy value" : "economy change", about: `${g.name}, ${g.month}`, key: { id: g.id, month: g.month }, page: "", read: tab(g.group === "money" ? "Cash" : "Goods", line(g.name, i % 2 === 0 && i < 2 ? 0 : i < 2 ? 0 : 1)) })),
-  ...some([["3 months", "3 Mo"], ["2 years", "2 Yr"], ["10 years", "10 Yr"], ["30 years", "30 Yr"]], 2).map(([name, column]) => ({ kind: "interest", about: name, key: { column, day: feed.yields.at(-1)[0] }, page: "", read: tab("Rates", (p) => text(p.locator(".rates > div", { hasText: name }).locator("b"))) })),
+  ...some(Object.entries(BETS), 5).map(([code, name]) => ({ kind: "bet", about: name, key: { code }, page: "money", read: tab("Funds' bets", line(name, 1)) })),
+  ...some(feed.economy, 4).map((g, i) => ({ kind: i < 2 ? "economy value" : "economy change", about: `${g.name}, ${g.month}`, key: { id: g.id, month: g.month }, page: "money", read: tab(g.group === "money" ? "Loans and savings" : "Supply and demand", line(g.name, i % 2 === 0 && i < 2 ? 0 : i < 2 ? 0 : 1)) })),
+  ...some([["3 months", "3 Mo"], ["2 years", "2 Yr"], ["10 years", "10 Yr"], ["30 years", "30 Yr"]], 2).map(([name, column]) => ({ kind: "interest", about: name, key: { column, day: feed.yields.at(-1)[0] }, page: "money", read: tab("Interest", (p) => text(p.locator(".rates > div", { hasText: name }).locator("b"))) })),
   ...some(quakes, 2).map((q) => ({ kind: "earthquake", about: q.properties.place, key: { id: q.id }, page: `quake:${q.id}`, read: (p) => text(p.locator(".fact", { hasText: "Size" }).locator("dd")) })),
   ...some(Object.entries(world.countries).flatMap(([iso3, c]) => Object.entries(c.indicators).filter(([k]) => facts[k]).map(([k, v]) => ({ iso3, k, year: v[1], name: c.name }))), 2).map((x) => ({ kind: "country", about: `${x.name}, ${facts[x.k]}, ${x.year}`, key: { iso3: x.iso3, indicator: x.k, year: x.year }, page: `country:${x.iso3}`, read: (p) => text(p.locator(".fact").filter({ hasText: new RegExp(`^${facts[x.k]}, `) }).locator("dd").first()) })),
   ...some(Object.entries(world.trade).flatMap(([iso3, t]) => t.partners.slice(0, 10).map((x) => ({ iso3, year: t.year, to: x.iso3 }))), 1).map((x) => ({ kind: "trade", about: `Goods from ${world.countries[x.iso3].name} to ${world.countries[x.to].name}, ${x.year}`, key: { from: world.countries[x.iso3].num, iso3: x.iso3, to: x.to, year: x.year, code: world.countries[x.to].num }, page: `country:${x.iso3}`, read: async (p) => { const i = world.trade[x.iso3].partners.slice(0, 10).findIndex((y) => y.iso3 === x.to); return (await p.locator(".section", { hasText: "seen from both sides" }).innerText()).match(/\$[\d.]+[TBMk]|no data/g)[i * 2]; } })),
@@ -60,8 +60,8 @@ await Promise.all(Array.from({ length: 5 }, async () => {
     const [i, { read, ...x }] = next;
     const p = await browser.newPage({ viewport: { width: 1600, height: 1000 }, timezoneId: "UTC" });
     try {
-      await p.goto(`${site}${x.page ? `#/${x.page}` : ""}`);
-      await p.locator(x.page ? ".inspector .subject" : ".dock").first().waitFor({ timeout: 30000 });
+      await p.goto(`${site}#/${x.page}`);
+      await p.locator(x.page.includes(":") ? ".inspector .subject" : ".room").first().waitFor({ timeout: 30000 });
       shown[i] = { ...x, shown: await read(p) };
     } catch (e) { shown[i] = { ...x, shown: null, trouble: e.message.split("\n")[0] }; }
     await p.close();

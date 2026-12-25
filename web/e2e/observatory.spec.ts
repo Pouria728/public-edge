@@ -48,27 +48,85 @@ async function open(page: Page, hash = "", broken: string[] = []) {
   return errors;
 }
 const feed = (page: Page) => page.getByTestId("feed");
+const three = (page: Page) => page.getByTestId("three");
+const room = (page: Page, name: string) => page.locator(".rooms").getByRole("button", { name }).click();
+/** The first page, with the whole list open. */
+async function openList(page: Page, broken: string[] = []) {
+  const errors = await open(page, "", broken);
+  await page.getByRole("button", { name: /^See all \d+ unusual things/ }).click({ timeout: 25_000 });
+  return errors;
+}
+const later = async (page: Page) => page.getByRole("button", { name: "Go back in time" }).click();
 
-test("the first screen shows what is unusual, with every layer in reach", async ({ page }) => {
+test("the first page is calm: three things, and the rest one step away", async ({ page }) => {
   const errors = await open(page);
+  await expect(three(page).locator("li button")).toHaveCount(3);
+  await expect(three(page)).toContainText(/\d+% fewer ships at Suez Canal/);
+  await expect(three(page)).toContainText("Funds' bet on Gold is the most positive in 3 years");
+  for (const hidden of [".timeline", ".rail", ".ticker", ".room"]) await expect(page.locator(hidden)).toHaveCount(0);
+  await page.getByRole("button", { name: /^See all/ }).click();
   await expect(feed(page).getByText(/fewer ships than usual, Suez Canal/)).toBeVisible();
   await expect(feed(page).getByText("Earthquake, Test Island", { exact: true })).toBeVisible();
   await expect(feed(page).getByText(/Panama/)).toHaveCount(0);
   await expect(feed(page).getByText("Earthquake, Old Town", { exact: true })).toHaveCount(0);
-  for (const name of ["Supply and demand", "Where money goes", "Big investors", "Markets"]) await expect(page.getByRole("heading", { name })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test("turning a layer off removes it from the list", async ({ page }) => {
+test("every part has its own page and address", async ({ page }) => {
+  const errors = await open(page);
+  for (const [name, title, path, line] of [["Ships and trade", "Ships and trade", "ships", "Suez Canal"], ["Money and markets", "Money and markets", "money", "Gold"], ["Big players", "Big players", "people", ""], ["My list", "My list", "list", ""]]) {
+    await room(page, name);
+    await expect(page.locator(".room h2")).toHaveText(title);
+    await expect(page).toHaveURL(new RegExp(`#/${path}$`));
+    if (line) await expect(page.locator(".room .line", { hasText: line })).toBeVisible();
+  }
+  await page.goBack();
+  await expect(page.locator(".room h2")).toHaveText("Big players");
+  await page.reload();
+  await expect(page.locator(".room h2")).toHaveText("Big players");
+  await expect(page.locator(".map")).toHaveCount(0); // no globe where nothing has a place
+  await room(page, "Money and markets");
+  await page.locator(".room .line", { hasText: "Gold" }).click();
+  await expect(page.locator(".inspector")).toBeVisible();
+  await expect(page.locator(".room .line", { hasText: "Gold" })).toBeVisible(); // the list stays beside it
+  await room(page, "Today");
+  await expect(three(page)).toBeVisible();
+  await expect(page.locator(".map").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the reader chooses topics, and the first page keeps to them", async ({ page }) => {
   await open(page);
+  await expect(three(page)).toContainText("Suez Canal");
+  await page.getByRole("button", { name: "Choose your topics" }).click();
+  await page.locator(".chips").getByText("Gold and metals").click();
+  await page.locator(".chips").getByText("Grain and food").click();
+  await page.keyboard.press("Escape");
+  await expect(three(page).locator("li button")).toHaveCount(1);
+  await expect(three(page)).toContainText("Funds' bet on Gold");
+  await expect(page.getByText("Nothing unusual now in: Grain and food.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Your topics: 2" })).toBeVisible();
+  await expect(three(page).locator("li button")).toHaveCount(1);
+  await page.getByRole("button", { name: /^See all 1 / }).click();
+  await expect(feed(page).locator(".row", { hasText: "Suez Canal" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Today", exact: true }).last().click();
+  await page.getByRole("button", { name: "Your topics: 2" }).click();
+  await page.getByRole("button", { name: "Show everything again" }).click();
+  await expect(three(page)).toContainText("Suez Canal");
+});
+
+test("turning a layer off removes it from the list", async ({ page }) => {
+  await openList(page);
   await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toBeVisible();
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
   await page.getByRole("switch", { name: "Show Shipping passages" }).click({ force: true });
   await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toHaveCount(0);
   await expect(feed(page).getByText("Earthquake, Test Island", { exact: true })).toBeVisible();
 });
 
 test("opening a passage explains it, links what is nearby, and goes back", async ({ page }) => {
-  await open(page);
+  await openList(page);
   await feed(page).getByText(/ships than usual, Suez Canal/).click();
   await expect(page.getByRole("heading", { name: "Suez Canal", exact: true })).toBeVisible();
   await expect(page.getByText("Ships a day, one year")).toBeVisible();
@@ -83,7 +141,8 @@ test("opening a passage explains it, links what is nearby, and goes back", async
 
 test("search opens a country with its partners as counted by both sides", async ({ page }) => {
   await open(page);
-  await page.getByText("Trade", { exact: true }).click();
+  await room(page, "Ships and trade");
+  await page.getByRole("tab", { name: "Between countries" }).click();
   await expect(page.locator(".line.shift").first()).toBeVisible();
   await page.keyboard.press("Control+k");
   await page.getByPlaceholder(/Country, company/).fill("germany");
@@ -96,8 +155,9 @@ test("search opens a country with its partners as counted by both sides", async 
 });
 
 test("moving the date shows what was unusual then", async ({ page }) => {
-  await open(page);
+  await openList(page);
   await expect(feed(page).getByText("Earthquake, Test Island", { exact: true })).toBeVisible();
+  await later(page);
   const slider = page.getByRole("slider", { name: "Date shown" });
   for (let i = 0; i < 39; i++) await slider.press("ArrowLeft");
   await expect(feed(page).getByText("Earthquake, Old Town", { exact: true })).toBeVisible();
@@ -107,7 +167,7 @@ test("moving the date shows what was unusual then", async ({ page }) => {
 });
 
 test("an insider purchase shows who bought and the SEC report", async ({ page }) => {
-  await open(page);
+  await openList(page);
   await page.locator(".segments, .head-controls").getByText("30d").click();
   await feed(page).locator(".row", { hasText: "bought" }).first().click();
   await expect(page.getByText("Who bought")).toBeVisible();
@@ -115,26 +175,28 @@ test("an insider purchase shows who bought and the SEC report", async ({ page })
 });
 
 test("an extreme bet by funds is listed and explained", async ({ page }) => {
-  await open(page);
+  await openList(page);
   await feed(page).locator(".row", { hasText: "Funds' bet on Gold is the most positive in 3 years" }).click();
   await expect(page.getByText(/more that gain when Gold rises/)).toBeVisible();
-  await page.getByText("Rates", { exact: true }).click();
+  await room(page, "Money and markets");
+  await page.getByRole("tab", { name: "Interest" }).click();
   await expect(page.getByText("10 years", { exact: true })).toBeVisible();
 });
 
 test("ideas explain why, and lessons lead to live data and the original", async ({ page }) => {
   await open(page);
-  await page.getByRole("tab", { name: "Ideas" }).click();
+  await page.getByRole("button", { name: "Ideas to look into" }).click();
   await expect(page.getByText("not advice to buy")).toBeVisible();
   await expect(page.locator(".ideas", { hasText: "Supply lines" }).getByText(/Suez Canal: \d+% fewer ships/)).toBeVisible();
-  await page.getByRole("tab", { name: "Lessons" }).click();
+  await page.getByRole("button", { name: "Today", exact: true }).last().click();
+  await page.getByRole("button", { name: "Lessons from great investors" }).click();
   await expect(page.getByRole("link", { name: "Letter to shareholders, 1987" })).toHaveAttribute("href", /berkshirehathaway\.com/);
   await page.getByRole("button", { name: "See loans and savings" }).click();
-  await expect(page.locator(".dock").getByText("Bank deposits", { exact: true })).toBeVisible();
+  await expect(page.locator(".room").getByText("Bank deposits", { exact: true })).toBeVisible();
 });
 
 test("the brief sums up the day and leads into the chain", async ({ page }) => {
-  await open(page);
+  await openList(page);
   await expect(page.getByRole("heading", { name: "Today in one minute" })).toBeVisible();
   await page.locator(".brief button", { hasText: "Suez Canal" }).click();
   await expect(page.getByText("Follow the chain")).toBeVisible();
@@ -163,14 +225,13 @@ test("an unusual passage shows how earlier times went", async ({ page }) => {
 test("followed things stay on the list and say what changed", async ({ page }) => {
   await open(page, "#/passage:p1");
   await page.getByRole("button", { name: "Follow" }).click();
-  await page.getByRole("button", { name: "World", exact: true }).click();
-  await page.getByRole("tab", { name: "My list" }).click();
+  await room(page, "My list");
   await expect(page.locator(".watch")).toContainText("Suez Canal");
   await expect(page.getByText("Nothing changed on your list of 1")).toBeVisible();
   // As if the last visit had seen another value.
   await page.evaluate(() => localStorage.setItem("public-edge:list", JSON.stringify([{ id: "passage:p1", seen: "+3%", at: "2026-01-05T00:00:00Z" }])));
   await page.reload();
-  await page.getByRole("tab", { name: /My list\s*1/ }).click();
+  await page.getByRole("button", { name: "My list, 1 changed" }).click();
   await expect(page.locator(".watch")).toContainText("Was 3% more on 5 Jan");
   await page.getByRole("button", { name: "Mark as read" }).click();
   await expect(page.getByText("Nothing changed on your list of 1")).toBeVisible();
@@ -207,17 +268,17 @@ test("what we do not measure is said, with the place to look", async ({ page }) 
   await expect(box).toContainText("We cannot say");
 });
 
-for (const [name, hash] of [["first screen", ""], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"], ["the quarter", "#/quarter"], ["sea route", "#/route:port2,port1"]] as const)
+for (const [name, hash] of [["first screen", ""], ["ships", "#/ships"], ["money", "#/money"], ["big players", "#/people"], ["my list", "#/list"], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"], ["the quarter", "#/quarter"], ["sea route", "#/route:port2,port1"]] as const)
   test(`readable with a screen reader and in low contrast: ${name}`, async ({ page }) => {
     await open(page, hash);
-    await expect(page.locator(hash ? ".subject" : ".brief button").first()).toBeVisible();
+    await expect(page.locator(!hash ? ".three button" : hash.includes(":") || /purchases|quarter/.test(hash) ? ".subject" : ".room h2").first()).toBeVisible();
     if (name === "sea route") await expect(page.getByText("This is the shortest way on a map")).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude("iframe").analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => `${n.target} ${n.any[0]?.message ?? ""}`).join(" | ")}`)).toEqual([]);
   });
 
 test("a source that is down is named, and the rest keeps working", async ({ page }) => {
-  await open(page, "", ["earthquake.usgs.gov"]);
+  await openList(page, ["earthquake.usgs.gov"]);
   await expect(page.getByRole("button", { name: /sources down/ })).toBeVisible({ timeout: 25_000 });
   await page.getByRole("button", { name: /sources down/ }).click();
   await expect(page.locator(".sources").getByText("Not answering").first()).toBeVisible();
@@ -230,9 +291,11 @@ test("data that is older than it should be is marked as late", async ({ page }) 
     await r.fulfill({ json: { ...body, data_through: day(12), yields: [...body.yields.slice(0, -1), [day(9), 4, 4, 4, 4]] } });
   });
   await open(page);
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
   const layer = (name: string) => page.locator(".layer", { hasText: name });
   await expect(layer("Insider buying").getByText(/^to .*, late$/)).toBeVisible();
   await expect(layer("Shipping passages").getByText(/^to /)).not.toContainText("late");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /1 late|1 of 8 sources late/ }).click();
   await expect(page.locator(".sources > div", { hasText: "Insider buying" })).toContainText("may miss what happened since");
   await expect(page.locator(".sources > div", { hasText: "Interest rates" })).toContainText("Later than usual");
@@ -248,16 +311,18 @@ test("a link opens straight on a port", async ({ page }) => {
 test("on a phone nothing is wider than the screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
-  await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toBeVisible();
+  await expect(three(page)).toContainText("Suez Canal");
   const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(await wide()).toBeLessThanOrEqual(0);
-  await page.getByRole("tab", { name: "Numbers" }).click();
-  await expect(page.getByRole("heading", { name: "Supply and demand" })).toBeVisible();
-  expect(await wide()).toBeLessThanOrEqual(0);
+  for (const name of ["Ships and trade", "Money and markets", "Big players", "My list"]) {
+    await room(page, name);
+    await expect(page.locator(".room h2")).toHaveText(name);
+    expect(await wide()).toBeLessThanOrEqual(0);
+  }
 });
 
 test("Escape closes the sources first, then the item, and the list is where it was", async ({ page }) => {
-  await open(page);
+  await openList(page);
   const row = feed(page).locator(".row", { hasText: /ships than usual, Suez Canal/ });
   await row.focus();
   await page.keyboard.press("Enter");
@@ -272,7 +337,7 @@ test("Escape closes the sources first, then the item, and the list is where it w
 });
 
 test("closing an item returns the keyboard and the scroll position", async ({ page }) => {
-  await open(page);
+  await openList(page);
   await page.locator(".head-controls").getByText("Everything").click();
   await page.locator(".head-controls").getByText("30d").click();
   await expect(feed(page).locator(".row").nth(8)).toBeVisible();
@@ -323,7 +388,9 @@ test("search prefers the country and the investor over companies with a similar 
 test("when our own file is down the page says so, and the method stays readable", async ({ page }) => {
   await page.route("**/data/feed.json", (r) => r.fulfill({ status: 503 }));
   await open(page);
-  await expect(page.locator(".dock").getByText("Our nightly data file did not load.").first()).toBeVisible({ timeout: 20_000 });
+  await room(page, "Money and markets");
+  await page.getByRole("tab", { name: "Interest" }).click();
+  await expect(page.locator(".room").getByText("Our nightly data file did not load.").first()).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "How it works" }).first().click();
   await expect(page.getByRole("link", { name: "Code, tests and full results" })).toBeVisible();
 });
@@ -346,7 +413,8 @@ test("on a phone the opened item is on screen, and the explanation is within rea
 
 test("the timeline stretches to a year, and a link to an old day does so by itself", async ({ page }) => {
   const errors = await open(page);
-  await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toBeVisible();
+  await expect(three(page)).toContainText("Suez Canal");
+  await later(page);
   await expect(page.locator(".bars span")).toHaveCount(91);
   await page.locator(".span").getByText("1y").click();
   await expect(page.locator(".bars span")).toHaveCount(366);
@@ -359,6 +427,7 @@ test("the timeline stretches to a year, and a link to an old day does so by itse
 
 test("two days can be put side by side, shared, and turned round", async ({ page }) => {
   await open(page);
+  await later(page);
   await page.getByRole("button", { name: "What changed?" }).click();
   const row = page.locator(".then button", { hasText: "Suez Canal" });
   await expect(row).toContainText("became unusual");
@@ -482,8 +551,7 @@ test("a sea route is found by typing it, and can be followed", async ({ page }) 
   await page.getByRole("button", { name: /Sea route: Shanghai to Rotterdam/ }).click();
   await expect(page.getByRole("heading", { name: "Shanghai to Rotterdam" })).toBeVisible();
   await page.getByRole("button", { name: "Follow", exact: true }).click();
-  await page.getByRole("button", { name: "World", exact: true }).click();
-  await page.getByText("My list", { exact: true }).first().click();
+  await room(page, "My list");
   await expect(page.locator(".watch")).toContainText("Shanghai to Rotterdam");
   await expect(page.locator(".watch")).toContainText("1 unusual");
 });

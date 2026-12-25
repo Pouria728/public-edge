@@ -1,23 +1,17 @@
-import { useMemo, type ReactNode } from "react";
-import { SegmentedControl, Tooltip } from "@mantine/core";
+import { useMemo, useRef, type ReactNode } from "react";
+import { Button, Tabs, Tooltip } from "@mantine/core";
+import { spotlight } from "@mantine/spotlight";
 import { LineChart, Sparkline } from "@mantine/charts";
-import { count, fewer, money, monthName, percent, shortName, signed } from "../core/format";
-import { useStore } from "../core/store";
+import { addDays, count, day, fewer, money, monthName, percent, shortName, signed } from "../core/format";
+import { useKeepScroll } from "../core/keep";
+import { useStore, type Place } from "../core/store";
 import { usePicture } from "../core/useWorld";
 import { betMove, side } from "../core/words";
 import type { Gauge } from "../types";
 import { filterId } from "../core/buys";
+import { MyList } from "./MyList";
+import { SignalRow } from "./parts";
 import { Markets } from "./TradingView";
-
-const Box = ({ title, note, children, className = "" }: { title: string; note: ReactNode; children: ReactNode; className?: string }) => (
-  <section className={`dock-box ${className}`}>
-    <header>
-      <h2>{title}</h2>
-      {typeof note === "string" ? <span>{note}</span> : note}
-    </header>
-    {children}
-  </section>
-);
 
 /** The component draws from zero; starting at the lowest week shows the movement. */
 const shape = (xs: number[]) => xs.map((x) => x - Math.min(...xs));
@@ -30,8 +24,11 @@ function Passages() {
   if (q.passages.isError && !rows.length) return <p className="empty">IMF PortWatch is not answering now.</p>;
   if (!rows.length) return <p className="empty">Reading a year of ship counts</p>;
   return (
-    <div className="table scroll">
-      <p className="lead-in"><button className="link" onClick={() => select("route:,")}>Is my sea route disturbed?</button></p>
+    <div className="table">
+      <p className="acts">
+        <Button size="sm" variant="default" onClick={() => select("route:,")}>Is my sea route disturbed?</Button>
+        <Button size="sm" variant="default" onClick={spotlight.open}>Find one of 2,000 ports</Button>
+      </p>
       {rows.map((s) => {
         const p = weeks.get(s.passage.id)!;
         const end = p.days.findIndex((d) => d.date === s.through);
@@ -54,7 +51,7 @@ function Shifts() {
   const name = (c: string) => shortName(q.world.data?.countries[c]?.name ?? c);
   if (q.world.isError) return <p className="empty">The trade snapshot could not be loaded.</p>;
   return (
-    <div className="table scroll">
+    <div className="table">
       {shifts.filter((s) => s.level).slice(0, 40).map((s) => (
         <button key={s.from + s.to} className="line shift" onClick={() => select(`country:${s.from}`)}>
           <span className="name">{name(s.from)} <small>to</small> {name(s.to)}</span>
@@ -75,24 +72,30 @@ function Broken() {
 const Today = () => (useStore().back ? <p className="hint now">Today&apos;s figures. They do not move with the date.</p> : null);
 
 function Mood() {
-  const { insider } = usePicture().q;
+  const { q: { insider }, all, asOf } = usePicture();
   const { select } = useStore();
   const m = insider.data?.market;
+  const latest = useMemo(() => all.filter((s) => s.layer === "insider" && s.time.slice(0, 10) <= asOf && s.time.slice(0, 10) > addDays(asOf, -30)).sort((a, b) => b.time.localeCompare(a.time)), [all, asOf]);
   if (!m) return insider.isError ? <Broken /> : <p className="empty">Reading insider reports</p>;
   return (
+    <>
     <div className="mood">
       <Today />
       <p>
         <b className={m.status === "normal" ? "" : "loud"}>{percent(m.buyer_share)}</b> of insiders who traded in {monthName(m.month)} were buying. Usual is {percent(m.usual)}, so this is {m.status === "normal" ? "normal" : m.status}.
       </p>
-      <button className="link" onClick={() => select(filterId({}))}>Search all their purchases</button>
-      <LineChart h={72} data={m.history.slice(-120).map((h) => ({ month: monthName(h.month), share: Math.round(h.share * 100) }))} dataKey="month" series={[{ name: "share", label: "Buyers", color: "gray.4" }]}
+      <LineChart h={110} data={m.history.slice(-120).map((h) => ({ month: monthName(h.month), share: Math.round(h.share * 100) }))} dataKey="month" series={[{ name: "share", label: "Buyers", color: "gray.4" }]}
         withDots={false} withXAxis withYAxis={false} gridAxis="none" strokeWidth={1.4} unit="%" curveType="linear" xAxisProps={{ interval: 35, padding: { left: 26, right: 26 } }} referenceLines={[{ y: m.usual * 100, color: "gray.6" }]} />
+      <Button size="sm" variant="default" onClick={() => select(filterId({}))}>Search all their purchases</Button>
     </div>
+    <h3 className="divider">Unusual purchases in 30 days</h3>
+    {latest.map((s) => <SignalRow key={s.id} s={s} />)}
+    {!latest.length && <p className="empty">None.</p>}
+    </>
   );
 }
 
-const arrow = (x: number) => (Math.abs(x) < 0.5 ? "no change" : `${x > 0 ? "\u2191" : "\u2193"} ${Math.abs(x).toFixed(0)}`);
+const arrow = (x: number) => (Math.abs(x) < 0.5 ? "no change" : `${x > 0 ? "up" : "down"} ${Math.abs(x).toFixed(0)}`);
 const amount = (g: Gauge) => (g.unit === "$" ? money(g.value) : g.unit === "months" ? g.value.toFixed(2) : g.unit === "index" ? g.value.toFixed(1) : g.value >= 1e6 ? `${(g.value / 1e6).toFixed(1)}M` : count(g.value));
 
 /** Official monthly figures against the same month last year. */
@@ -102,7 +105,7 @@ function Gauges({ groups, say }: { groups: Gauge["group"][]; say: (g: Record<str
   const list = all.filter((g) => groups.includes(g.group));
   if (!list.length) return insider.isError ? <Broken /> : <p className="empty">Loading official figures</p>;
   return (
-    <div className="table scroll">
+    <div className="table">
       <Today />
       <p className="say">{say(Object.fromEntries(all.map((g) => [g.id, g])))}</p>
       {list.map((g) => (
@@ -134,8 +137,8 @@ function Bets() {
   const { select, selected } = useStore();
   if (!bets.length) return <p className="empty">{q.bets.isError ? "The CFTC is not answering now." : "Reading three years of positions"}</p>;
   return (
-    <div className="table scroll">
-      <div className="line bet head"><span>Funds' futures bets</span><span>3 years</span><span>4 weeks</span><span>Now</span></div>
+    <div className="table">
+      <div className="line bet head"><span>Market</span><span>3 years</span><span>In 4 weeks</span><span>Now</span></div>
       {[...bets].sort((a, b) => b.level - a.level || Math.abs(betMove(b)) - Math.abs(betMove(a))).map((b) => (
         <button key={b.market.code} className={`line bet${selected === `bet:${b.market.code}` ? " on" : ""}`} onClick={() => select(`bet:${b.market.code}`)}>
           <span className="name">{b.market.name}</span>
@@ -155,12 +158,12 @@ function Investors() {
   if (!insider.data) return insider.isError ? <Broken /> : <p className="empty">Loading portfolios</p>;
   if (!list.length) return <p className="empty">Portfolios of Berkshire Hathaway, Bridgewater and others appear after the next nightly SEC update.</p>;
   return (
-    <div className="table scroll">
+    <div className="table">
       <Today />
-      <button className="link lead" onClick={() => select("quarter")}>Which shares did several of them buy or sell?</button>
+      <p className="acts"><Button size="sm" variant="default" onClick={() => select("quarter")}>Which shares did several of them buy or sell?</Button></p>
       {list.map((f) => (
-        <button key={f.id} className="line shift" onClick={() => select(`fund:${f.id}`)}>
-          <span className="name">{f.name} <small>{f.person}</small></span><span className="num">{money(f.total)}</span><span />
+        <button key={f.id} className="line holder" onClick={() => select(`fund:${f.id}`)}>
+          <span className="name">{f.name} <small>{f.person}</small></span><span className="num">{money(f.total)}</span>
         </button>
       ))}
     </div>
@@ -183,29 +186,56 @@ function Rates() {
         ))}
       </div>
       <p>{gap < 0 ? "Short loans cost more than long ones. That has often come before a recession." : `Lending for 10 years pays ${gap.toFixed(2)} points more than for 2 years, the normal order.`}</p>
-      <LineChart h={62} data={y.map((r) => ({ day: r[0], "10 years": r[3], "2 years": r[2] }))} dataKey="day" series={[{ name: "10 years", color: "gray.3" }, { name: "2 years", color: "gray.6" }]} withDots={false} withXAxis={false} withYAxis={false} gridAxis="none" strokeWidth={1.4} unit="%" curveType="linear" yAxisProps={{ domain: ["auto", "auto"] }} />
+      <p className="hint">Since {day(y[0][0])}. Light line: 10 years. Dark line: 2 years.</p>
+      <LineChart h={150} data={y.map((r) => ({ day: r[0], "10 years": r[3], "2 years": r[2] }))} dataKey="day" series={[{ name: "10 years", color: "gray.3" }, { name: "2 years", color: "gray.6" }]} withDots={false} withXAxis={false} withYAxis={false} gridAxis="none" strokeWidth={1.4} unit="%" curveType="linear" yAxisProps={{ domain: ["auto", "auto"] }} />
     </div>
   );
 }
 
-function Tabbed<K extends "supply" | "money" | "people">({ title, id, first, tabs }: { title: string; id: K; first?: string; tabs: [value: string, label: string, body: ReactNode][] }) {
-  const store = useStore();
-  const on = tabs.find((t) => t[0] === (store[id] ?? first)) ?? tabs[0];
-  return (
-    <Box title={title} note={<SegmentedControl size="xs" value={on[0]} aria-label={title} onChange={(v) => store.set({ [id]: v })} data={tabs.map(([value, label]) => ({ value, label }))} />}>
-      {on[2]}
-    </Box>
-  );
+type Page = [value: string, label: string, about: string, body: ReactNode];
+const PAGES: Record<"ships" | "money" | "people", { title: string; key: "supply" | "money" | "people"; pages: Page[] }> = {
+  ships: { title: "Ships and trade", key: "supply", pages: [
+    ["straits", "Straits", "Ships a day through 28 straits and canals, last week against what is usual there.", <Passages />],
+    ["trade", "Between countries", "The yearly flows of goods that changed most. Trade is only counted once a year.", <Shifts />],
+  ] },
+  money: { title: "Money and markets", key: "money", pages: [
+    ["bets", "Funds' bets", "What hedge funds bet will rise or fall. Orange is far from their own usual.", <Bets />],
+    ["rates", "Interest", "What the US pays to borrow. Nearly every other loan follows it.", <Rates />],
+    ["goods", "Supply and demand", "What Americans buy, make and keep in stock, against a year ago.", <Goods />],
+    ["cash", "Loans and savings", "Whether money is being lent or kept, against a year ago.", <Cash />],
+    ["prices", "Prices", "Today's prices, from TradingView.", <Markets />],
+  ] },
+  people: { title: "Big players", key: "people", pages: [
+    ["investors", "Portfolios", "What eleven well-known investors held at the end of the last quarter.", <Investors />],
+    ["insiders", "Bosses", "People who run a company and buy its shares with their own money.", <Mood />],
+  ] },
+};
+
+function When() {
+  const { back, set } = useStore();
+  const { asOf } = usePicture();
+  return back ? <p className="when">Showing {day(asOf)}. <button className="link" onClick={() => set({ back: 0 })}>Back to today</button></p> : null;
 }
 
-export default function Dock() {
+/** One room, one page at a time. */
+export default function Rooms() {
+  const { room, go, ...store } = useStore();
   const funds = usePicture().q.insider.data?.investors.length;
+  const box = useRef<HTMLDivElement>(null);
+  const r = room === "ships" || room === "money" || room === "people" ? PAGES[room] : null;
+  const chosen = r && (store[r.key] ?? (funds ? "investors" : "insiders"));
+  useKeepScroll(box, `${room}-${chosen}`);
+  if (!r) return <div className="room"><header className="room-head"><h2>My list</h2><p>What you follow, and what changed since you last looked.</p><When /></header><MyList /></div>;
+  const page = r.pages.find((p) => p[0] === chosen) ?? r.pages[0];
   return (
-    <div className="dock">
-      <Tabbed title="Supply and demand" id="supply" tabs={[["goods", "Goods", <Goods />], ["ships", "Ships", <Passages />], ["trade", "Trade", <Shifts />]]} />
-      <Tabbed title="Where money goes" id="money" tabs={[["bets", "Bets", <Bets />], ["cash", "Cash", <Cash />], ["rates", "Rates", <Rates />]]} />
-      <Tabbed title="Big investors" id="people" first={funds ? "investors" : "insiders"} tabs={[["investors", "Portfolios", <Investors />], ["insiders", "Bosses", <Mood />]]} />
-      <Box title="Markets" note="TradingView" className="tv"><Markets /></Box>
+    <div className="room">
+      <header className="room-head">
+        <h2>{r.title}</h2>
+        <Tabs value={page[0]} onChange={(v) => go({ [r.key]: v } as Place)}><Tabs.List>{r.pages.map(([v, label]) => <Tabs.Tab key={v} value={v}>{label}</Tabs.Tab>)}</Tabs.List></Tabs>
+        <p>{page[2]}</p>
+        <When />
+      </header>
+      <div className={`room-page scroll at-${page[0]}`} ref={box}>{page[3]}</div>
     </div>
   );
 }

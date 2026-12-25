@@ -139,8 +139,10 @@ describe("what the five test readers stumbled over", () => {
     expect(hash).toBe("#/passage:x?date=2026-11-23");
     expect(parseHash(hash, "2026-12-25")).toEqual({ selected: "passage:x", back: 32 });
     expect(parseHash("#/fund:a%20b", "2026-12-25")).toEqual({ selected: "fund:a b", back: 0 });
-    expect(parseHash("#/?date=nonsense")).toEqual({ selected: null, back: 0 });
+    expect(parseHash("#/?date=nonsense")).toEqual({ selected: null, room: "today", back: 0 });
     expect(hashFor(null, 0)).toBe("");
+    expect(hashFor(null, 0, undefined, "ships")).toBe("#/ships");
+    expect(parseHash("#/ships")).toEqual({ selected: null, room: "ships", back: 0 });
   });
   it("finds when an unusual spell began, across a short pause", () => {
     const levels = [1, 0, 0, 0, 1, 1, 0, 1];

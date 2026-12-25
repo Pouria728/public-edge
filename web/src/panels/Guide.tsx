@@ -60,7 +60,7 @@ export function Ideas() {
 }
 
 export function LessonCard({ l }: { l: Lesson }) {
-  const { set } = useStore();
+  const { go } = useStore();
   return (
     <article className="lesson">
       <p className="who">{l.who}</p>
@@ -68,7 +68,7 @@ export function LessonCard({ l }: { l: Lesson }) {
       <p>{l.text}</p>
       <footer>
         <Out href={l.url}>{l.source}</Out>
-        {l.use && <button className="link" onClick={() => set(l.use!.go)}>{l.use.label}</button>}
+        {l.use && <button className="link" onClick={() => go(l.use!.go)}>{l.use.label}</button>}
       </footer>
     </article>
   );

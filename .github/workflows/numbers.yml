@@ -1,7 +1,7 @@
 name: Numbers
 
 # Picks 50 numbers at random from the live page and works each out again from its original source.
-# Every month, and whenever somebody asks, with another word for another 50.
+# Every month, and whenever somebody asks (not on a push: the live page is still the old one then), with another word for another 50.
 on:
   schedule:
     - cron: "41 9 3 * *"
@@ -10,9 +10,6 @@ on:
       seed:
         description: Any word; the same word picks the same numbers while the data is the same
         default: ""
-  push:
-    branches: [main]
-    paths: [".github/workflows/numbers.yml", "tests/numbers/**", "web/shown.mjs"]
 
 permissions:
   contents: read

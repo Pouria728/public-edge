@@ -11,6 +11,7 @@ import { arc } from "../core/geo";
 import { locate } from "../core/locate";
 import { useVoyage } from "../core/route";
 import { useStore } from "../core/store";
+import { useMarks } from "../core/today";
 import { usePicture } from "../core/useWorld";
 import { HEAT, SHAPES, glyphImage } from "./shapes";
 import { nameOf, says } from "./says";
@@ -24,7 +25,7 @@ const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
 const CLICKABLE = ["marks", "ports", "arcs-hit", "country-fill"];
 
 /** Zoom at which the globe just fits the space it has. */
-const wholeGlobe = (el: HTMLElement) => Math.log2((0.94 * Math.min(el.clientWidth, el.clientHeight)) / 132);
+const wholeGlobe = (el: HTMLElement) => Math.log2((0.94 * Math.max(200, Math.min(el.clientWidth, el.clientHeight))) / 132);
 
 type Tip = { x: number; y: number; title: string; detail: string };
 
@@ -36,7 +37,8 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
   const [flipped, setFlipped] = useState("");
   const still = useReducedMotion();
   const opened = useRef(false);
-  const { layers, view, selected, select, back } = useStore();
+  const { layers, view, selected, select, back, room } = useStore();
+  const { show, named } = useMarks();
   const pic = usePicture();
   const { signals, shapes, anchors, shifts, asOf, q } = pic;
   const world = q.world.data;
@@ -47,7 +49,7 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
   const marks = useMemo(() => {
     const spots = new globalThis.Map<string, number>();
     return collect(
-      signals.filter((s) => s.lat != null && (layers[s.layer] || s.id === selected)).map((s) => {
+      signals.filter(show).map((s) => {
         // Companies in one city would hide each other: fan them out a little.
         const spot = `${s.lat!.toFixed(1)},${s.lon!.toFixed(1)}`;
         const n = spots.get(spot) ?? 0;
@@ -55,12 +57,12 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
         const r = 0.22 * Math.sqrt(n);
         return point(s.lon! + r * Math.cos(n * 2.4), s.lat! + r * Math.sin(n * 2.4), {
           id: s.id, title: s.title, detail: s.detail, level: s.level, icon: `${s.layer}-${s.level}`,
-          name: nameOf(s), says: says(s), left: flipped.includes(`|${s.id}|`),
+          name: named(s) ? nameOf(s) : "", says: named(s) ? says(s) : "", left: flipped.includes(`|${s.id}|`),
           order: -s.level * 10 - (s.layer === "shipping" ? 5 : 0),
         });
       }),
     );
-  }, [signals, layers, selected, flipped]);
+  }, [signals, show, named, flipped]);
   /** Words that would run off the right edge, or under the zoom buttons, go to the left of their mark. */
   const flip = () => {
     const m = map.current;
@@ -69,7 +71,7 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
     const out = signals.filter((s) => {
       if (s.lat == null || !nameOf(s)) return false;
       const { x, y } = m.project([s.lon!, s.lat]);
-      const wide = Math.max(nameOf(s).length, says(s).length) * 6.5 + 14;
+      const wide = Math.max(nameOf(s).length, says(s).length) * 7.4 + 14;
       return x < w && x > wide && x + wide > (y > h - 100 ? w - 50 : w);
     });
     setFlipped(out.map((s) => `|${s.id}|`).join(""));
@@ -124,6 +126,11 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
     const zoom = type === "country" ? 3 : type === "port" ? 9 : type === "passage" ? 5 : 4.6;
     map.current?.flyTo({ center: [spot.lon, spot.lat], zoom, duration: still ? 0 : 1800 });
   }, [ready, target, selected]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The globe is hidden in rooms without a place, so its size may have changed since.
+  useEffect(() => {
+    if (ready && !selected) requestAnimationFrame(() => { map.current?.resize(); map.current?.jumpTo({ zoom: wholeGlobe(map.current.getContainer()) }); });
+  }, [ready, room]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onMove = (e: MapLayerMouseEvent) => {
     const f = e.features?.[0];
@@ -207,7 +214,7 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
               <Layer id="chosen" type="circle" filter={["==", ["get", "id"], selected ?? ""]} paint={{ "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5, "circle-radius": 14 }} />
               <Layer id="marks" type="symbol" layout={{ "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, 0.42, 0.86], 5, ["match", ["get", "level"], 0, 0.7, 0.95]], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] }} paint={{ "icon-opacity": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, ["case", ["==", ["get", "icon"], "earth-0"], 0.28, 0.6], 1], 5, 1] }} />
               <Layer id="mark-names" type="symbol" filter={["all", ["!=", ["get", "name"], ""], [">=", ["get", "level"], ["step", ["zoom"], 1, 4, 0]]]}
-                layout={{ "text-field": ["format", ["get", "name"], {}, "\n", {}, ["get", "says"], { "font-scale": 0.94, "text-color": ["match", ["get", "level"], 2, HEAT[2], 1, HEAT[1], "#8a919e"] }], "text-font": ["Noto Sans Regular"], "text-size": 11.5, "text-anchor": ["case", ["get", "left"], "right", "left"], "text-justify": ["case", ["get", "left"], "right", "left"], "text-max-width": 16, "text-offset": ["case", ["get", "left"], ["literal", [-1.1, 0]], ["literal", [1.1, 0]]], "symbol-sort-key": ["get", "order"], "text-optional": true }}
+                layout={{ "text-field": ["format", ["get", "name"], {}, "\n", {}, ["get", "says"], { "font-scale": 0.94, "text-color": ["match", ["get", "level"], 2, HEAT[2], 1, HEAT[1], "#8a919e"] }], "text-font": ["Noto Sans Regular"], "text-size": 13, "text-anchor": ["case", ["get", "left"], "right", "left"], "text-justify": ["case", ["get", "left"], "right", "left"], "text-max-width": 16, "text-offset": ["case", ["get", "left"], ["literal", [-1.1, 0]], ["literal", [1.1, 0]]], "symbol-sort-key": ["get", "order"], "text-optional": true }}
                 paint={{ "text-color": ["match", ["get", "level"], 2, "#ffd9c2", 1, "#f3e3cf", "#aab1bd"], "text-halo-color": "rgba(9,10,12,0.92)", "text-halo-width": 1.6 }} />
             </Source>
           </>

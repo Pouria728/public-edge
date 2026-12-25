@@ -407,8 +407,9 @@ function LessonNote({ id }: { id: string }) {
   return l ? <Section title="A lesson that fits"><LessonCard l={l} /></Section> : null;
 }
 
+const ROOM_NAME = { today: "Today", ships: "Ships", money: "Money", people: "Big players", list: "My list" };
 export default function Inspector({ id }: { id: string }) {
-  const { select, wide, set, back } = useStore();
+  const { select, wide, set, back, room } = useStore();
   const pic = usePicture();
   const item = pic.all.find((s) => s.id === id);
   const type = id.split(":")[0];
@@ -416,7 +417,7 @@ export default function Inspector({ id }: { id: string }) {
   return (
     <div className={`panel-body inspector${wide ? " wide" : ""}`} tabIndex={-1}>
       <nav>
-        <Button variant="subtle" color="gray" size="compact-sm" leftSection={<IconArrowLeft size={14} />} onClick={() => select(null)}>World</Button>
+        <Button variant="subtle" color="gray" size="compact-sm" leftSection={<IconArrowLeft size={14} />} onClick={() => select(null)}>{ROOM_NAME[room]}</Button>
         <span className="grow" />
         {item && item.layer !== "news" && (
           <CopyButton value={cite(item, back, pic.asOf)}>

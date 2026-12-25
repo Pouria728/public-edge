@@ -1,19 +1,21 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ActionIcon, Anchor, Button, Modal, Popover, Tabs, Text } from "@mantine/core";
+import { ActionIcon, Anchor, Button, Modal, Popover, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { Spotlight, spotlight, type SpotlightActionData } from "@mantine/spotlight";
-import { IconBrandGithub, IconSearch } from "@tabler/icons-react";
+import { IconBrandGithub, IconCoins, IconHistory, IconSearch, IconShip, IconStack2, IconStar, IconUsers, IconWorld } from "@tabler/icons-react";
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
 import { addDays, count, iso, portName, shortName } from "./core/format";
 import { whenQuiet } from "./core/quiet";
+import type { Room } from "./core/address";
+import { changed, useItems } from "./core/watch";
 import { useStore } from "./core/store";
 import { PictureContext, usePicture, useWorldPicture } from "./core/useWorld";
 import LightGlobe from "./map/LightGlobe";
 import { Glyph } from "./map/shapes";
-import FeedPanel from "./panels/FeedPanel";
 import LayerRail, { lateOnes, SourceList, useNewest } from "./panels/LayerRail";
 import { useCompanies } from "./panels/Company";
 import Timeline from "./panels/Timeline";
+import Today from "./panels/Today";
 import { filterId } from "./core/buys";
 import { portFor } from "./core/route";
 import { Ticker } from "./panels/TradingView";
@@ -23,7 +25,8 @@ const CODE = "https://github.com/Pouria728/public-edge";
 // The charts come with these, so none of them may hold up the first screen.
 const loadInspector = () => import("./panels/Inspector");
 const Inspector = lazy(loadInspector);
-const Dock = lazy(() => import("./panels/Dock"));
+const loadRooms = () => import("./panels/Rooms");
+const Rooms = lazy(loadRooms);
 const HowWeKnow = lazy(() => import("./panels/HowWeKnow"));
 const GlobeMap = lazy(() => import("./map/GlobeMap"));
 
@@ -32,15 +35,6 @@ class GlobeGuard extends Component<{ children: ReactNode }, { failed: boolean }>
   state = { failed: false };
   static getDerivedStateFromError = () => ({ failed: true });
   render = () => (this.state.failed ? <p className="empty">The globe needs WebGL, which this browser does not offer. Everything is still in the lists.</p> : this.props.children);
-}
-
-function Clock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 10_000);
-    return () => clearInterval(t);
-  }, []);
-  return <time className="num">{now.toISOString().slice(11, 16)} UTC</time>;
 }
 
 function Sources() {
@@ -140,31 +134,60 @@ function Search() {
   );
 }
 
+const ROOM_LIST: [Room, string, string, typeof IconWorld][] = [
+  ["today", "Today", "Today", IconWorld], ["ships", "Ships and trade", "Ships", IconShip], ["money", "Money and markets", "Money", IconCoins],
+  ["people", "Big players", "Players", IconUsers], ["list", "My list", "My list", IconStar],
+];
+function RoomNav() {
+  const { room, go, back } = useStore();
+  const items = useItems(usePicture());
+  const news = back ? 0 : items.filter(changed).length;
+  return (
+    <nav className="rooms" aria-label="Parts of the site">
+      {ROOM_LIST.map(([id, name, short, Icon]) => (
+        <button key={id} aria-current={room === id ? "page" : undefined} aria-label={id === "list" && news ? `${name}, ${news} changed` : name} onPointerEnter={id === "today" ? undefined : () => void loadRooms()}
+          onClick={() => { go(id === "today" ? { room: id, panel: "now" } : { room: id }); scrollTo(0, 0); }}>
+          <Icon size={18} stroke={1.6} /><span className="long">{name}</span><span className="short">{short}</span>{id === "list" && news > 0 && <b className="badge">{news}</b>}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** Items with a place are shown with the globe, whichever room they were opened from. */
+const PLACED = /^(passage|port|country|route|quake|nature|event|news):/;
+
 function Shell() {
-  const { selected, wide, about, globe: full, select, set } = useStore();
+  const { room, selected, wide, about, time, back, globe: full, select, set } = useStore();
   const { q } = usePicture();
   const setAbout = (on: boolean) => set({ about: on });
-  const [tab, setTab] = useState<string | null>("feed");
   const [ready, setReady] = useState(false);
   const before = useRef<{ id: string | null; y: number; first: boolean }>({ id: null, y: 0, first: true });
   const phone = useMediaQuery("(max-width: 900px)", undefined, { getInitialValueInEffect: false });
   const right = usePanelRef();
+  const onGlobe = room === "today" || room === "ships";
+  const placed = selected ? PLACED.test(selected) || (onGlobe && !phone) : onGlobe;
+  const [met, setMet] = useState(placed); // the globe is made when first needed and then kept, because making it is slow
+  if (placed && !met) setMet(true);
   // A phone gets the full globe when it is touched or something is opened, a computer once the page is quiet.
   useEffect(() => {
-    if (full) return;
+    if (full || !placed) return;
     if (selected) return useStore.setState({ globe: true });
     return phone ? undefined : whenQuiet(() => useStore.setState({ globe: true }));
-  }, [full, selected, phone]);
+  }, [full, selected, phone, placed]);
   // The panel for one item brings the charts. A computer fetches it when quiet, a phone at the first touch.
   useEffect(() => {
-    if (!phone) return whenQuiet(() => void loadInspector());
-    const get = () => void loadInspector();
+    const get = () => { void loadInspector(); void loadRooms(); };
+    if (!phone) return whenQuiet(get);
     addEventListener("pointerdown", get, { once: true, passive: true });
     return () => removeEventListener("pointerdown", get);
   }, [phone]);
+  // A panel that has only just appeared starts at the right size and cannot be resized yet.
+  const beside = placed || !!selected, stood = useRef(beside);
   useEffect(() => {
-    right.current?.resize(wide && selected ? "56%" : 372);
-  }, [wide, selected, right]);
+    if (beside && stood.current) right.current?.resize(wide && selected ? "60%" : 440);
+    stood.current = beside;
+  }, [wide, selected, beside, right]);
   useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && !(e.target as HTMLElement).closest?.(".pick") && !document.querySelector("[role=dialog]") && select(null);
     addEventListener("keydown", key);
@@ -191,15 +214,23 @@ function Shell() {
     return () => cancelAnimationFrame(frame);
   }, [selected, phone]);
 
-  const side = selected ? <Suspense fallback={<p className="empty">Opening</p>}><Inspector id={selected} /></Suspense> : <FeedPanel />;
+  const side = selected ? <Suspense fallback={<p className="empty">Opening</p>}><Inspector id={selected} /></Suspense> : null;
+  const page = room === "today" ? <Today /> : <Suspense fallback={<p className="empty">Opening</p>}><Rooms /></Suspense>;
   const globe = (
-    <div className="stage">
+    <div className="stage" hidden={!placed}>
       <div className="globe">
         {/* The light one stays until the full one has drawn, so the globe never goes blank in between. */}
         {!ready && <LightGlobe waiting={full} />}
         {full && <GlobeGuard><Suspense fallback={null}><GlobeMap onReady={() => setReady(true)} /></Suspense></GlobeGuard>}
+        <div className="globe-tools">
+          <Popover width={270} position="bottom-start" shadow="lg" trapFocus returnFocus>
+            <Popover.Target><Button size="compact-md" variant="default" leftSection={<IconStack2 size={15} />}>Layers</Button></Popover.Target>
+            <Popover.Dropdown p={0}><LayerRail /></Popover.Dropdown>
+          </Popover>
+          <Button size="compact-md" variant="default" aria-expanded={time || back > 0} leftSection={<IconHistory size={15} />} onClick={() => set(time || back ? { time: false, back: 0 } : { time: true })}>{time || back ? "Close the timeline" : "Go back in time"}</Button>
+        </div>
       </div>
-      <Timeline />
+      {(time || back > 0) && <Timeline />}
     </div>
   );
   return (
@@ -207,33 +238,21 @@ function Shell() {
       <button className="skip" onClick={() => document.querySelector<HTMLElement>(".panel-body button")?.focus()}>Skip to the events</button>
       <header className="top">
         <h1>Public Edge</h1>
-        <button className="search" onClick={spotlight.open}><IconSearch size={14} /><span>Find a country, company or strait</span><kbd>Ctrl K</kbd></button>
-        <div className="top-right"><Sources /><Clock /><Button size="compact-sm" variant="default" aria-label="How it works" onClick={() => setAbout(true)}><span className="long">How it works</span><span className="short">?</span></Button><ActionIcon component="a" href={CODE} target="_blank" rel="noreferrer" variant="subtle" color="gray" aria-label="Code on GitHub" className="code"><IconBrandGithub size={17} /></ActionIcon></div>
+        <RoomNav />
+        <button className="search" onClick={spotlight.open}><IconSearch size={14} /><span>Search</span><kbd>Ctrl K</kbd></button>
+        <div className="top-right"><Sources /><Button size="compact-sm" variant="default" aria-label="How it works" onClick={() => setAbout(true)}><span className="long">How it works</span><span className="short">?</span></Button><ActionIcon component="a" href={CODE} target="_blank" rel="noreferrer" variant="subtle" color="gray" aria-label="Code on GitHub" className="code"><IconBrandGithub size={17} /></ActionIcon></div>
       </header>
-      <div className="ticker"><Ticker /></div>
+      {room === "money" && !selected && <div className="ticker"><Ticker /></div>}
       {phone ? (
-        <main className="phone">
-          {globe}
-          {selected ? side : (
-            <Tabs value={tab} onChange={setTab} keepMounted={false}>
-              <Tabs.List grow><Tabs.Tab value="feed">Events</Tabs.Tab><Tabs.Tab value="numbers">Numbers</Tabs.Tab><Tabs.Tab value="layers">Layers</Tabs.Tab></Tabs.List>
-              <Tabs.Panel value="feed">{side}</Tabs.Panel><Tabs.Panel value="numbers"><Suspense fallback={<p className="empty">Loading the numbers</p>}><Dock /></Suspense></Tabs.Panel><Tabs.Panel value="layers"><LayerRail /></Tabs.Panel>
-            </Tabs>
-          )}
-        </main>
+        <main className="phone">{met && globe}{side ?? page}</main>
       ) : (
-        <Group orientation="vertical" className="work">
-          <Panel minSize={260}>
-            <Group orientation="horizontal">
-              <Panel defaultSize={236} minSize={200} maxSize={320} groupResizeBehavior="preserve-pixel-size"><LayerRail /></Panel>
-              <Separator className="split v" />
-              <Panel minSize={320}>{globe}</Panel>
-              <Separator className="split v" />
-              <Panel panelRef={right} defaultSize={372} minSize={320} maxSize="65%" groupResizeBehavior="preserve-pixel-size">{side}</Panel>
-            </Group>
+        <Group orientation="horizontal" className="work">
+          <Panel id="main" minSize={320}>
+            {met && globe}
+            {!placed && page}
           </Panel>
-          <Separator className="split h" />
-          <Panel defaultSize={216} minSize={36} maxSize="60%" groupResizeBehavior="preserve-pixel-size"><Suspense fallback={<div className="dock" />}><Dock /></Suspense></Panel>
+          {beside && <Separator className="split v" />}
+          {beside && <Panel id="side" panelRef={right} defaultSize={wide ? "60%" : 440} minSize={340} maxSize="70%" groupResizeBehavior="preserve-pixel-size">{side ?? page}</Panel>}
         </Group>
       )}
       <Search />
