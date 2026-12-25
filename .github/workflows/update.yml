@@ -43,9 +43,9 @@ jobs:
           }
           trap save EXIT # keep the days already collected even if a later one failed
           for round in $(seq 20); do
-            before=$(cat data/feed/days.txt data/feed/rounded.txt 2>/dev/null | cksum)
+            before=$(cat data/feed/days.txt data/feed/rounded.txt data/feed/unread_sales.txt 2>/dev/null | cksum)
             public-edge alerts-collect --minutes 15
-            [ "$(cat data/feed/days.txt data/feed/rounded.txt 2>/dev/null | cksum)" = "$before" ] && break
+            [ "$(cat data/feed/days.txt data/feed/rounded.txt data/feed/unread_sales.txt 2>/dev/null | cksum)" = "$before" ] && break
             save
           done
           public-edge alerts-update

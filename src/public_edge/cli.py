@@ -165,7 +165,7 @@ def alerts_update(
     import json
     from datetime import UTC, datetime
 
-    from public_edge.alerts import bigmoney, economy, feed
+    from public_edge.alerts import bigmoney, case, economy, feed
     from public_edge.alerts.edgar_daily import Edgar
 
     today = datetime.now(UTC).date()
@@ -186,6 +186,17 @@ def alerts_update(
     known = [row[0] for row in listed["companies"].values()]
     big["investors"] = bigmoney.with_full_names(big["investors"], known)
     feed.write_json(data | big, out)
+    shown = {a["id"] for a in data["alerts"]}
+    alerts = [
+        a for a in state.alerts().to_dict("records") if f"{a['cik']}-{a['date']:%Y%m%d}" in shown
+    ]
+    newest = list(dict.fromkeys(a["cik"] for a in reversed(alerts)))
+    try:  # may never stop the alerts
+        books = case.update_books(FEED_DIR / "books.json", edgar if fetch else None, newest, today)
+    except (OSError, RuntimeError) as exc:
+        typer.echo(f"company books left for tomorrow: {exc}")
+        books = case.update_books(FEED_DIR / "books.json", None, newest, today)
+    feed.write_json(case.export(state, alerts, books), out.with_name("cases.json"))
     feed.write_json(listed, out.with_name("companies.json"))
     feed.write_json(feed.purchases(state), out.with_name("purchases.json"))
     out.with_name("alerts.xml").write_text(feed.rss(data), encoding="utf-8")
@@ -200,7 +211,7 @@ def alerts_collect(
     import time
     from datetime import UTC, datetime
 
-    from public_edge.alerts import feed
+    from public_edge.alerts import case, feed
     from public_edge.alerts.edgar_daily import Edgar
 
     state = feed.State(FEED_DIR)
@@ -209,8 +220,9 @@ def alerts_collect(
     days = feed.update(state, edgar, datetime.now(UTC).date(), budget_s=minutes * 60)
     try:  # may never stop the alerts
         feed.exact_prices(state, edgar, minutes * 60 - (time.monotonic() - started))
+        case.read_missing_sales(state, edgar, minutes * 60 - (time.monotonic() - started))
     except (OSError, RuntimeError) as exc:
-        typer.echo(f"exact prices left for the next run: {exc}")
+        typer.echo(f"older reports left for the next run: {exc}")
     typer.echo(f"collected {days} days, now through {max(state.days)}")
 
 

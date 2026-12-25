@@ -8,9 +8,10 @@ import zipfile
 from pathlib import Path
 
 import pandas as pd
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-from public_edge.alerts import history, rules
+from public_edge.alerts import case, history, rules
 from public_edge.alerts.feed import COMPANY_COLUMNS, write_csv
 from public_edge.signals.radar import monthly_counts
 
@@ -28,6 +29,52 @@ def latest_names(raw_dir: Path, quarters: int = 8) -> dict[int, tuple[str, str]]
         for r in rows:
             out[int(r["ISSUERCIK"])] = (r["ISSUERNAME"].strip(), r["ISSUERTRADINGSYMBOL"].strip())
     return out
+
+
+_SALES_SQL = """
+WITH t AS (
+  SELECT filing_id, MIN(trade_date) AS trade_date, SUM(CAST(shares AS FLOAT)) AS shares,
+         SUM(CAST(shares AS FLOAT) * CAST(price AS FLOAT)) AS value
+  FROM transactions
+  WHERE direction = 'SELL' AND price > 0 AND shares > 0 AND trade_date >= :since
+    AND NOT EXISTS (SELECT 1 FROM transaction_flags x WHERE x.transaction_id = transactions.id)
+  GROUP BY filing_id
+)
+SELECT f.accession_number AS accession, f.filed_at AS filed,
+       CAST(c.external_id AS INTEGER) AS cik, CAST(i.external_id AS INTEGER) AS owner_cik,
+       i.name AS owner, fo.officer_title AS title, f.is_planned_trade AS planned,
+       t.trade_date, t.shares, t.value, fo.is_officer
+FROM t
+JOIN filings f ON f.id = t.filing_id
+JOIN companies c ON c.id = f.company_id
+JOIN filing_owners fo ON fo.filing_id = f.id
+JOIN insiders i ON i.id = fo.insider_id
+WHERE f.form_type = '4' AND f.market = 'US' AND f.filed_at >= :since
+  AND (fo.is_director OR fo.is_officer)
+"""
+
+
+def seed_case(engine: Engine, folder: Path, buys: pd.DataFrame) -> dict[str, int]:
+    """The two files behind "Before you follow them": see case.py."""
+    filed = buys["filed"].astype(str)
+    start = (pd.Timestamp(CUTOFF) - pd.DateOffset(years=3)).strftime("%Y-%m-%d")
+    past = buys[(filed >= start) & (filed < CUTOFF) & (buys["value"] >= 1000)]
+    past = past.assign(price=(past["value"] / past["shares"]).round(4))
+    past = past.sort_values(["cik", "owner_cik", "trade_date"])[case.PAST_COLUMNS]
+    write_csv(past, folder / "past.csv")
+
+    since = (pd.Timestamp(CUTOFF) - pd.Timedelta(days=15)).strftime("%Y-%m-%d")
+    sales = pd.read_sql(text(_SALES_SQL), engine, params={"since": since})
+    sales = sales.sort_values(
+        ["accession", "is_officer", "owner_cik"], ascending=[True, False, True]
+    )
+    sales = sales.drop_duplicates("accession").sort_values(["filed", "accession"])
+    last = pd.to_datetime(sales["filed"]).max().date()
+    ours = set(buys.loc[filed >= CUTOFF, "cik"])
+    none = pd.DataFrame(columns=case.SALE_COLUMNS)
+    sales = case.add_sales(none, sales.assign(side="SELL"), last, ours)
+    write_csv(sales, folder / "sales.csv")
+    return {"past": len(past), "sales": len(sales)}
 
 
 def seed(engine: Engine, raw_dir: Path, folder: Path) -> dict[str, int]:
@@ -52,4 +99,5 @@ def seed(engine: Engine, raw_dir: Path, folder: Path) -> dict[str, int]:
     last_day = pd.Period(months["month"].max(), freq="M").end_time.date()
     (folder / "days.txt").write_text(f"{last_day.isoformat()}\n")
     (folder / "rounded.txt").write_text(f"{last_day.isoformat()}\n")
-    return {"companies": len(c), "recent_buys": len(recent), "months": len(months)}
+    more = seed_case(engine, folder, buys)
+    return more | {"companies": len(c), "recent_buys": len(recent), "months": len(months)}

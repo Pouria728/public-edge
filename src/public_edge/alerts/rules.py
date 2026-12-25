@@ -184,7 +184,8 @@ def find_alerts(
         current = open_alert.get(cik)
         still_open = current is not None and (filed - current["date"]).days <= MERGE_DAYS
         if still_open:
-            _add(current, [row], rules)
+            # A group brings in those who bought just before the alert opened.
+            _add(current, list(window) if "group" in rules else [row], rules)
         elif rules:
             current = {
                 "cik": cik,

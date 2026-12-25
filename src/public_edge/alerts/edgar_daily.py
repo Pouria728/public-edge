@@ -89,11 +89,12 @@ class Edgar:
             time.sleep(15 * attempt)
         return None
 
-    def form4_paths(self, day: date) -> list[str] | None:
-        """Paths of that day's Form 4 filings. None: no index (weekend, holiday, not yet out)."""
+    def form4_paths(self, day: date, only: set[int] | None = None) -> list[str] | None:
+        """Paths of that day's Form 4 filings, or only those that involve certain companies.
+        None: no index (weekend, holiday, not yet out)."""
         quarter = (day.month - 1) // 3 + 1
         index = self.get(f"edgar/daily-index/{day.year}/QTR{quarter}/form.{day:%Y%m%d}.idx")
-        return None if index is None else parse_index(index)
+        return None if index is None else parse_index(index, only)
 
 
 def _decode(body: bytes) -> str:
@@ -102,12 +103,14 @@ def _decode(body: bytes) -> str:
     return body.decode("utf-8", errors="replace")
 
 
-def parse_index(text: str) -> list[str]:
+def parse_index(text: str, only: set[int] | None = None) -> list[str]:
     """A filing is listed once per person and company involved; keep each filing once."""
     paths: dict[str, str] = {}
     for line in text.splitlines():
         if re.match(r"4\s", line):
             path = line.split()[-1]
+            if only is not None and int(path.split("/")[2]) not in only:
+                continue
             paths.setdefault(path.rsplit("/", 1)[-1], path)
     return list(paths.values())
 

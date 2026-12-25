@@ -207,3 +207,6 @@ kbd { font: 12.5px var(--mono); color: var(--faint); }
   .room { height: auto; min-height: calc(100dvh - 116px); } .room-page, .room > .scroll { overflow: visible; } .room-page.at-prices { height: 70dvh; flex: none; }
   .panel-body > .scroll[data-testid="feed"] { height: 80dvh; }
 }
+.case { container-type: inline-size; } .sides { display: grid; gap: 16px; margin-top: 12px; } .side { border-top: 2px solid var(--line); padding-top: 8px; } .side.good { border-color: var(--l0); } .side.bad { border-color: var(--l2); }
+.side h4 { margin: 0 0 4px; } .side ul { list-style: none; margin: 0; padding: 0; } .side li { padding: 6px 0; line-height: 1.4; } .side small { display: block; color: var(--faint); font-size: 13px; }
+@container (min-width: 720px) { .sides { grid-template-columns: repeat(3, 1fr); gap: 24px; } }

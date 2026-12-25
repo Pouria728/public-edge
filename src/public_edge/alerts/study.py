@@ -24,6 +24,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sqlalchemy import text
 
 from public_edge.ingest.stooq_prices import index_zip, normalize_ticker
 
@@ -120,6 +121,7 @@ def measure(alerts: pd.DataFrame, panel: Panel) -> pd.DataFrame:
             out.append(
                 {
                     "window": name,
+                    "cik": int(a.cik),
                     "date": a.date,
                     "rules": a.rules,
                     "ret": float(r[j]),
@@ -167,15 +169,68 @@ def study_table(m: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+_SALES_SQL = """
+SELECT CAST(c.external_id AS INTEGER) AS cik, f.filed_at AS filed
+FROM (SELECT DISTINCT filing_id FROM transactions WHERE direction = 'SELL' AND price > 0) t
+JOIN filings f ON f.id = t.filing_id JOIN companies c ON c.id = f.company_id
+WHERE f.form_type = '4' AND f.market = 'US'
+"""
+
+
+def case_facts(alerts: pd.DataFrame, buys: pd.DataFrame, sales: pd.DataFrame) -> pd.DataFrame:
+    """For each alert the facts that the site lays out for a reader, as known on that day."""
+    from public_edge.alerts import case
+
+    b = buys[buys["shares"] > 0]
+    b = b.assign(price=b["value"] / b["shares"])
+    known = case.history(b.iloc[:0], b)
+    sold = {k: np.sort(pd.to_datetime(g).to_numpy()) for k, g in sales.groupby("cik")["filed"]}
+    rows = []
+    for a in alerts.to_dict("records"):
+        top = max(a["purchases"], key=lambda p: p["value"])
+        who = case.person(top, known.get((a["cik"], int(top["owner_cik"])), []))
+        paid, day = top["value"] / top["shares"], np.datetime64(a["date"])
+        s = sold.get(a["cik"], np.array([], dtype="datetime64[ns]"))
+        lately = (s >= day - np.timedelta64(case.AROUND_DAYS, "D")) & (s <= day)
+        grew, before = who.get("grew"), [x for _, x in who["earlier"]]
+        rows.append(
+            {
+                "cik": int(a["cik"]),
+                "date": a["date"],
+                "habit": who["habit"],
+                "small": grew is not None and grew < 0.05,
+                "large": grew is not None and grew >= 0.2,
+                "several": len({p["owner_cik"] for p in a["purchases"]}) > 1,
+                "nobody_sold": not lately.any(),
+                "paid_more_before": bool(before) and min(before) > paid * 1.1,
+                "paid_less_before": bool(before) and max(before) < paid * 0.9,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def case_table(m: pd.DataFrame, facts: pd.DataFrame) -> dict:
+    """Did an alert with this fact do better a year later than similar shares?"""
+    m = m[m["window"] == "12m"].merge(facts, on=["cik", "date"])
+    names = [c for c in facts.columns if c not in ("cik", "date")]
+    good = m["large"].astype(int) + m["several"] + m["nobody_sold"] + ~m["habit"]
+    out = {"all": summarize(m)}
+    out |= {k: summarize(m[m[k]]) for k in names if m[k].sum() >= 30}
+    out |= {f"good_{n}": summarize(g) for n, g in m.groupby(good) if len(g) >= 30}
+    return {k: {a: round(b, 4) for a, b in v.items()} for k, v in out.items()}
+
+
 def run_study(engine, prices: Path, out: Path) -> pd.DataFrame:
     from public_edge.alerts import history, rules
 
     buys, first_seen = history.load_buys(engine), history.load_first_seen(engine)
+    sales = pd.read_sql(text(_SALES_SQL), engine)
     alerts = rules.find_alerts(buys, first_seen)
     tickers = buys.sort_values("filed").drop_duplicates("cik", keep="last")
     tickers = tickers.rename(columns={"filed": "last_filed"})[["cik", "ticker", "last_filed"]]
     panel = load_panel(prices, tickers.dropna(subset=["ticker"]))
-    table = study_table(measure(alerts, panel))
+    measured = measure(alerts, panel)
+    table = study_table(measured)
     years = (alerts["date"].max() - alerts["date"].min()).days / 365.25
     data = {
         "purchases": len(buys),
@@ -183,6 +238,7 @@ def run_study(engine, prices: Path, out: Path) -> pd.DataFrame:
         "alerts_per_week": round(len(alerts) / years / 52.18, 1),
         "first": f"{alerts['date'].min():%Y-%m}",
         "last": f"{alerts['date'].max():%Y-%m}",
+        "case": case_table(measured, case_facts(alerts, buys, sales)),
         "table": table.round(4).to_dict("records"),
     }
     out.parent.mkdir(parents=True, exist_ok=True)

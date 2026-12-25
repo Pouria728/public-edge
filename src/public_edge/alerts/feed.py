@@ -7,6 +7,7 @@ data/feed/
     sellers.csv     who sold in which month (only since the monthly history ends)
     months.csv      monthly number of insiders buying and selling, from 2006
     places.csv      head-office city of each company, for the map
+    past.csv, sales.csv, books.json: see case.py
     days.txt        days already collected from EDGAR
     rounded.txt     purchases filed up to this day still have prices rounded to the cent
 
@@ -27,7 +28,7 @@ from xml.sax.saxutils import escape
 
 import pandas as pd
 
-from public_edge.alerts import industry, places, rules, wording
+from public_edge.alerts import case, industry, places, rules, wording
 from public_edge.alerts.edgar_daily import Edgar, parse_filing, parse_sic
 from public_edge.signals.quality import SYNC_MIN_INSIDERS
 from public_edge.signals.radar import radar_from_counts
@@ -56,11 +57,16 @@ class State:
             setattr(self, name, frame)
         if "sic" not in self.companies:
             self.companies["sic"] = ""
+        for name, columns in (("past", case.PAST_COLUMNS), ("sales", case.SALE_COLUMNS)):
+            path = folder / f"{name}.csv"
+            there = pd.read_csv(path, dtype={"owner": str, "title": str}) if path.exists() else None
+            setattr(self, name, pd.DataFrame(columns=columns) if there is None else there)
         self.days = set((folder / "days.txt").read_text().split())
 
     def save(self) -> None:
         for name in FILES:
             write_csv(getattr(self, name), self.folder / f"{name}.csv")
+        write_csv(self.sales, self.folder / "sales.csv")  # past.csv never changes
         (self.folder / "days.txt").write_text("\n".join(sorted(self.days)) + "\n")
 
     def alerts(self) -> pd.DataFrame:
@@ -167,6 +173,7 @@ def add_day(state: State, day: date, trades: list) -> None:
         .drop_duplicates("accession")
         .reset_index(drop=True)
     )
+    state.sales = case.add_sales(state.sales, rows, day, set(state.buys["cik"]))
     sells = rows[(rows["side"] == "SELL") & (rows["planned"] == 0)]
     sellers = pd.DataFrame({"month": f"{day:%Y-%m}", "owner_cik": sells["owner_cik"]})
     state.sellers = pd.concat([state.sellers, sellers], ignore_index=True).drop_duplicates()

@@ -26,7 +26,7 @@ never seen the site**, with a link to the original source.
 | 1 | What is unusual in the world today? | yes |
 | 2 | Why is it happening, and which companies does it touch? | yes |
 | 3 | Has it happened before, how long did it last? | yes |
-| 4 | Are the bosses of this company buying its shares? | yes |
+| 4 | Are the bosses of this company buying its shares, and does that mean anything? | yes; since 25 Dec 2026 with the facts for and against each unusual purchase |
 | 5 | Which large investors own it, and did they buy or sell? | yes |
 | 6 | What moves this company's business? | yes: 5,605 of the 5,723 companies still listed, and 362 of the 369 with an alert in the past year (24 Dec 2026). Where nothing we measure applies, the page says so |
 | 7 | How do two companies compare? | yes |

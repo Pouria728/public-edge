@@ -14,6 +14,7 @@ import { side } from "../core/words";
 import { LESSON_FOR, LESSONS } from "../core/lessons";
 import { betChain, passageChain } from "../core/chain";
 import { ChainView } from "./Brief";
+import { TheCase } from "./Case";
 import Change from "./Change";
 import { cite } from "../core/cite";
 import { CompanyFile, Drivers, Exposed, useCompanies, useTickerOf } from "./Company";
@@ -103,6 +104,7 @@ function Insider({ s }: { s: Signal & { layer: "insider" } }) {
   return (
     <>
       <Head kind="Insider buying" title={a.headline} level={s.level} sub={`First made public ${day(a.date)}${a.last > a.date ? `, last purchase added ${day(a.last)}` : ""}${a.place ? `. ${a.place.city}` : ""}`} />
+      <TheCase alert={a} />
       <div className="columns">
         <Section title="Why it stands out">{a.reasons.map((r) => <p key={r}>{r}</p>)}</Section>
         <Section title={`${a.ticker}, last 12 months`} aside={<Out href={`https://www.tradingview.com/symbols/${a.ticker}/`}>TradingView</Out>}><PriceChart ticker={a.ticker} /></Section>

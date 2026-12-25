@@ -25,7 +25,10 @@ the questions to ask next. It is a starting point for research, not advice.
 What sets it apart is that the sources are joined. **Today in one minute** sums up all of them in a
 few sentences. **Follow the chain** takes one event through the others: which ships are missing,
 whether they took another route, what they usually carry, whether funds moved in those goods,
-whether a storm is near. **On file** gathers insider purchases, large investors' holdings, price
+whether a storm is near. **Before you follow them** lays out, for every unusual purchase, what speaks for it, what speaks
+against it and what is not known: how much the buyer already owned, whether they buy by habit, what
+they paid before, who sold meanwhile, how the business does. No score: in our 20-year test, counting
+these facts did not pick winners, and the page says so. **On file** gathers insider purchases, large investors' holdings, price
 and accounts for any of about 12,000 US companies. The chain shows what moved together, not what
 caused what.
 

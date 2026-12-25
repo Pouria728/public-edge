@@ -285,6 +285,26 @@ test("a source that is down is named, and the rest keeps working", async ({ page
   await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toBeVisible();
 });
 
+test("a purchase is laid out for and against before anyone follows it", async ({ page }) => {
+  const id = "320187-20260414", person = { name: "Jane Doe", role: "Director", bought: day(40), filed: day(38), value: 1_060_750, price: 42.43, url: "https://www.sec.gov/x" };
+  await page.route("**/data/feed.json", async (r) => {
+    const body = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...body, alerts: [{ id, date: day(38), last: day(38), ticker: "NKE", company: "NIKE", place: null, headline: "Jane Doe bought", reasons: ["Large"], rules: ["record"], rare: false, total: person.value, purchases: [person] }] } });
+  });
+  await page.route("**/data/cases.json", (r) => r.fulfill({ json: { cases: { [id]: { people: [{ name: "Jane Doe", habit: false, earlier: [[day(200), 58.97]], grew: 0.24 }], paid: 42.43, sales: [], later: [[day(5), day(6), 37.59]], books: { end: day(60), filed: day(30), span: "quarter", sales: [90e6, 100e6] } } } } }));
+  await open(page, `#/insider:${id}`);
+  const box = page.locator(".case");
+  await expect(box).toContainText("They paid $42.43.");
+  await expect(box).toContainText("11% less");
+  await expect(box.locator(".good")).toContainText("Jane Doe added 24% to their own shares");
+  await expect(box.locator(".bad")).toContainText("$58.97");
+  await expect(box.locator(".bad")).toContainText("sells 10% less than a year ago");
+  await expect(box.locator(".open")).toContainText("Why they bought");
+  await expect(box).toContainText("Counting them did not pick winners");
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).include(".case").analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+});
+
 test("data that is older than it should be is marked as late", async ({ page }) => {
   await page.route("**/data/feed.json", async (r) => {
     const body = await (await r.fetch()).json();

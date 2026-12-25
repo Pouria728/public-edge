@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from public_edge.alerts import feed, rules, study, wording
+from public_edge.alerts import case, feed, rules, study, wording
 from public_edge.alerts.edgar_daily import parse_filing, parse_index
 
 D0 = pd.Timestamp("2026-03-02")
@@ -586,3 +586,147 @@ def test_a_month_that_has_only_begun_is_not_compared():
     assert economy.whole_months(weeks)[-1][0] == "2025-11-29"
     monthly = [(f"2025-{m:02}-01", 1.0) for m in range(1, 13)]
     assert economy.whole_months(monthly) == monthly
+
+
+# ------------------------------------------------------------------ the case for a purchase
+
+
+def test_a_person_is_compared_with_what_they_did_before():
+    day = pd.Timestamp("2026-04-10")
+    p = {"owner": "COOK TIMOTHY D", "trade_date": "2026-04-10", "shares": 25_000.0}
+    p |= {"value": 1_060_750.0, "owned_after": 130_480.0}
+    last = (pd.Timestamp("2025-12-22"), 58.97)
+    got = case.person(p, [last, (day - pd.Timedelta(days=3), 42.0), (day, 42.43)])
+    assert got["grew"] == 0.237 and got["earlier"] == [["2025-12-22", 58.97]]  # days apart: one
+    assert not got["habit"]
+    assert case.person(p | {"owned_after": 25_000.0}, [])["grew"] is None  # owned nothing before
+    assert "grew" not in case.person(p | {"owned_after": None}, [])  # the report did not say
+    split = case.person(p, [(pd.Timestamp("2025-12-22"), 589.7)])
+    assert split["earlier"] == [] and split["apart"] == 1  # perhaps a share split
+
+
+def test_a_habit_is_the_same_month_every_year_or_most_months():
+    day = pd.Timestamp("2026-05-10")
+    years = [(pd.Timestamp(f"{y}-05-02"), 1.0) for y in (2023, 2024, 2025)]
+    assert case.is_habit(years, day) and not case.is_habit(years[1:], day)
+    assert case.is_habit([(day - pd.DateOffset(months=k), 1.0) for k in range(1, 7)], day)
+
+
+def sale(day, value=1000, owner=5, planned=0, cik=1, side="SELL"):
+    row = {"accession": f"{day}{owner}", "filed": day, "cik": cik, "owner_cik": owner}
+    row |= {"owner": "DOE JANE", "title": "CFO", "planned": planned, "trade_date": day}
+    return row | {"shares": 100.0, "value": float(value), "side": side}
+
+
+def test_sales_near_the_alert_and_later_prices():
+    rows = pd.DataFrame([sale("2026-01-05"), sale("2026-03-01"), sale("2026-08-01", planned=1)])
+    s = case.add_sales(pd.DataFrame(), rows, date(2026, 8, 1), {1})
+    assert len(s) == 3 and len(case.add_sales(s, rows, date(2026, 8, 1), {1})) == 3
+    assert len(case.add_sales(s, rows, date(2026, 8, 1), set())) == 1  # nobody bought there
+    assert [x[0] for x in case.sales_around(s, 1, pd.Timestamp("2026-04-01"))] == [
+        "2026-03-01",
+        "2026-01-05",
+    ]
+    t = s.assign(price=[20.0, 9.0, 8.0], filed=pd.to_datetime(s["filed"]))
+    t["trade_date"] = t["filed"]
+    after = pd.Timestamp("2026-01-20")
+    assert case.later_prices(t, after, 10) == [
+        ["2026-03-01", "2026-03-01", 9.0],
+        ["2026-08-01", "2026-08-01", 8.0],
+    ]
+    assert case.later_prices(t, after, 100) == []  # ten times less: a split, not a fall
+
+
+def test_missing_sales_are_read_once_and_only_for_our_companies(folder):
+    (folder / "unread_sales.txt").write_text("2026-10-01\n")
+    state = feed.State(folder)
+    state.days |= {"2026-10-01", "2026-10-02"}
+    state.buys = pd.DataFrame([buy()])
+    asked = []
+
+    class Sec:
+        def form4_paths(self, day, only=None):
+            asked.append((day.isoformat(), only))
+            return ["edgar/data/1/x.txt"]
+
+        def get(self, path):
+            return filing(code="S")
+
+    assert case.read_missing_sales(state, Sec(), 0) == 0 and asked == []  # no time: nothing lost
+    assert case.read_missing_sales(state, Sec(), 60) == 2
+    assert asked == [("2026-10-01", {1}), ("2026-10-02", {1})]
+    assert len(feed.State(folder).sales) == 1  # the same report twice counts once
+    assert not (folder / "unread_sales.txt").exists()
+
+
+def fact(end, val, days=91, filed="2026-12-20", form="10-Q"):
+    start = date.fromisoformat(end) - timedelta(days=days)
+    return {"start": start.isoformat(), "end": end, "val": val, "filed": filed, "form": form}
+
+
+def test_books_compare_the_same_quarter_of_two_years():
+    held = {"end": "2026-11-30", "filed": "2026-12-20", "form": "10-Q"}
+    tags = {
+        "Revenues": [
+            fact("2026-11-30", 110),
+            fact("2025-11-30", 90, filed="2025-12-20"),
+            fact("2025-11-30", 100),  # corrected a year later
+            fact("2026-11-30", 230, days=183),  # half a year: another thing
+            fact("2026-05-31", 400, days=364, form="10-K"),
+        ],
+        "NetIncomeLoss": [fact("2026-11-30", -5), fact("2025-11-30", 7)],
+        "CashAndCashEquivalentsAtCarryingValue": [held | {"val": 60}],
+        "LongTermDebtNoncurrent": [held | {"val": 80}],
+        "LongTermDebtCurrent": [held | {"val": 5}],
+    }
+    facts = {k: {"units": {"USD": v}} for k, v in tags.items()}
+    raw = json.dumps({"facts": {"us-gaap": facts}})
+    got = case.read_books(raw, date(2026, 12, 25))
+    assert got["sales"] == [110, 100] and got["profit"] == [-5, 7] and got["span"] == "quarter"
+    assert (got["cash"], got["debt"], got["end"]) == (60, 85, "2026-11-30")
+    assert case.read_books(raw, date(2029, 1, 1)) is None  # stopped reporting
+    assert case.read_books("{}", date(2026, 12, 25)) is None
+
+
+def test_books_are_read_again_only_after_weeks(tmp_path):
+    asked = []
+
+    class Sec:
+        def get(self, url):
+            asked.append(url)
+            return None
+
+    path, today = tmp_path / "books.json", date(2026, 12, 25)
+    case.update_books(path, Sec(), [1, 2], today, limit=1)
+    case.update_books(path, Sec(), [1, 2], today)
+    assert asked == [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000001.json",
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000002.json",
+    ]
+    assert case.update_books(path, None, [1], today) == {
+        "1": {"read": "2026-12-25"},
+        "2": {"read": "2026-12-25"},
+    }
+
+
+def test_a_group_brings_in_who_bought_just_before_the_alert_opened():
+    rows = [
+        buy(0, owner=1, value=500_000),
+        buy(0, owner=2, value=2_900_000, title="CEO"),
+        buy(7, owner=3, value=1_000_000),
+    ]
+    [a] = found(rows)
+    assert "group" in a["rules"] and {p["owner_cik"] for p in a["purchases"]} == {1, 2, 3}
+
+
+def test_case_facts_use_only_what_was_known_that_day():
+    rows = [buy(0, owner=1, value=2_000_000, title="CEO", shares=100_000.0, owned_after=4e6)]
+    alerts = pd.DataFrame(found(rows))
+    day = alerts["date"][0]
+    sales = pd.DataFrame({"cik": [1], "filed": [day + pd.Timedelta(days=1)]})
+    facts = study.case_facts(alerts, pd.DataFrame(rows), sales)
+    assert facts.loc[0, ["small", "nobody_sold"]].all()  # the sale came a day later
+    assert not facts.loc[0, ["habit", "several", "large"]].any()
+    m = pd.concat([facts[["cik", "date"]].assign(window="12m", excess=0.1)] * 40)
+    table = study.case_table(m, facts)
+    assert table["small"]["n"] == 40 and table["small"]["beat"] == 1 and "habit" not in table

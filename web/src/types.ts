@@ -56,6 +56,7 @@ export type Feed = {
     first: string;
     last: string;
     table: EvidenceRow[];
+    case?: Record<string, { n: number; beat: number; lo: number; hi: number }>; // a year later, by fact
   };
   alerts: Alert[];
   yields: [day: string, m3: number, y2: number, y10: number, y30: number][];
