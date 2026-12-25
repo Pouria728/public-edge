@@ -61,6 +61,7 @@ function Three() {
       <p className="more">
         <button className="link" onClick={() => go({ panel: "ideas" })}>Ideas to look into</button>
         <button className="link" onClick={() => go({ panel: "lessons" })}>Lessons from great investors</button>
+        <button className="link" data-id="privacy" onClick={() => select("privacy")}>Privacy and legal</button>
       </p>
     </div>
   );

@@ -173,4 +173,5 @@ The goal, what counts as finished and the order of work are in [`ROADMAP.md`](RO
 
 ## Disclaimer
 
-Educational research, not investment advice. MIT license.
+Educational research, not investment advice. MIT license. What the site keeps, who sees a visit and whose
+data it shows: [Privacy and legal](https://pouria728.github.io/public-edge/#/privacy).

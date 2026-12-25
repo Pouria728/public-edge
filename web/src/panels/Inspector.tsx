@@ -29,6 +29,7 @@ const PurchaseTable = lazy(() => import("./Purchases"));
 const Versus = lazy(() => import("./Versus"));
 const Quarter = lazy(() => import("./Quarter"));
 const Route = lazy(() => import("./Route"));
+const Legal = lazy(() => import("./Legal"));
 
 const Head = ({ kind, title, level, sub }: { kind: string; title: string; level?: Level; sub?: string }) => (
   <header className="subject">
@@ -382,6 +383,7 @@ const FROM: Record<string, SourceId> = { passage: "passages", bet: "bets", insid
 function Subject({ id }: { id: string }) {
   const pic = usePicture();
   const [type, key] = id.split(/:(.*)/s);
+  if (type === "privacy") return <Suspense fallback={<p className="empty">Loading</p>}><Legal /></Suspense>;
   if (type === "purchases") return <Suspense fallback={<p className="empty">Loading</p>}><PurchaseTable filter={key ?? ""} /></Suspense>;
   if (type === "versus") return <Suspense fallback={<p className="empty">Loading</p>}><Versus list={key ?? ""} /></Suspense>;
   if (type === "quarter") return <Suspense fallback={<p className="empty">Loading</p>}><Quarter /></Suspense>;

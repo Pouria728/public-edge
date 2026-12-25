@@ -1,8 +1,18 @@
 import { memo, useEffect, useRef, useState } from "react";
+import { usePrices } from "../core/prices";
 import { whenQuiet } from "../core/quiet";
+import { useStore } from "../core/store";
+
+type Box = { script: string; config: object; height: number | string };
+/** Nothing is asked of TradingView while the reader has it switched off. */
+function Widget(box: Box) {
+  const on = usePrices((s) => s.on), select = useStore((s) => s.select);
+  if (on) return <Loaded {...box} />;
+  return box.script === "ticker-tape" ? null : <p className="empty">You switched prices off. <button className="link" onClick={() => select("privacy")}>Change it</button></p>;
+}
 
 /** TradingView's free official widgets, themed to match. */
-function Widget({ script, config, height }: { script: string; config: object; height: number | string }) {
+function Loaded({ script, config, height }: Box) {
   const box = useRef<HTMLDivElement>(null);
   const text = JSON.stringify({ colorTheme: "dark", isTransparent: true, locale: "en", width: "100%", ...config });
   useEffect(() => {

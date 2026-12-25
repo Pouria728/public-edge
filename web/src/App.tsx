@@ -8,6 +8,7 @@ import { addDays, count, iso, portName, shortName } from "./core/format";
 import { whenQuiet } from "./core/quiet";
 import type { Room } from "./core/address";
 import { changed, useItems } from "./core/watch";
+import { usePrices } from "./core/prices";
 import { useStore } from "./core/store";
 import { PictureContext, usePicture, useWorldPicture } from "./core/useWorld";
 import LightGlobe from "./map/LightGlobe";
@@ -89,6 +90,7 @@ function Search() {
     out.push({ id: "route", label: "Is my sea route disturbed?", description: "Every strait and canal between two ports", keywords: ["shipping", "voyage", "freight", "supply"], leftSection: <Glyph layer="shipping" />, onClick: () => select("route:,") });
     out.push({ id: "versus", label: "Compare companies", description: "Two or three side by side", keywords: ["versus", "vs"], leftSection: <Glyph layer="insider" />, onClick: () => select("versus:") });
     out.push({ id: "quarter", label: "What big investors bought and sold", description: "Eleven portfolios in one table", keywords: ["13F", "consensus", "quarter", "hedge funds"], leftSection: <Glyph layer="money" />, onClick: () => select("quarter") });
+    out.push({ id: "privacy", label: "Privacy and legal", description: "What is kept, who sees a visit, whose data this is", keywords: ["cookies", "terms", "contact", "sources", "gdpr"], onClick: () => select("privacy") });
     out.push({ id: "purchases", label: "All insider purchases", description: "Table: sort, filter, download", keywords: ["table", "screener", "bosses"], leftSection: <Glyph layer="insider" />, onClick: () => select(filterId({})) });
     return out;
   }, [used, all, q.world.data, q.ports.data, q.insider.data, select]);
@@ -160,6 +162,7 @@ const PLACED = /^(passage|port|country|route|quake|nature|event|news):/;
 function Shell() {
   const { room, selected, wide, about, time, back, globe: full, select, set } = useStore();
   const { q } = usePicture();
+  const prices = usePrices((s) => s.on);
   const setAbout = (on: boolean) => set({ about: on });
   const [ready, setReady] = useState(false);
   const before = useRef<{ id: string | null; y: number; first: boolean }>({ id: null, y: 0, first: true });
@@ -242,7 +245,7 @@ function Shell() {
         <button className="search" onClick={spotlight.open}><IconSearch size={14} /><span>Search</span><kbd>Ctrl K</kbd></button>
         <div className="top-right"><Sources /><Button size="compact-sm" variant="default" aria-label="How it works" onClick={() => setAbout(true)}><span className="long">How it works</span><span className="short">?</span></Button><ActionIcon component="a" href={CODE} target="_blank" rel="noreferrer" variant="subtle" color="gray" aria-label="Code on GitHub" className="code"><IconBrandGithub size={17} /></ActionIcon></div>
       </header>
-      {room === "money" && !selected && <div className="ticker"><Ticker /></div>}
+      {room === "money" && !selected && prices && <div className="ticker"><Ticker /></div>}
       {phone ? (
         <main className="phone">{met && globe}{side ?? page}</main>
       ) : (
@@ -261,6 +264,7 @@ function Shell() {
         {q.insider.data ? <Suspense fallback={<p className="empty">Loading the test results</p>}><HowWeKnow feed={q.insider.data} /></Suspense> : <p className="empty">The rules and test results are in our nightly file, which has not loaded.</p>}
         <Text size="sm" fw={600} mt="md">How it is built</Text>
         <Text size="sm">Every night a job on GitHub reads new filings from the SEC, applies the rules that were tested on 20 years of history, and publishes small data files. There is no server: ships, bets, earthquakes and news are read by your browser straight from the public source. The globe is MapLibre, the charts are Recharts and TradingView, and the rest is React, TypeScript and Python with automated tests. <Anchor size="sm" href={CODE} target="_blank" rel="noreferrer">Code, tests and full results</Anchor></Text>
+        <Text size="sm" mt="md"><button className="link" onClick={() => { setAbout(false); select("privacy"); }}>Privacy and legal</button></Text>
       </Modal>
     </div>
   );

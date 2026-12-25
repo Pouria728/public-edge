@@ -268,10 +268,10 @@ test("what we do not measure is said, with the place to look", async ({ page }) 
   await expect(box).toContainText("We cannot say");
 });
 
-for (const [name, hash] of [["first screen", ""], ["ships", "#/ships"], ["money", "#/money"], ["big players", "#/people"], ["my list", "#/list"], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"], ["the quarter", "#/quarter"], ["sea route", "#/route:port2,port1"]] as const)
+for (const [name, hash] of [["first screen", ""], ["ships", "#/ships"], ["money", "#/money"], ["big players", "#/people"], ["my list", "#/list"], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["privacy", "#/privacy"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"], ["the quarter", "#/quarter"], ["sea route", "#/route:port2,port1"]] as const)
   test(`readable with a screen reader and in low contrast: ${name}`, async ({ page }) => {
     await open(page, hash);
-    await expect(page.locator(!hash ? ".three button" : hash.includes(":") || /purchases|quarter/.test(hash) ? ".subject" : ".room h2").first()).toBeVisible();
+    await expect(page.locator(!hash ? ".three button" : hash.includes(":") || /purchases|quarter|privacy/.test(hash) ? ".subject" : ".room h2").first()).toBeVisible();
     if (name === "sea route") await expect(page.getByText("This is the shortest way on a map")).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude("iframe").analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => `${n.target} ${n.any[0]?.message ?? ""}`).join(" | ")}`)).toEqual([]);
@@ -560,4 +560,27 @@ test("a sea route works on a phone and says so when the ports are missing", asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "#/route:port2,port1", ["PortWatch_ports_database"]);
   await expect(page.locator(".inspector")).toContainText("did not send its list of ports", { timeout: 20000 });
+});
+
+test("the reader can switch TradingView off, and erase what the browser keeps", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("tradingview")) asked.push(r.url()); });
+  await open(page);
+  await page.getByRole("button", { name: "Choose your topics" }).click();
+  await page.locator("label", { hasText: "Oil and gas" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Privacy and legal" }).click();
+  await expect(page).toHaveURL(/#\/privacy$/);
+  await page.locator("label", { hasText: "Show prices from TradingView" }).click();
+  await page.goto("./#/stock:UBER");
+  await expect(page.getByText("You switched prices off").first()).toBeVisible();
+  await room(page, "Money and markets");
+  await page.getByRole("tab", { name: "Prices" }).click();
+  await expect(page.locator(".room").getByText("You switched prices off")).toBeVisible();
+  expect(asked).toEqual([]);
+  await page.goto("./#/privacy");
+  await page.getByRole("button", { name: "Erase all of it" }).click();
+  await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Yes, erase" }).click()]);
+  await expect(page.locator(".subject")).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k !== "public-edge:seen"))).toEqual([]);
 });
