@@ -52,7 +52,7 @@ export default function Legal() {
           <List.Item><b>Countries:</b> <Out href="https://data.worldbank.org">World Bank</Out>, <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out>, rounded by us</List.Item>
           <List.Item><b>Interest and economy:</b> <Out href="https://home.treasury.gov">US Treasury</Out>, and US government statistics read through <Out href="https://fred.stlouisfed.org">FRED</Out>, Federal Reserve Bank of St. Louis</List.Item>
           <List.Item><b>Earthquakes:</b> <Out href="https://earthquake.usgs.gov">US Geological Survey</Out></List.Item>
-          <List.Item><b>Storms, fires, satellite pictures:</b> NASA <Out href="https://eonet.gsfc.nasa.gov">EONET</Out> and <Out href="https://earthdata.nasa.gov/gibs">GIBS</Out></List.Item>
+          <List.Item><b>Storms, fires, satellite pictures:</b> NASA <Out href="https://eonet.gsfc.nasa.gov">EONET</Out> and <Out href="https://earthdata.nasa.gov/gibs">GIBS</Out>. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). Event places are approximate and not official.</List.Item>
           <List.Item><b>World events:</b> <Out href="https://www.gdeltproject.org/">The GDELT Project</Out></List.Item>
           <List.Item><b>Map:</b> <Out href="https://openfreemap.org">OpenFreeMap</Out>, © OpenMapTiles, data from <Out href="https://www.openstreetmap.org/copyright">OpenStreetMap</Out>. Places: <Out href="https://www.geonames.org">GeoNames</Out>, CC BY 4.0</List.Item>
           <List.Item><b>Sea lanes:</b> <Out href="https://github.com/eurostat/searoute">Eurostat SeaRoute</Out></List.Item>
