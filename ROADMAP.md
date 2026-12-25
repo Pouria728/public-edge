@@ -45,7 +45,7 @@ never seen the site**, with a link to the original source.
 | 3 | Honest when it fails | old data is marked on the page, and we are told by message | sources that fail or come late are marked on the page; `watch.yml` opens a GitHub issue for a failed run or late data and closes it afterwards. **yes**: on 25 December 2026 a trial message arrived by e-mail and its issue was closed by the program |
 | 4 | Fast | largest content within 2.5 s on Lighthouse's phone test, performance 80 or more | yes: median of five on the live site 99 and 0.8 s, worst run 90 and 2.3 s, measured on GitHub's computer on 24 Dec 2026 (was 31 and 8.4 s). `speed.yml` repeats it after every release |
 | 5 | Usable by everyone | Lighthouse accessibility 100, keyboard and screen reader tests pass, readable at larger text | 100 before the new layout, tests pass; since 25 Dec 2026 text is 15 px (was 13) and the smallest 12.5 px (was 10.5). To be measured again on the live site |
-| 6 | Allowed | written terms for every source; privacy and legal page | sources credited; no page yet, two terms to confirm |
+| 6 | Allowed | written terms for every source; privacy and legal page | sources credited; no page yet; two sources to confirm in writing that a free site is fine |
 | 7 | Understood | 5 real people, no help: at least 8 of the 10 questions each | 0 of 5 (tests so far were by AI readers) |
 | 8 | Tested | every push passes all automated tests | yes |
 
@@ -80,11 +80,17 @@ States; testing the shipping signal against prices; other languages; an own web 
 
 ## Terms to confirm
 
+**The site stays free for good** (decided 25 December 2026): no subscription, no paid data, no sale
+of what we show. The terms below were read again that day with this in mind. This is our reading,
+not a lawyer's.
+
 - **IMF PortWatch:** the IMF's [general terms](https://www.imf.org/en/About/copyright-and-terms)
-  allow reuse with credit but ask for permission for commercial use. We found no separate PortWatch
-  terms. Needed before the site earns anything.
-- **UN Comtrade:** the UN's [shop page](https://shop.un.org/de/node/55) and
-  [help pages](https://comtradewiki.azurewebsites.net/?p=893) name exceptions for small amounts and
-  free public charts, but also a paid subscription for passing data on. We publish about 2,300
-  figures, free of charge. To be asked in writing; if the answer is no, this layer goes.
+  let people publish its data and figures worked out from it, with credit and a note that we changed
+  them. Commercial use and bulk downloads by a program need permission. We found no separate
+  PortWatch terms. To be asked in writing: does our regular reading count as bulk?
+- **UN Comtrade:** its [rules on passing data on](https://uncomtrade.org/docs/re-dissemination-of-data/)
+  name free public charts and small amounts as needing neither permission nor a fee. We publish
+  about 2,300 figures; the page's limit for a small amount is 100,000. Its older
+  [licence](https://comtrade.un.org/en/license-agreement) is stricter, so we ask them to confirm.
+  If the answer is no, this layer goes.
 - **TradingView:** widgets are free while their name [stays visible](https://www.tradingview.com/policies/).
