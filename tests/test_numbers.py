@@ -73,3 +73,14 @@ def test_a_wrong_number_is_noticed(kind, key, shown, result):
 )
 def test_reads_what_the_page_says(shown, value, rounding):
     assert check.read(shown) == pytest.approx((value, rounding))
+
+
+def test_a_company_is_not_mixed_with_others_that_begin_with_its_name(monkeypatch):
+    rows = [
+        ("GOLDMAN SACHS GROUP INC", "38141G104", 245, 1),
+        ("GOLDMAN SACHS BDC INC", "38147U107", 11, 1),
+    ]
+    table = f"<informationTable>{''.join(HELD.format(*r, '') for r in rows)}</informationTable>"
+    monkeypatch.setattr(check, "filing", lambda cik, acc: table)
+    assert check.holding(FUND | {"name": "Goldman Sachs"}) == 245
+    assert check.holding(FUND | {"name": "Goldman Sachs BDC"}) == 11

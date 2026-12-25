@@ -103,6 +103,11 @@ def portfolio(url: str) -> dict[str, tuple[str, float]]:
     return {k: (n, v * thousands) for k, (n, v) in total.items()}
 
 
+LEGAL = re.compile(
+    r"the|inc|corp|corporation|co|company|ltd|plc|llc|lp|nv|sa|ag|se|holdings?|group|grp|new|del|cl|class|com|[abc]"
+)
+
+
 def holding(key: dict) -> float:
     words = re.findall(r"\w+", key["name"].lower())
     fit = {}
@@ -110,9 +115,14 @@ def holding(key: dict) -> float:
         theirs = re.findall(r"\w+", name.lower())
         same = sum(a == b or b.startswith(a[:4]) for a, b in zip(words, theirs, strict=False))
         if theirs and theirs[0] == words[0]:
-            fit[issuer] = (same, value)
-    best = max(s for s, _ in fit.values())
-    return sum(v for s, v in fit.values() if s == best)
+            extra = any(not LEGAL.fullmatch(w) for w in theirs[len(words) :])
+            fit[issuer] = (same, not extra, value, name)
+    best = max(f[:2] for f in fit.values())
+    # "Goldman Sachs" is the bank, not Goldman Sachs BDC, which is another company on the exchange.
+    for same, _, value, name in fit.values():
+        if same == best[0] and len(fit) > 1:
+            print(f"{key['name']}: {name} holds {value:,.0f}")
+    return sum(f[2] for f in fit.values() if f[:2] == best)
 
 
 # ---- everything else
