@@ -204,7 +204,7 @@ const PAGES: Record<"ships" | "money" | "people", { title: string; key: "supply"
     ["rates", "Interest", "What the US pays to borrow. Nearly every other loan follows it.", <Rates />],
     ["goods", "Supply and demand", "What Americans buy, make and keep in stock, against a year ago.", <Goods />],
     ["cash", "Loans and savings", "Whether money is being lent or kept, against a year ago.", <Cash />],
-    ["prices", "Prices", "Today's prices, from TradingView.", <Markets />],
+    ["prices", "Prices", "Pick a line, then move over the chart to read the price on any day. From TradingView.", <Markets />],
   ] },
   people: { title: "Big players", key: "people", pages: [
     ["investors", "Portfolios", "What eleven well-known investors held at the end of the last quarter.", <Investors />],

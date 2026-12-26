@@ -108,7 +108,7 @@ function Insider({ s }: { s: Signal & { layer: "insider" } }) {
       <TheCase alert={a} />
       <div className="columns">
         <Section title="Why it stands out">{a.reasons.map((r) => <p key={r}>{r}</p>)}</Section>
-        <Section title={`${a.ticker}, last 12 months`} aside={<Out href={`https://www.tradingview.com/symbols/${a.ticker}/`}>TradingView</Out>}><PriceChart ticker={a.ticker} /></Section>
+        <Section title={`${a.ticker} price`} aside={<Out href={`https://www.tradingview.com/symbols/${a.ticker}/`}>TradingView</Out>}><p className="hint">Move along the line to read the price on any day. The buttons go further back.</p><PriceChart ticker={a.ticker} /></Section>
         <TheBooks ticker={a.ticker} />
         <Section title="Who bought" aside={<span>Names open the SEC report</span>}>
           {a.purchases.map((p) => (
@@ -197,7 +197,7 @@ function BetView({ s }: { s: Signal & { layer: "money" } }) {
         <Section title="Contracts held by funds">
           <dl className="facts"><Fact label="Betting on a rise">{count(b.now.long)}</Fact><Fact label="Betting on a fall">{count(b.now.short)}</Fact><Fact label="Normal range">{side(b.low)} to {side(b.high)}</Fact><Fact label="Now"><span className={`metric l${b.level}`}>{side(b.now.net)}</span></Fact></dl>
         </Section>
-        {TICKER[b.market.code] && <Section title="Price, last 12 months"><PriceChart ticker={TICKER[b.market.code]} /></Section>}
+        {TICKER[b.market.code] && <Section title="Price"><p className="hint">Move along the line to read the price on any day. The buttons go further back.</p><PriceChart ticker={TICKER[b.market.code]} /></Section>}
         <p className="hint">Source: <Out href={SOURCES.bets.url}>CFTC</Out>. {SOURCES.bets.note}</p>
       </div>
     </>
@@ -375,7 +375,7 @@ function StockView({ ticker }: { ticker: string }) {
       <div className="columns">
         <CompanyFile ticker={ticker} />
         <Drivers ticker={ticker} />
-        <Section title="Price, last 12 months" aside={<Out href={`https://www.tradingview.com/symbols/${ticker}/`}>TradingView</Out>}><PriceChart ticker={ticker} /></Section>
+        <Section title="Price" aside={<Out href={`https://www.tradingview.com/symbols/${ticker}/`}>TradingView</Out>}><p className="hint">Move along the line to read the price on any day. The buttons go further back.</p><PriceChart ticker={ticker} /></Section>
         <TheBooks ticker={ticker} />
       </div>
     </>

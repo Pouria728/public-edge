@@ -620,6 +620,14 @@ test("a sea route works on a phone and says so when the ports are missing", asyn
   await expect(page.locator(".inspector")).toContainText("did not send its list of ports", { timeout: 20000 });
 });
 
+test("a price chart is one that can be read day by day", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("embed-widget")) asked.push(r.url()); });
+  await open(page, "#/bet:088691");
+  await expect(page.getByText("Move along the line to read the price on any day.")).toBeVisible({ timeout: 25_000 });
+  await expect.poll(() => asked.join()).toContain("embed-widget-symbol-overview.js");
+});
+
 test("the reader can switch TradingView off, and erase what the browser keeps", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => { if (r.url().includes("tradingview")) asked.push(r.url()); });

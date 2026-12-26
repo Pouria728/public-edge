@@ -52,9 +52,15 @@ const Tape = memo(() => (
   }} />
 ));
 
-export const PriceChart = memo(({ ticker, height = 200 }: { ticker: string; height?: number }) => (
-  <Widget script="mini-symbol-overview" height={height} config={{
-    symbol: ticker, height, dateRange: "12M", trendLineColor: "#c9ced8", underLineColor: "rgba(201,206,216,0.16)", underLineBottomColor: "rgba(201,206,216,0)",
+const LINE = "#c9ced8", UNDER = "rgba(201,206,216,0.16)", CLEAR = "rgba(201,206,216,0)", GRID = "rgba(255,255,255,0.04)";
+
+/** The price on any day is read by moving over the line; the buttons change how far back it goes. */
+export const PriceChart = memo(({ ticker, height = 400 }: { ticker: string; height?: number }) => (
+  <Widget script="symbol-overview" height={height} config={{
+    symbols: [[ticker, `${ticker}|12M`]], height, chartOnly: false, hideDateRanges: false, hideMarketStatus: true, hideSymbolLogo: true,
+    dateRanges: ["1m|1D", "3m|1D", "12m|1D", "60m|1W", "all|1M"], changeMode: "price-and-percent", valuesTracking: "1",
+    scalePosition: "right", scaleMode: "Normal", noTimeScale: false, fontSize: "12", chartType: "area", lineWidth: 2, lineType: 0,
+    lineColor: LINE, topColor: UNDER, bottomColor: CLEAR, gridLineColor: GRID,
   }} />
 ));
 
@@ -77,7 +83,9 @@ export const Books = memo(({ ticker }: { ticker: string }) => (
 
 export const Markets = memo(() => (
   <Widget script="market-overview" height="100%" config={{
-    height: "100%", dateRange: "1M", showChart: false, showSymbolLogo: false, showFloatingTooltip: false,
+    height: "100%", dateRange: "12M", showChart: true, showSymbolLogo: false, showFloatingTooltip: true,
+    plotLineColorGrowing: LINE, plotLineColorFalling: LINE, belowLineFillColorGrowing: UNDER, belowLineFillColorFalling: UNDER,
+    belowLineFillColorGrowingBottom: CLEAR, belowLineFillColorFallingBottom: CLEAR, gridLineColor: GRID, symbolActiveColor: UNDER,
     tabs: [
       { title: "Resources", symbols: [["TVC:UKOIL", "Brent oil"], ["TVC:USOIL", "US oil"], ["CAPITALCOM:NATURALGAS", "Natural gas"], ["TVC:GOLD", "Gold"], ["CAPITALCOM:COPPER", "Copper"], ["CAPITALCOM:WHEAT", "Wheat"]] },
       { title: "Shares", symbols: [["FOREXCOM:SPXUSD", "S&P 500"], ["FOREXCOM:NSXUSD", "Nasdaq 100"], ["OANDA:EU50EUR", "Euro Stoxx 50"], ["INDEX:NKY", "Nikkei 225"], ["AMEX:FXI", "China large caps"]] },
