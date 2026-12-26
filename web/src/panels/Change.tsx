@@ -82,7 +82,7 @@ export default function Change({ since }: { since: string }) {
               {!events.length && <p className="empty">No very unusual insider purchase, storm, fire or earthquake.</p>}
             </Section>
           </div>
-          <p className="hint">Two days are two snapshots: something can have come and gone between them. Orange means unusual on the last day. Things that changed at the same time need not have the same cause.</p>
+          <p className="hint">Two days are two snapshots: something can have come and gone between them. A colour means unusual on the last day. Things that changed at the same time need not have the same cause.</p>
         </>
       )}
     </>

@@ -24,6 +24,7 @@ import { Follow } from "./MyList";
 import { BetPast, PassagePast, PassageYears } from "./Past";
 import { Glyph } from "../map/shapes";
 import { passageHeat, type Heat } from "../core/heat";
+import { HEAT } from "../map/shapes";
 import { Fact, LevelTag, Out, Section, SignalRow } from "./parts";
 import { Books, PriceChart } from "./TradingView";
 
@@ -50,7 +51,7 @@ function ShipChart({ days, range }: { days: DailyShips[]; range?: PassageState }
     <AreaChart h={190} type="stacked" data={data} dataKey="date" withDots={false} withLegend curveType="linear" strokeWidth={1.2} fillOpacity={0.35} withGradient={false} gridAxis="none" valueFormatter={(v) => count(v)}
       xAxisProps={{ interval: Math.floor(data.length / 5) }} yAxisProps={{ width: 30 }}
       series={[{ name: "Tankers", color: "gray.3" }, { name: "Containers", color: "gray.5" }, { name: "Other", color: "gray.7" }]}
-      referenceLines={range && [{ y: range.usual, color: "orange.3", label: "usual", labelPosition: "insideTopRight" }]} />
+      referenceLines={range && [{ y: range.usual, color: "gray.4", label: "usual", labelPosition: "insideTopRight" }]} />
   );
 }
 
@@ -191,8 +192,8 @@ function BetView({ s }: { s: Signal & { layer: "money" } }) {
         <BetPast b={b} />
         <Section title="The bet over three years" aside={<span>% of open contracts</span>}
           take={{ about: `Funds' bet on ${b.market.name}`, name: `funds-bet-${b.market.name.toLowerCase().replace(/\W+/g, "-")}`, source: "CFTC", rows: b.market.weeks.slice(0, b.at + 1).map((w) => ({ date: w.date, long: w.long, short: w.short, net_percent: +w.net.toFixed(2) })) }}>
-          <LineChart h={180} data={data} dataKey="date" series={[{ name: "Net", color: b.level ? "orange.4" : "gray.4" }]} withDots={false} gridAxis="none" strokeWidth={1.5} unit="%" curveType="linear" yAxisProps={{ width: 44 }} xAxisProps={{ interval: Math.floor(data.length / 3) }}
-            referenceLines={[{ y: 0, color: "gray.7" }, { y: b.usual, color: "orange.3", label: "usual", labelPosition: "insideTopRight" }]} />
+          <LineChart h={180} data={data} dataKey="date" series={[{ name: "Net", color: HEAT[b.level] }]} withDots={false} gridAxis="none" strokeWidth={1.5} unit="%" curveType="linear" yAxisProps={{ width: 44 }} xAxisProps={{ interval: Math.floor(data.length / 3) }}
+            referenceLines={[{ y: 0, color: "gray.7" }, { y: b.usual, color: "gray.4", label: "usual", labelPosition: "insideTopRight" }]} />
         </Section>
         <Section title="Contracts held by funds">
           <dl className="facts"><Fact label="Betting on a rise">{count(b.now.long)}</Fact><Fact label="Betting on a fall">{count(b.now.short)}</Fact><Fact label="Normal range">{side(b.low)} to {side(b.high)}</Fact><Fact label="Now"><span className={`metric l${b.level}`}>{side(b.now.net)}</span></Fact></dl>

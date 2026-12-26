@@ -1,7 +1,7 @@
 # Public Edge
 
 > One globe for the public data that professionals watch and most people never see. It stays grey
-> while things are normal and turns orange when something is not.
+> while things are normal and takes a colour when something is not.
 
 **Live: https://pouria728.github.io/public-edge/**
 

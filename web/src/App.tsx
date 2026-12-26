@@ -260,7 +260,7 @@ function Shell() {
       )}
       <Search />
       <Modal opened={about} onClose={() => setAbout(false)} title="How it works" size="lg">
-        <p className="lead">Public Edge reads open data that professionals follow and most people never see. It compares each thing with its own past, turns orange only when something is out of the ordinary, and then follows it through the other sources: ships, goods, money and companies.</p>
+        <p className="lead">Public Edge reads open data that professionals follow and most people never see. It compares each thing with its own past, gives it a colour only when something is out of the ordinary, and then follows it through the other sources: ships, goods, money and companies.</p>
         {q.insider.data ? <Suspense fallback={<p className="empty">Loading the test results</p>}><HowWeKnow feed={q.insider.data} /></Suspense> : <p className="empty">The rules and test results are in our nightly file, which has not loaded.</p>}
         <Text size="sm" fw={600} mt="md">How it is built</Text>
         <Text size="sm">Every night a job on GitHub reads new filings from the SEC, applies the rules that were tested on 20 years of history, and publishes small data files. There is no server: ships, bets, earthquakes and news are read by your browser straight from the public source. The globe is MapLibre, the charts are Recharts and TradingView, and the rest is React, TypeScript and Python with automated tests. <Anchor size="sm" href={CODE} target="_blank" rel="noreferrer">Code, tests and full results</Anchor></Text>

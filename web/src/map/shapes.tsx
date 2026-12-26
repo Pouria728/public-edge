@@ -1,10 +1,10 @@
 import type { Heat } from "../core/heat";
 import type { LayerId } from "../core/model";
 
-/** Colour says how unusual, shape says what it is. */
-export const HEAT = ["#8a919e", "#ffb057", "#ff6a1a", "#ff3b30"] as const;
-/** Small red words need a lighter red to stay readable. */
-export const HOT_WORDS = "#ff6b61";
+/** Colour says how unusual, shape says what it is. One colour for each level, the same on the globe, in words and
+ *  in charts (--l1 to --l3 in styles.css), so two shades never look like two levels. Measured to be told apart,
+ *  also by people who see red and green alike: the closest pair is 18 apart where 15 is the least (OKLab distance). */
+export const HEAT = ["#8a919e", "#ffe27a", "#ff9020", "#ff3352"] as const;
 
 /** Drawn on a 20 x 20 grid; the same outline is used on the globe, in lists and in the layer panel. */
 export const SHAPES: Record<LayerId, { d: string; hollow?: boolean }> = {

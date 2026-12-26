@@ -14,7 +14,7 @@ import { useVoyage } from "../core/route";
 import { useStore } from "../core/store";
 import { useMarks } from "../core/today";
 import { usePicture } from "../core/useWorld";
-import { HEAT, HOT_WORDS, SHAPES, glyphImage } from "./shapes";
+import { HEAT, SHAPES, glyphImage } from "./shapes";
 import { nameOf, says } from "./says";
 import { BASE_STYLE } from "./style";
 import { Tip, type TipAt } from "./Tip";
@@ -225,8 +225,8 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
               <Layer id="chosen" type="circle" filter={["==", ["get", "id"], selected ?? ""]} paint={{ "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5, "circle-radius": 14 }} />
               <Layer id="marks" type="symbol" layout={{ "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "heat"], 0, 0.42, 1, 0.76, 2, 0.9, 1.15], 5, ["match", ["get", "heat"], 0, 0.7, 1, 0.86, 2, 0.98, 1.25]], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] }} paint={{ "icon-opacity": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, ["case", ["==", ["get", "icon"], "earth-0"], 0.28, 0.6], 1], 5, 1] }} />
               <Layer id="mark-names" type="symbol" filter={["all", ["!=", ["get", "name"], ""], [">=", ["get", "level"], ["step", ["zoom"], 1, 4, 0]]]}
-                layout={{ "text-field": ["format", ["get", "name"], {}, "\n", {}, ["get", "says"], { "font-scale": 0.94, "text-color": ["match", ["get", "heat"], 3, HOT_WORDS, 2, HEAT[2], 1, HEAT[1], "#8a919e"] }], "text-font": ["Noto Sans Regular"], "text-size": 13, "text-anchor": ["case", ["get", "left"], "right", "left"], "text-justify": ["case", ["get", "left"], "right", "left"], "text-max-width": 16, "text-offset": ["case", ["get", "left"], ["literal", [-1.1, 0]], ["literal", [1.1, 0]]], "symbol-sort-key": ["get", "order"], "text-optional": true }}
-                paint={{ "text-color": ["match", ["get", "level"], 2, "#ffd9c2", 1, "#f3e3cf", "#aab1bd"], "text-halo-color": "rgba(9,10,12,0.92)", "text-halo-width": 1.6 }} />
+                layout={{ "text-field": ["format", ["get", "name"], {}, "\n", {}, ["get", "says"], { "font-scale": 0.94, "text-color": ["match", ["get", "heat"], 3, HEAT[3], 2, HEAT[2], 1, HEAT[1], "#8a919e"] }], "text-font": ["Noto Sans Regular"], "text-size": 13, "text-anchor": ["case", ["get", "left"], "right", "left"], "text-justify": ["case", ["get", "left"], "right", "left"], "text-max-width": 16, "text-offset": ["case", ["get", "left"], ["literal", [-1.1, 0]], ["literal", [1.1, 0]]], "symbol-sort-key": ["get", "order"], "text-optional": true }}
+                paint={{ "text-color": ["match", ["get", "level"], 0, "#aab1bd", "#f4f5f7"], "text-halo-color": "rgba(9,10,12,0.92)", "text-halo-width": 1.6 }} />
             </Source>
             {/* Hidden on the far side of the globe, like the mark itself. */}
             {loud.map((s) => <Marker key={s.id} longitude={s.lon!} latitude={s.lat!} opacityWhenCovered="0" style={{ pointerEvents: "none" }}><i className={`wave${waves ? "" : " still"}`} /></Marker>)}

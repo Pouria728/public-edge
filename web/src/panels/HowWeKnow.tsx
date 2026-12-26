@@ -24,17 +24,18 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
   const n = evidence(feed, "all", "reaction")?.n ?? 0;
   return (
     <Stack gap="md">
-      <Text size="sm" fw={600}>When something turns orange</Text>
+      <Text size="sm" fw={600}>When something gets a colour</Text>
+      <Text size="sm"><b className="l1">Yellow</b> is unusual, <b className="l2">orange</b> is very unusual, <b className="l3">red</b> is extreme. Grey is normal.</Text>
       <List size="sm" spacing={4}>
         <List.Item><b>Ships:</b> the last week lies outside the range of 95% of the weeks of the year before, and differs by at least 10%. Or the whole past year is a quarter away from the years before, so a long blockade never starts to look normal. <b>Red</b> means extreme: a quarter of the usual ships or fewer, or four times as many. The one or two furthest from normal get a slow wave, which you can stop under Layers.</List.Item>
         <List.Item><b>Funds' bets:</b> outside the range of 95% of the last three years. A new extreme is very unusual.</List.Item>
         <List.Item><b>Economy:</b> the change in a year lies outside the range of 95% of the last ten years.</List.Item>
         <List.Item><b>Trade:</b> exports of at least $10 billion that moved by a quarter in a year.</List.Item>
         <List.Item><b>Earth:</b> earthquakes from magnitude 6, hurricane-force storms, North American fires over 100 square kilometres.</List.Item>
-        <List.Item><b>World events</b> never turn orange. A machine sorts them, and a report is not proof.</List.Item>
+        <List.Item><b>World events</b> never get a colour. A machine sorts them, and a report is not proof.</List.Item>
       </List>
       <Text size="sm">
-        With 28 passages and 15 markets, a few are orange in most weeks by chance alone. That is why each one shows
+        With 28 passages and 15 markets, a few have a colour in most weeks by chance alone. That is why each one shows
         what else moved with it and how earlier times ended.
       </Text>
       <Text size="sm" fw={600}>Insider buying</Text>
@@ -57,17 +58,17 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
       </Text>
       <Text size="sm" fw={600}>
         Do these alerts move the price? Share of {n.toLocaleString("en-US")} past alerts that did better than 10
-        similar stocks (orange line: 50%, a coin flip)
+        similar stocks (white line: 50%, a coin flip)
       </Text>
       <BarChart
         h={220}
         data={data}
         dataKey="window"
-        series={[{ name: "share", label: "Beat similar stocks", color: "gray.4" }]}
+        series={[{ name: "share", label: "Beat similar stocks", color: "gray.6" }]}
         yAxisProps={{ domain: [0, 100] }}
         unit="%"
         withBarValueLabel
-        referenceLines={[{ y: 50, color: "orange.4" }]}
+        referenceLines={[{ y: 50, color: "gray.0" }]}
       />
       <Text size="sm">
         So the news really does move prices, but mostly on the day it comes out. Whoever buys the next day has had

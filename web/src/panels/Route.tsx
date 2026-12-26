@@ -42,7 +42,7 @@ function Itinerary({ from, to, stops }: { from: Port; to: Port; stops: Stop[] })
     <ol className="chain">
       <End port={from} word="Leave" />
       {stops.map((s) => (
-        <li key={s.id} className={s.state?.level ? "yes" : ""}>
+        <li key={s.id} className={s.state?.level ? `yes h${passageHeat(s.state)}` : ""}>
           <b><button className="link same" onClick={() => select(`passage:${s.id}`)}>{s.name}</button></b>
           <p>
             Day {Math.max(1, Math.round(daysAtSea(s.at)))}. {!s.state ? "No ship counts for this day." : (

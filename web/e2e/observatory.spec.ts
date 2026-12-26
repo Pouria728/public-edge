@@ -458,7 +458,7 @@ test("on a phone the opened item is on screen, and the explanation is within rea
   await open(page);
   await expect(page.locator(".what")).toContainText("Facts, not advice");
   await page.getByRole("button", { name: "How it works" }).first().click();
-  await expect(page.getByText("When something turns orange")).toBeVisible();
+  await expect(page.getByText("When something gets a colour")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+k");
   await page.getByPlaceholder(/Country, company/).fill("INTC");

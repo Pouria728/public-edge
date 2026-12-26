@@ -5,7 +5,7 @@ import { heatOf, loudest } from "../core/heat";
 import { useStore } from "../core/store";
 import { useMarks } from "../core/today";
 import { usePicture } from "../core/useWorld";
-import { HEAT, HOT_WORDS, SHAPES } from "./shapes";
+import { HEAT, SHAPES } from "./shapes";
 import { nameOf, says } from "./says";
 
 const CENTER: [number, number] = [-10, 24];
@@ -56,7 +56,7 @@ export default function LightGlobe({ waiting = false }: { waiting?: boolean }) {
             <g key={s.id} transform={`translate(${x},${y})`} onClick={() => select(s.id)}>
               <circle r={heatOf(s) === 3 ? 20 : 16} fill={HEAT[heatOf(s)]} fillOpacity={s.level === 2 ? 0.18 : 0} />
               <path d={SHAPES[s.layer].d} transform={heatOf(s) === 3 ? "translate(-9.5,-9.5) scale(0.95)" : "translate(-7.5,-7.5) scale(0.75)"} fill={SHAPES[s.layer].hollow ? "none" : HEAT[heatOf(s)]} stroke={SHAPES[s.layer].hollow ? HEAT[heatOf(s)] : "none"} strokeWidth={2.6} />
-              {name && <text x={left ? -13 : 13} textAnchor={left ? "end" : "start"}><tspan y={-3}>{name}</tspan><tspan x={left ? -13 : 13} y={13} fill={heatOf(s) === 3 ? HOT_WORDS : HEAT[s.level]}>{says(s)}</tspan></text>}
+              {name && <text x={left ? -13 : 13} textAnchor={left ? "end" : "start"}><tspan y={-3}>{name}</tspan><tspan x={left ? -13 : 13} y={13} fill={HEAT[heatOf(s)]}>{says(s)}</tspan></text>}
             </g>
           ))}
         </svg>

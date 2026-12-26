@@ -30,7 +30,7 @@ export function Brief() {
       {lines.map((l) => (l.id ? (
         <button key={l.topic} data-id={l.id} onClick={() => select(l.id)}><b>{l.topic}</b><span>{l.text}</span></button>
       ) : <div key={l.topic}><b>{l.topic}</b><span>{l.text}</span></div>))}
-      {market && <p className="calm"><b>Own a broad fund, not single shares?</b> Unusual does not mean dangerous: a few things here are orange in most weeks by chance alone. Funds&apos; bet on the S&amp;P 500 is {market.level ? "unusual now" : "normal"}. <button className="link" onClick={() => select("bet:13874A")}>See it</button></p>}
+      {market && <p className="calm"><b>Own a broad fund, not single shares?</b> Unusual does not mean dangerous: a few things here have a colour in most weeks by chance alone. Funds&apos; bet on the S&amp;P 500 is {market.level ? "unusual now" : "normal"}. <button className="link" onClick={() => select("bet:13874A")}>See it</button></p>}
       <p className="hint">Read for you: {figures.toLocaleString("en-US")} figures from {Object.values(q).filter((x) => x.data).length} sources.</p>
     </section>
   );

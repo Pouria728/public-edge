@@ -4,6 +4,7 @@ import { isLate, SOURCES, type SourceId } from "../core/sources";
 import { useStore, type View } from "../core/store";
 import { usePicture } from "../core/useWorld";
 import { ago, day, monthName, shortDay } from "../core/format";
+import { heatOf, type Heat } from "../core/heat";
 import { Glyph, HEAT } from "../map/shapes";
 
 /** The newest day a source has, whatever day the timeline shows. */
@@ -44,6 +45,13 @@ export default function LayerRail() {
   const late: Partial<Record<LayerId, boolean>> = back ? {} : { insider: isLate("insider", newest.insider), money: isLate("bets", newest.bets), shipping: isLate("passages", newest.passages) };
   return (
     <div className="rail">
+      <h2>Colours</h2>
+      <ul className="legend">
+        <li><i style={{ background: HEAT[0] }} /> Normal</li>
+        <li><i style={{ background: HEAT[1] }} /> Unusual</li>
+        <li><i style={{ background: HEAT[2] }} /> Very unusual</li>
+        <li><i style={{ background: HEAT[3] }} /> Extreme: a quarter of the usual ships or fewer, or four times as many</li>
+      </ul>
       <h2>On the globe</h2>
       {LAYERS.map((l) => {
         const list = signals.filter((s) => s.layer === l.id);
@@ -55,7 +63,7 @@ export default function LayerRail() {
           <div key={l.id} className={`layer${layers[l.id] ? "" : " off"}`}>
             <Tooltip label={`${l.hint}. Click to show only this`} position="right" openDelay={300}>
               <button className="layer-name" onClick={() => only(l.id)}>
-                <Glyph layer={l.id} level={odd ? 1 : 0} />
+                <Glyph layer={l.id} level={(l.id === "trade" ? +!!odd : Math.max(0, ...list.map(heatOf))) as Heat} />
                 {l.name}
               </button>
             </Tooltip>
@@ -80,13 +88,6 @@ export default function LayerRail() {
       <p className="hint">
         {view === "satellite" ? `NASA satellite picture of ${shortDay(back ? asOf : new Date(Date.now() - 864e5).toISOString())}. The far north is dark in winter.` : view === "night" ? "City lights photographed by NASA, 2016." : "Base map without pictures."}
       </p>
-      <h2>Colours</h2>
-      <ul className="legend">
-        <li><i style={{ background: HEAT[0] }} /> Normal</li>
-        <li><i style={{ background: HEAT[1] }} /> Unusual</li>
-        <li><i style={{ background: HEAT[2] }} /> Very unusual</li>
-        <li><i style={{ background: HEAT[3] }} /> Extreme: a quarter of the usual ships or fewer, or four times as many</li>
-      </ul>
       <Switch size="xs" mt={10} checked={waves} onChange={() => useStore.setState({ waves: !waves })} label="Slow wave around the most extreme" />
     </div>
   );

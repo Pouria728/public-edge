@@ -59,7 +59,7 @@ export default function PurchaseTable({ filter }: { filter: string }) {
           { accessor: "price", title: "Price", sortable: true, textAlign: "right", render: (b) => <span className="num">${b.price.toLocaleString("en-US")}</span> },
         ]}
       />
-      <p className="hint">The date opens the SEC report. Orange amounts are part of an alert. Large sums are not always a free choice: some directors buy for a fund they manage, or in a new share issue. Industries are named only where our other sources measure something about them.</p>
+      <p className="hint">The date opens the SEC report. Coloured amounts are part of an alert. Large sums are not always a free choice: some directors buy for a fund they manage, or in a new share issue. Industries are named only where our other sources measure something about them.</p>
     </>
   );
 }

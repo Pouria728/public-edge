@@ -1,6 +1,7 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import { Button, Tabs, Tooltip } from "@mantine/core";
 import { passageHeat } from "../core/heat";
+import { HEAT } from "../map/shapes";
 import { spotlight } from "@mantine/spotlight";
 import { LineChart, Sparkline } from "@mantine/charts";
 import { addDays, count, day, fewer, money, monthName, percent, shortName, signed } from "../core/format";
@@ -36,7 +37,7 @@ function Passages() {
         return (
           <button key={s.passage.id} className={`line${selected === `passage:${s.passage.id}` ? " on" : ""}`} onClick={() => select(`passage:${s.passage.id}`)}>
             <span className="name">{s.passage.name}</span>
-            <Sparkline w={56} h={18} data={shape(p.weeks.slice(Math.max(6, end - 180), end + 1))} color={["gray.6", "orange.2", "orange.5", "red.5"][passageHeat(s)]} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
+            <Sparkline w={56} h={18} data={shape(p.weeks.slice(Math.max(6, end - 180), end + 1))} color={HEAT[passageHeat(s)]} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
             <span className="num">{count(s.now)} <small>a day</small></span>
             <span className={`num metric l${passageHeat(s)}`}>{fewer(s.change)}</span>
           </button>
@@ -113,7 +114,7 @@ function Gauges({ groups, say }: { groups: Gauge["group"][]; say: (g: Record<str
         <Tooltip key={g.id} multiline w={260} openDelay={300} label={`${g.source}, ${monthName(g.month)}. In the last ten years the yearly change was mostly between ${signed(g.low)} and ${signed(g.high)}, typically ${signed(g.usual)}. Prices are not adjusted for inflation.`}>
           <div className="line gauge" tabIndex={0}>
             <span className="name">{g.name}</span>
-            <Sparkline w={60} h={18} data={shape(g.history.map((h) => h[1]))} color={g.level === 2 ? "orange.5" : g.level ? "orange.2" : "gray.6"} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
+            <Sparkline w={60} h={18} data={shape(g.history.map((h) => h[1]))} color={HEAT[g.level]} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
             <span className="num">{amount(g)}</span>
             <span className={`num metric l${g.level}`}>{signed(g.change)}</span>
           </div>
@@ -143,7 +144,7 @@ function Bets() {
       {[...bets].sort((a, b) => b.level - a.level || Math.abs(betMove(b)) - Math.abs(betMove(a))).map((b) => (
         <button key={b.market.code} className={`line bet${selected === `bet:${b.market.code}` ? " on" : ""}`} onClick={() => select(`bet:${b.market.code}`)}>
           <span className="name">{b.market.name}</span>
-          <Sparkline w={70} h={18} data={shape(b.market.weeks.slice(0, b.at + 1).map((w) => w.net))} color={b.level === 2 ? "orange.5" : b.level ? "orange.2" : "gray.6"} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
+          <Sparkline w={70} h={18} data={shape(b.market.weeks.slice(0, b.at + 1).map((w) => w.net))} color={HEAT[b.level]} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
           <span className="num">{arrow(betMove(b))}</span>
           <span className={`num metric says l${b.level}`}>{side(b.now.net)}</span>
         </button>
@@ -200,7 +201,7 @@ const PAGES: Record<"ships" | "money" | "people", { title: string; key: "supply"
     ["trade", "Between countries", "The yearly flows of goods that changed most. Trade is only counted once a year.", <Shifts />],
   ] },
   money: { title: "Money and markets", key: "money", pages: [
-    ["bets", "Funds' bets", "What hedge funds bet will rise or fall. Orange is far from their own usual.", <Bets />],
+    ["bets", "Funds' bets", "What hedge funds bet will rise or fall. A colour means far from their own usual.", <Bets />],
     ["rates", "Interest", "What the US pays to borrow. Nearly every other loan follows it.", <Rates />],
     ["goods", "Supply and demand", "What Americans buy, make and keep in stock, against a year ago.", <Goods />],
     ["cash", "Loans and savings", "Whether money is being lent or kept, against a year ago.", <Cash />],
