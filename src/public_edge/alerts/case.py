@@ -222,15 +222,26 @@ def _at(facts: dict, tags: list[str], end: str) -> float | None:
     return None
 
 
+def _apart(older: str, newer: str) -> int:
+    return (date.fromisoformat(newer) - date.fromisoformat(older)).days
+
+
+def _stale(today: date) -> str:
+    """Quarters are reported within weeks. Figures that ended before this day are out of date."""
+    return (today - timedelta(days=200)).isoformat()
+
+
 def read_books(raw: str, today: date) -> dict | None:
     """The few numbers a beginner needs, from the SEC's "company facts" of one company."""
     facts = json.loads(raw).get("facts", {}).get("us-gaap", {})
     out: dict = {}
-    sold = _span(facts, REVENUE)
-    earned = _span(facts, PROFIT, sold[0]["end"], sold[2]) if sold else _span(facts, PROFIT)
+    sold, newest = _span(facts, REVENUE), _span(facts, PROFIT)
+    if sold and newest and _apart(sold[0]["end"], newest[0]["end"]) > 45:
+        sold = None  # sales now reported under another name: old ones would mislead
+    earned = _span(facts, PROFIT, sold[0]["end"], sold[2]) if sold else newest
     main = sold or earned
-    if not main or (today - date.fromisoformat(main[0]["end"])).days > 460:
-        return None  # nothing, or a company that stopped reporting
+    if not main or main[0]["end"] < _stale(today):
+        return None  # nothing, or nothing recent
     out |= {"end": main[0]["end"], "filed": main[0]["filed"]}
     out["span"] = "year" if main[2] else "quarter"
     if sold and sold[1]["val"] > 0:
@@ -253,7 +264,11 @@ def update_books(path: Path, edgar: Edgar | None, ciks: list[int], today: date, 
     if edgar is None:
         return books
     old = (today - timedelta(days=21)).isoformat()
-    todo = [k for k in ciks if books.get(str(k), {}).get("read", "") < old]
+
+    def due(b: dict) -> bool:
+        return b.get("read", "") < old or b.get("end", "9") < _stale(today)
+
+    todo = [k for k in ciks if due(books.get(str(k), {}))]
     todo.sort(key=lambda k: books.get(str(k), {}).get("read", ""))
     urls = [f"https://data.sec.gov/api/xbrl/companyfacts/CIK{k:010d}.json" for k in todo[:limit]]
     with ThreadPoolExecutor(2) as pool:  # large files: never hold many at once

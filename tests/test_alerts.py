@@ -730,3 +730,30 @@ def test_case_facts_use_only_what_was_known_that_day():
     m = pd.concat([facts[["cik", "date"]].assign(window="12m", excess=0.1)] * 40)
     table = study.case_table(m, facts)
     assert table["small"]["n"] == 40 and table["small"]["beat"] == 1 and "habit" not in table
+
+
+def test_old_sales_never_stand_beside_a_newer_quarter():
+    def q(end, start, val):
+        return {"start": start, "end": end, "val": val, "form": "10-Q", "filed": end}
+
+    old = [q("2025-03-31", "2025-01-01", 90), q("2026-03-31", "2026-01-01", 100)]
+    late = [q("2025-09-30", "2025-07-01", 5), q("2026-09-30", "2026-07-01", 8)]
+    sales = {"Revenues": {"units": {"USD": old}}}
+    both = sales | {"NetIncomeLoss": {"units": {"USD": late}}}
+    got = case.read_books(json.dumps({"facts": {"us-gaap": both}}), date(2026, 12, 26))
+    assert got["end"] == "2026-09-30" and got["profit"] == [8, 5] and "sales" not in got
+    # Nothing newer at all: say that we do not know.
+    assert case.read_books(json.dumps({"facts": {"us-gaap": sales}}), date(2026, 12, 26)) is None
+
+
+def test_out_of_date_books_are_read_again(tmp_path):
+    path, asked = tmp_path / "books.json", []
+    path.write_text(json.dumps({"1": {"read": "2026-12-26", "end": "2026-03-31"}}))
+
+    class Sec:
+        def get(self, url):
+            asked.append(url)
+
+    case.update_books(path, Sec(), [1], date(2026, 12, 26))
+    case.update_books(path, Sec(), [1], date(2026, 12, 26))
+    assert len(asked) == 1
