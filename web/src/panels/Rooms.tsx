@@ -1,5 +1,6 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import { Button, Tabs, Tooltip } from "@mantine/core";
+import { passageHeat } from "../core/heat";
 import { spotlight } from "@mantine/spotlight";
 import { LineChart, Sparkline } from "@mantine/charts";
 import { addDays, count, day, fewer, money, monthName, percent, shortName, signed } from "../core/format";
@@ -35,9 +36,9 @@ function Passages() {
         return (
           <button key={s.passage.id} className={`line${selected === `passage:${s.passage.id}` ? " on" : ""}`} onClick={() => select(`passage:${s.passage.id}`)}>
             <span className="name">{s.passage.name}</span>
-            <Sparkline w={56} h={18} data={shape(p.weeks.slice(Math.max(6, end - 180), end + 1))} color={s.level === 2 ? "orange.5" : s.level ? "orange.2" : "gray.6"} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
+            <Sparkline w={56} h={18} data={shape(p.weeks.slice(Math.max(6, end - 180), end + 1))} color={["gray.6", "orange.2", "orange.5", "red.5"][passageHeat(s)]} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
             <span className="num">{count(s.now)} <small>a day</small></span>
-            <span className={`num metric l${s.level}`}>{fewer(s.change)}</span>
+            <span className={`num metric l${passageHeat(s)}`}>{fewer(s.change)}</span>
           </button>
         );
       })}

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { geoDistance, geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import { useElementSize } from "@mantine/hooks";
+import { heatOf, loudest } from "../core/heat";
 import { useStore } from "../core/store";
 import { useMarks } from "../core/today";
 import { usePicture } from "../core/useWorld";
-import { HEAT, SHAPES } from "./shapes";
+import { HEAT, HOT_WORDS, SHAPES } from "./shapes";
 import { nameOf, says } from "./says";
 
 const CENTER: [number, number] = [-10, 24];
@@ -30,7 +31,7 @@ export default function LightGlobe({ waiting = false }: { waiting?: boolean }) {
     const taken: [number, number, number, number][] = [];
     return signals
       .filter((s) => s.level && show(s) && geoDistance([s.lon!, s.lat!], CENTER) < 1.5)
-      .sort((a, b) => b.level - a.level || +(b.layer === "shipping") - +(a.layer === "shipping"))
+      .sort((a, b) => heatOf(b) - heatOf(a) || +(b.layer === "shipping") - +(a.layer === "shipping"))
       .map((s) => {
         const [x, y] = project([s.lon!, s.lat!])!;
         const name = named(s) ? nameOf(s) : "", wide = Math.max(name.length, says(s).length) * 7.4;
@@ -41,6 +42,7 @@ export default function LightGlobe({ waiting = false }: { waiting?: boolean }) {
         return { s, x, y, left, name: free ? name : "" };
       });
   }, [signals, show, named, project, width]);
+  const waves = useStore((s) => s.waves), loud = loudest(marks.map((m) => m.s));
   return (
     <div className="map light" ref={ref} onClick={wake}
       // A sideways swipe means turning; up and down scrolls the page. Waking on the first touch would lose the tap on a mark.
@@ -52,13 +54,14 @@ export default function LightGlobe({ waiting = false }: { waiting?: boolean }) {
           <path d={drawn.land} fill="#1b2233" stroke="#3a4560" strokeWidth={0.6} />
           {marks.map(({ s, x, y, left, name }) => (
             <g key={s.id} transform={`translate(${x},${y})`} onClick={() => select(s.id)}>
-              <circle r={16} fill={HEAT[s.level]} fillOpacity={s.level === 2 ? 0.16 : 0} />
-              <path d={SHAPES[s.layer].d} transform="translate(-7.5,-7.5) scale(0.75)" fill={SHAPES[s.layer].hollow ? "none" : HEAT[s.level]} stroke={SHAPES[s.layer].hollow ? HEAT[s.level] : "none"} strokeWidth={2.6} />
-              {name && <text x={left ? -13 : 13} textAnchor={left ? "end" : "start"}><tspan y={-3}>{name}</tspan><tspan x={left ? -13 : 13} y={13} fill={HEAT[s.level]}>{says(s)}</tspan></text>}
+              <circle r={heatOf(s) === 3 ? 20 : 16} fill={HEAT[heatOf(s)]} fillOpacity={s.level === 2 ? 0.18 : 0} />
+              <path d={SHAPES[s.layer].d} transform={heatOf(s) === 3 ? "translate(-9.5,-9.5) scale(0.95)" : "translate(-7.5,-7.5) scale(0.75)"} fill={SHAPES[s.layer].hollow ? "none" : HEAT[heatOf(s)]} stroke={SHAPES[s.layer].hollow ? HEAT[heatOf(s)] : "none"} strokeWidth={2.6} />
+              {name && <text x={left ? -13 : 13} textAnchor={left ? "end" : "start"}><tspan y={-3}>{name}</tspan><tspan x={left ? -13 : 13} y={13} fill={heatOf(s) === 3 ? HOT_WORDS : HEAT[s.level]}>{says(s)}</tspan></text>}
             </g>
           ))}
         </svg>
       )}
+      {marks.filter((m) => loud.includes(m.s)).map(({ s, x, y }) => <i key={s.id} className={`wave${waves ? "" : " still"}`} style={{ position: "absolute", left: x - 13, top: y - 13 }} />)}
       <button className="wake" onClick={wake}>{waiting ? "Loading the full globe" : "Turn the globe"}</button>
     </div>
   );

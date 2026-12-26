@@ -28,6 +28,7 @@ type State = Tabs & {
   back: number; // days before today the clock is set to; 0 is live
   selected: string | null;
   wide: boolean; // investigation workspace open
+  waves: boolean; // the slow wave around the most extreme places
   globe: boolean; // the full globe is wanted; until then a light drawing stands in
   toggle: (id: LayerId) => void;
   only: (id: LayerId) => void;
@@ -69,6 +70,7 @@ export const useStore = create<State>((set, get) => ({
   people: null,
   selected: start.selected,
   wide: false,
+  waves: true,
   globe: false,
   toggle: (id) => set((s) => ({ layers: { ...s.layers, [id]: !s.layers[id] } })),
   only: (id) =>

@@ -1,3 +1,4 @@
+import { heatOf, passageHeat, type Heat } from "./heat";
 /** What the reader follows. Kept in this browser only; nothing is sent anywhere. */
 import { create } from "zustand";
 import { useCompanies } from "../panels/Company";
@@ -31,13 +32,13 @@ export function followId(id: string, pic: Picture): string | null {
   return FOLLOWS.includes(type) ? id : null;
 }
 
-export type Item = Watched & { name: string; text: string; value: string | null; level: Level; layer: LayerId };
+export type Item = Watched & { name: string; text: string; value: string | null; level: Heat; layer: LayerId };
 export function describe(w: Watched, pic: Picture, companies?: Record<string, [string, string?, number?]>, routes?: Map<string, Stop[] | null>): Item {
   const [type, key] = w.id.split(/:(.*)/s);
-  const base = { ...w, name: key, text: "Loading", value: null, level: 0 as Level, layer: "insider" as LayerId };
+  const base = { ...w, name: key, text: "Loading", value: null, level: 0 as Heat, layer: "insider" as LayerId };
   if (type === "passage" || type === "bet") {
     const s = pic.all.find((x) => x.id === w.id);
-    if (s?.layer === "shipping") return { ...base, name: s.data.passage.name, text: s.detail, value: s.metric, level: s.level, layer: "shipping" };
+    if (s?.layer === "shipping") return { ...base, name: s.data.passage.name, text: s.detail, value: s.metric, level: heatOf(s), layer: "shipping" };
     if (s?.layer === "money") return { ...base, name: `Funds' bet on ${s.data.market.name}`, text: `${s.detail[0].toUpperCase()}${s.detail.slice(1)}`, value: s.metric, level: s.level, layer: "money" };
     return { ...base, layer: type === "bet" ? "money" : "shipping" };
   }
@@ -56,7 +57,7 @@ export function describe(w: Watched, pic: Picture, companies?: Record<string, [s
     const stops = routes?.get(w.id), odd = stops?.filter((s) => s.state?.level) ?? [];
     const name = from && to ? `${from} to ${to}` : "Sea route";
     if (!stops) return { ...base, name, layer: "shipping" };
-    return { ...base, name, layer: "shipping", text: odd.length ? odd.map((s) => s.name).join(", ") : "Every passage on the way looks normal", value: odd.length ? `${odd.length} unusual` : "Normal", level: odd.reduce<Level>((m, s) => (s.state!.level > m ? s.state!.level : m), 0) };
+    return { ...base, name, layer: "shipping", text: odd.length ? odd.map((s) => s.name).join(", ") : "Every passage on the way looks normal", value: odd.length ? `${odd.length} unusual` : "Normal", level: odd.reduce<Heat>((m, s) => Math.max(m, passageHeat(s.state!)) as Heat, 0) };
   }
   const shape = pic.shapes.filter((s) => s.properties.iso3 === key);
   const country = pic.q.world.data?.countries[key];

@@ -29,7 +29,7 @@ const LAYERS: { id: LayerId; name: string; hint: string; sources: SourceId[] }[]
 ];
 
 export default function LayerRail() {
-  const { layers, toggle, only, view, set, back } = useStore();
+  const { layers, toggle, only, view, set, back, waves } = useStore();
   const { signals, q, shifts, insiderThrough, states, bets, asOf } = usePicture();
   const note = (id: LayerId) => {
     if (id === "insider" && q.insider.data && insiderThrough < asOf) return `to ${shortDay(insiderThrough)}`;
@@ -85,7 +85,9 @@ export default function LayerRail() {
         <li><i style={{ background: HEAT[0] }} /> Normal</li>
         <li><i style={{ background: HEAT[1] }} /> Unusual</li>
         <li><i style={{ background: HEAT[2] }} /> Very unusual</li>
+        <li><i style={{ background: HEAT[3] }} /> Extreme: a quarter of the usual ships or fewer, or four times as many</li>
       </ul>
+      <Switch size="xs" mt={10} checked={waves} onChange={() => useStore.setState({ waves: !waves })} label="Slow wave around the most extreme" />
     </div>
   );
 }

@@ -2,7 +2,6 @@ import type { Alert } from "../types";
 
 /** How far from normal something is. The whole interface has one loud colour, reserved for 1 and 2. */
 export type Level = 0 | 1 | 2;
-export const LEVEL_NAME = ["Normal", "Unusual", "Very unusual"] as const;
 
 export type LayerId = "insider" | "money" | "shipping" | "ports" | "trade" | "news" | "earth";
 

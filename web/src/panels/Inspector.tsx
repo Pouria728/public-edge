@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { ActionIcon, Button, CopyButton, Tooltip } from "@mantine/core";
 import { AreaChart, BarChart, LineChart } from "@mantine/charts";
 import { IconArrowLeft, IconArrowsDiagonal, IconArrowsDiagonalMinimize2, IconQuote, IconScale } from "@tabler/icons-react";
-import type { DailyShips, Level, PassageState, Signal } from "../core/model";
+import type { DailyShips, PassageState, Signal } from "../core/model";
 import { ago, count, day, fewer, money, nearDay, percent, portName, shortDay, shortName, signed } from "../core/format";
 import { countryAt, km } from "../core/geo";
 import { locate } from "../core/locate";
@@ -23,6 +23,7 @@ import { LessonCard } from "./Guide";
 import { Follow } from "./MyList";
 import { BetPast, PassagePast, PassageYears } from "./Past";
 import { Glyph } from "../map/shapes";
+import { passageHeat, type Heat } from "../core/heat";
 import { Fact, LevelTag, Out, Section, SignalRow } from "./parts";
 import { Books, PriceChart } from "./TradingView";
 
@@ -32,7 +33,7 @@ const Quarter = lazy(() => import("./Quarter"));
 const Route = lazy(() => import("./Route"));
 const Legal = lazy(() => import("./Legal"));
 
-const Head = ({ kind, title, level, sub }: { kind: string; title: string; level?: Level; sub?: string }) => (
+const Head = ({ kind, title, level, sub }: { kind: string; title: string; level?: Heat; sub?: string }) => (
   <header className="subject">
     <p>{kind}{level !== undefined && <LevelTag level={level} />}</p>
     <h2>{title}</h2>
@@ -148,7 +149,7 @@ function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
   });
   return (
     <>
-      <Head kind="Shipping passage" title={p.passage.name} level={p.level} sub={s.detail} />
+      <Head kind="Shipping passage" title={p.passage.name} level={passageHeat(p)} sub={s.detail} />
       <div className="columns">
         <ChainView chain={chain} />
         <PassageYears years={passages.find((x) => x.passage.id === p.passage.id)!.years} lasting={p.lasting} />
@@ -159,7 +160,7 @@ function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
         <Section title={p.lasting ? `Compared with ${p.lasting.from} to ${p.lasting.to}` : "Compared with its own year"}>
           <dl className="facts">
             <Fact label="Last week">{count(p.now)}</Fact><Fact label="Usual">{count(p.usual)}</Fact>
-            <Fact label={p.lasting ? "95% of the past year's weeks" : "Normal range"}>{count(p.low)} to {count(p.high)}</Fact><Fact label="Difference"><span className={`metric l${p.level}`}>{fewer(p.change)}</span></Fact>
+            <Fact label={p.lasting ? "95% of the past year's weeks" : "Normal range"}>{count(p.low)} to {count(p.high)}</Fact><Fact label="Difference"><span className={`metric l${passageHeat(p)}`}>{fewer(p.change)}</span></Fact>
             {kinds.map((x) => <Fact key={x.k} label={x.k === "tanker" ? "Tankers" : "Container ships"}>{count(x.now)}, {x.usual ? fewer(x.now / x.usual - 1) : "no change"}</Fact>)}
           </dl>
           <p className="hint">{p.lasting ? "The past year is at least a quarter away from the years before it, and so is the last week." : "Unusual means outside the range of 95% of the weeks in the year before. Holidays and weather can do that too."}</p>

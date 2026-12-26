@@ -1,7 +1,10 @@
-import type { LayerId, Level } from "../core/model";
+import type { Heat } from "../core/heat";
+import type { LayerId } from "../core/model";
 
 /** Colour says how unusual, shape says what it is. */
-export const HEAT = ["#8a919e", "#ffb057", "#ff6a1a"] as const;
+export const HEAT = ["#8a919e", "#ffb057", "#ff6a1a", "#ff3b30"] as const;
+/** Small red words need a lighter red to stay readable. */
+export const HOT_WORDS = "#ff6b61";
 
 /** Drawn on a 20 x 20 grid; the same outline is used on the globe, in lists and in the layer panel. */
 export const SHAPES: Record<LayerId, { d: string; hollow?: boolean }> = {
@@ -14,7 +17,7 @@ export const SHAPES: Record<LayerId, { d: string; hollow?: boolean }> = {
   earth: { d: "M10 3 A7 7 0 1 1 9.99 3 Z M10 8 A2 2 0 1 1 9.99 8 Z", hollow: true },
 };
 
-export function Glyph({ layer, level = 0, size = 14 }: { layer: LayerId; level?: Level; size?: number }) {
+export function Glyph({ layer, level = 0, size = 14 }: { layer: LayerId; level?: Heat; size?: number }) {
   const s = SHAPES[layer];
   return (
     <svg className="glyph" viewBox="0 0 20 20" width={size} height={size} aria-hidden="true">
@@ -23,7 +26,7 @@ export function Glyph({ layer, level = 0, size = 14 }: { layer: LayerId; level?:
   );
 }
 
-export function glyphImage(layer: LayerId, level: Level): ImageData {
+export function glyphImage(layer: LayerId, level: Heat): ImageData {
   const c = document.createElement("canvas");
   c.width = c.height = 48;
   const g = c.getContext("2d")!;

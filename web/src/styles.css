@@ -1,6 +1,6 @@
 :root {
   --bg: #0a0b0d; --panel: #0f1114; --raise: #171a1f; --line: #23272e;
-  --text: #e4e7ec; --soft: #a9b0bc; --faint: #858c99; --l0: #aab1bd; --l1: #ffb057; --l2: #ff7a2e; --bad: #ff8f8f;
+  --text: #e4e7ec; --soft: #a9b0bc; --faint: #858c99; --l0: #aab1bd; --l1: #ffb057; --l2: #ff7a2e; --l3: #ff6b61; --bad: #ff8f8f;
   --mono: "Geist Mono Variable", ui-monospace, monospace;
 }
 html, body, #root { height: 100%; }
@@ -14,7 +14,7 @@ small { font-size: 13px; color: var(--faint); font-weight: 400; }
 a { color: var(--text); text-underline-offset: 2px; }
 :focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .num, .metric { font-family: var(--mono); font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.l0 { color: var(--l0); } .l1 { color: var(--l1); } .l2 { color: var(--l2); font-weight: 600; }
+.l0 { color: var(--l0); } .l1 { color: var(--l1); } .l2 { color: var(--l2); font-weight: 600; } .l3 { color: var(--l3); font-weight: 650; }
 .glyph { flex: none; }
 .scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #343a43 transparent; }
 .empty { padding: 14px 16px; color: var(--faint); }
@@ -53,14 +53,14 @@ kbd { font: 12.5px var(--mono); color: var(--faint); }
 .layer-state b { font-weight: 550; color: var(--l1); } .layer-state b.bad { color: var(--bad); } .layer-state > * { white-space: nowrap; }
 .legend { list-style: none; color: var(--soft); }
 .legend li { display: flex; align-items: center; gap: 8px; }
-.legend i { width: 14px; height: 4px; border-radius: 2px; }
+.legend i { flex: none; width: 14px; height: 4px; border-radius: 2px; }
 .sources { max-height: 70dvh; overflow-y: auto; padding: 4px 14px; font-size: 13.5px; }
 .sources > div { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .sources > div:last-child { border: 0; }
 .sources .dot { margin-top: 6px; } .sources b.bad { font-weight: 550; color: var(--bad); } .sources > div > div { flex: 1; } .sources p { color: var(--faint); } .sources a { color: var(--soft); }
 
 .stage { height: 100%; display: flex; flex-direction: column; background: radial-gradient(70% 75% at 50% 48%, #191d24 0%, #0a0b0d 75%); }
-.map { flex: 1; min-height: 0; position: relative; } .globe { flex: 1; min-height: 0; position: relative; display: flex; } .globe > .map.light { position: absolute; inset: 0; z-index: 1; background: radial-gradient(70% 75% at 50% 48%, #191d24 0%, #0a0b0d 75%); } .globe > .empty { position: relative; z-index: 2; }
+.map { flex: 1; min-height: 0; position: relative; overflow: clip; } .globe { flex: 1; min-height: 0; position: relative; display: flex; } .globe > .map.light { position: absolute; inset: 0; z-index: 1; background: radial-gradient(70% 75% at 50% 48%, #191d24 0%, #0a0b0d 75%); } .globe > .empty { position: relative; z-index: 2; }
 .map.light { overflow: hidden; touch-action: pan-y; } .map.light svg { position: absolute; inset: 0; } .map.light g { cursor: pointer; }
 .map.light text { font-size: 13px; fill: #f3e3cf; paint-order: stroke; stroke: rgba(9,10,12,0.92); stroke-width: 3px; } .wake { position: absolute; left: 12px; bottom: 12px; padding: 5px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; color: var(--soft); font-size: 13.5px; }
 .maplibregl-map { font: inherit; }
@@ -70,7 +70,12 @@ kbd { font: 12.5px var(--mono); color: var(--faint); }
 .maplibregl-ctrl-attrib { background: rgba(15, 17, 20, 0.85) !important; color: var(--faint) !important; font-size: 12.5px; }
 .maplibregl-ctrl-attrib a { color: var(--soft) !important; }
 .maplibregl-ctrl-attrib-button { filter: invert(1) opacity(0.7); }
-.tip { position: absolute; z-index: 3; pointer-events: none; transform: translate(14px, 14px); max-width: 250px; padding: 7px 10px; background: var(--raise); border: 1px solid #343a43; border-radius: 3px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
+/* One slow wave every three and a half seconds: enough to find the place, too slow to be a flash. */
+.wave { display: block; width: 26px; height: 26px; border: 2px solid #ff3b30; border-radius: 50%; pointer-events: none; opacity: 0; animation: wave 3.5s ease-out infinite; }
+@keyframes wave { 0% { transform: scale(0.7); opacity: 0; } 12% { opacity: 0.85; } 70%, 100% { transform: scale(2.3); opacity: 0; } }
+.wave.still { animation: none; opacity: 0.55; transform: scale(1.25); }
+@media (prefers-reduced-motion: reduce) { .wave { animation: none; opacity: 0.55; transform: scale(1.25); } }
+.tip { position: absolute; z-index: 3; pointer-events: none; width: max-content; max-width: min(250px, calc(100% - 16px)); padding: 7px 10px; background: var(--raise); border: 1px solid #343a43; border-radius: 3px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
 .tip b { display: block; font-weight: 550; } .tip span { color: var(--soft); font-size: 13.5px; }
 
 .timeline { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 14px 10px; background: var(--panel); border-top: 1px solid var(--line); }

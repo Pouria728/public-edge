@@ -2,9 +2,10 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AttributionControl, Layer, Map, NavigationControl, Source, type MapLayerMouseEvent, type MapRef } from "@vis.gl/react-maplibre";
+import { AttributionControl, Layer, Map, Marker, NavigationControl, Source, type MapLayerMouseEvent, type MapRef } from "@vis.gl/react-maplibre";
 import { useReducedMotion } from "@mantine/hooks";
 import type { Feature, FeatureCollection } from "geojson";
+import { heatOf, loudest, type Heat } from "../core/heat";
 import type { LayerId, Level } from "../core/model";
 import { addDays, iso } from "../core/format";
 import { arc } from "../core/geo";
@@ -13,9 +14,10 @@ import { useVoyage } from "../core/route";
 import { useStore } from "../core/store";
 import { useMarks } from "../core/today";
 import { usePicture } from "../core/useWorld";
-import { HEAT, SHAPES, glyphImage } from "./shapes";
+import { HEAT, HOT_WORDS, SHAPES, glyphImage } from "./shapes";
 import { nameOf, says } from "./says";
 import { BASE_STYLE } from "./style";
+import { Tip, type TipAt } from "./Tip";
 
 setWorkerUrl(workerUrl);
 
@@ -27,12 +29,11 @@ const CLICKABLE = ["marks", "ports", "arcs-hit", "country-fill"];
 /** Zoom at which the globe just fits the space it has. */
 const wholeGlobe = (el: HTMLElement) => Math.log2((0.94 * Math.max(200, Math.min(el.clientWidth, el.clientHeight))) / 132);
 
-type Tip = { x: number; y: number; title: string; detail: string };
-
 export default function GlobeMap({ onReady }: { onReady: () => void }) {
   const map = useRef<MapRef>(null);
   const [ready, setReady] = useState(false);
-  const [tip, setTip] = useState<Tip | null>(null);
+  const [tip, setTip] = useState<TipAt | null>(null);
+  const [area, setArea] = useState<HTMLDivElement | null>(null);
   const [hovered, setHovered] = useState("");
   const [flipped, setFlipped] = useState("");
   const still = useReducedMotion();
@@ -56,9 +57,9 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
         spots.set(spot, n + 1);
         const r = 0.22 * Math.sqrt(n);
         return point(s.lon! + r * Math.cos(n * 2.4), s.lat! + r * Math.sin(n * 2.4), {
-          id: s.id, title: s.title, detail: s.detail, level: s.level, icon: `${s.layer}-${s.level}`,
+          id: s.id, title: s.title, detail: s.detail, level: s.level, heat: heatOf(s), icon: `${s.layer}-${heatOf(s)}`,
           name: named(s) ? nameOf(s) : "", says: named(s) ? says(s) : "", left: flipped.includes(`|${s.id}|`),
-          order: -s.level * 10 - (s.layer === "shipping" ? 5 : 0),
+          order: -heatOf(s) * 10 - (s.layer === "shipping" ? 5 : 0),
         });
       }),
     );
@@ -91,6 +92,8 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
     const [lon, lat] = way[Math.floor(way.length / 2)];
     map.current?.flyTo({ center: [((lon + 540) % 360) - 180, lat], zoom: wholeGlobe(map.current.getContainer()), duration: still ? 0 : 1600 });
   }, [ready, way]); // eslint-disable-line react-hooks/exhaustive-deps
+  const waves = useStore((s) => s.waves);
+  const loud = useMemo(() => loudest(signals.filter(show)), [signals, show]);
   const arcs = useMemo(() => {
     if (!world || !anchors.size) return collect([]);
     const name = (c: string) => world.countries[c]?.name ?? c;
@@ -132,13 +135,21 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
     if (ready && !selected) requestAnimationFrame(() => { map.current?.resize(); map.current?.jumpTo({ zoom: wholeGlobe(map.current.getContainer()) }); });
   }, [ready, room]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onMove = (e: MapLayerMouseEvent) => {
+  /** What is under the pointer. In the empty space around the globe the map answers with the
+   *  nearest land on its rim, so a country only counts where the pointer is really on the globe. */
+  const under = (e: MapLayerMouseEvent) => {
     const f = e.features?.[0];
+    if (f?.layer.id !== "country-fill") return f;
+    const p = e.target.project(e.lngLat);
+    return Math.hypot(p.x - e.point.x, p.y - e.point.y) < 4 ? f : undefined;
+  };
+  const onMove = (e: MapLayerMouseEvent) => {
+    const f = under(e);
     setHovered(f?.layer.id === "country-fill" ? String(f.properties.iso3) : "");
     setTip(f ? { x: e.point.x, y: e.point.y, title: String(f.properties.title ?? f.properties.name), detail: String(f.properties.detail ?? "") } : null);
   };
   const onClick = (e: MapLayerMouseEvent) => {
-    const f = e.features?.[0];
+    const f = under(e);
     if (!f) return;
     if (f.layer.id === "country-fill") f.properties.iso3 && select(`country:${f.properties.iso3}`);
     else select(String(f.properties.id));
@@ -147,7 +158,7 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
   // The day's satellite pass is complete everywhere about a day later.
   const imagery = back ? asOf : addDays(iso(Date.now()), -1);
   return (
-    <div className="map" role="application" aria-label="Globe. Everything on it is also in the lists beside it.">
+    <div className="map" ref={setArea} role="application" aria-label="Globe. Everything on it is also in the lists beside it.">
       <Map
         ref={map}
         initialViewState={{ longitude: -10, latitude: 24, zoom: 1.75 }}
@@ -160,7 +171,7 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
           // Earlier than "load", which waits for every tile of the base map.
           if (ready || !m.getLayer("states")) return;
           for (const l of Object.keys(SHAPES) as LayerId[])
-            for (const n of [0, 1, 2] as Level[]) if (!m.hasImage(`${l}-${n}`)) m.addImage(`${l}-${n}`, glyphImage(l, n), { pixelRatio: 2 });
+            for (const n of [0, 1, 2, 3] as Heat[]) if (!m.hasImage(`${l}-${n}`)) m.addImage(`${l}-${n}`, glyphImage(l, n), { pixelRatio: 2 });
           m.jumpTo({ zoom: wholeGlobe(m.getContainer()) });
           // The credits fold into their button once they have been readable for a while.
           setTimeout(() => m.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"), 8000);
@@ -210,22 +221,19 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
                 paint={{ "circle-color": "rgba(9,10,12,0.6)", "circle-stroke-width": 1.3, "circle-stroke-color": ["case", ["==", ["get", "id"], selected ?? ""], "#ffffff", "#8a919e"], "circle-radius": ["interpolate", ["linear"], ["sqrt", ["get", "ships"]], 10, 1.8, 210, 7] }} />
             </Source>
             <Source id="marks" type="geojson" data={marks}>
-              <Layer id="halo" type="circle" filter={["==", ["get", "level"], 2]} paint={{ "circle-color": HEAT[2], "circle-opacity": 0.28, "circle-blur": 1, "circle-radius": 22 }} />
+              <Layer id="halo" type="circle" filter={[">=", ["get", "heat"], 2]} paint={{ "circle-color": ["match", ["get", "heat"], 3, HEAT[3], HEAT[2]], "circle-opacity": ["match", ["get", "heat"], 3, 0.42, 0.24], "circle-blur": 1, "circle-radius": ["match", ["get", "heat"], 3, 30, 20] }} />
               <Layer id="chosen" type="circle" filter={["==", ["get", "id"], selected ?? ""]} paint={{ "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5, "circle-radius": 14 }} />
-              <Layer id="marks" type="symbol" layout={{ "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, 0.42, 0.86], 5, ["match", ["get", "level"], 0, 0.7, 0.95]], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] }} paint={{ "icon-opacity": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, ["case", ["==", ["get", "icon"], "earth-0"], 0.28, 0.6], 1], 5, 1] }} />
+              <Layer id="marks" type="symbol" layout={{ "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "heat"], 0, 0.42, 1, 0.76, 2, 0.9, 1.15], 5, ["match", ["get", "heat"], 0, 0.7, 1, 0.86, 2, 0.98, 1.25]], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] }} paint={{ "icon-opacity": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "level"], 0, ["case", ["==", ["get", "icon"], "earth-0"], 0.28, 0.6], 1], 5, 1] }} />
               <Layer id="mark-names" type="symbol" filter={["all", ["!=", ["get", "name"], ""], [">=", ["get", "level"], ["step", ["zoom"], 1, 4, 0]]]}
-                layout={{ "text-field": ["format", ["get", "name"], {}, "\n", {}, ["get", "says"], { "font-scale": 0.94, "text-color": ["match", ["get", "level"], 2, HEAT[2], 1, HEAT[1], "#8a919e"] }], "text-font": ["Noto Sans Regular"], "text-size": 13, "text-anchor": ["case", ["get", "left"], "right", "left"], "text-justify": ["case", ["get", "left"], "right", "left"], "text-max-width": 16, "text-offset": ["case", ["get", "left"], ["literal", [-1.1, 0]], ["literal", [1.1, 0]]], "symbol-sort-key": ["get", "order"], "text-optional": true }}
+                layout={{ "text-field": ["format", ["get", "name"], {}, "\n", {}, ["get", "says"], { "font-scale": 0.94, "text-color": ["match", ["get", "heat"], 3, HOT_WORDS, 2, HEAT[2], 1, HEAT[1], "#8a919e"] }], "text-font": ["Noto Sans Regular"], "text-size": 13, "text-anchor": ["case", ["get", "left"], "right", "left"], "text-justify": ["case", ["get", "left"], "right", "left"], "text-max-width": 16, "text-offset": ["case", ["get", "left"], ["literal", [-1.1, 0]], ["literal", [1.1, 0]]], "symbol-sort-key": ["get", "order"], "text-optional": true }}
                 paint={{ "text-color": ["match", ["get", "level"], 2, "#ffd9c2", 1, "#f3e3cf", "#aab1bd"], "text-halo-color": "rgba(9,10,12,0.92)", "text-halo-width": 1.6 }} />
             </Source>
+            {/* Hidden on the far side of the globe, like the mark itself. */}
+            {loud.map((s) => <Marker key={s.id} longitude={s.lon!} latitude={s.lat!} opacityWhenCovered="0" style={{ pointerEvents: "none" }}><i className={`wave${waves ? "" : " still"}`} /></Marker>)}
           </>
         )}
       </Map>
-      {tip && (
-        <div className="tip" style={{ left: tip.x, top: tip.y }}>
-          <b>{tip.title}</b>
-          {tip.detail && <span>{tip.detail}</span>}
-        </div>
-      )}
+      {tip && <Tip tip={tip} area={area} />}
     </div>
   );
 }

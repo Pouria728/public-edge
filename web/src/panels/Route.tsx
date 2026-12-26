@@ -1,3 +1,4 @@
+import { passageHeat } from "../core/heat";
 import { useMemo } from "react";
 import { ActionIcon, Button, Select, type ComboboxItem, type OptionsFilter } from "@mantine/core";
 import { IconArrowsSort } from "@tabler/icons-react";
@@ -45,7 +46,7 @@ function Itinerary({ from, to, stops }: { from: Port; to: Port; stops: Stop[] })
           <b><button className="link same" onClick={() => select(`passage:${s.id}`)}>{s.name}</button></b>
           <p>
             Day {Math.max(1, Math.round(daysAtSea(s.at)))}. {!s.state ? "No ship counts for this day." : (
-              <>{count(s.state.now)} ships a day, {s.state.level ? <span className={`l${s.state.level}`}>{fewer(s.state.change)} than {s.state.lasting ? `normal ${lastingFor(s.state.lasting.since)}` : "usual"}</span> : "about as usual"}.</>
+              <>{count(s.state.now)} ships a day, {s.state.level ? <span className={`l${passageHeat(s.state)}`}>{fewer(s.state.change)} than {s.state.lasting ? `normal ${lastingFor(s.state.lasting.since)}` : "usual"}</span> : "about as usual"}.</>
             )}
           </p>
         </li>

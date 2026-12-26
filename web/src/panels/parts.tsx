@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { Anchor } from "@mantine/core";
-import type { Level, Signal } from "../core/model";
-import { LEVEL_NAME } from "../core/model";
+import type { Signal } from "../core/model";
+import { HEAT_NAME, heatOf, type Heat } from "../core/heat";
 import { ago, shortDay } from "../core/format";
 import { save, savePicture, toCsv } from "../core/cite";
 import { useStore } from "../core/store";
@@ -37,7 +37,7 @@ export const Fact = ({ label, children }: { label: string; children: ReactNode }
     <dd>{children}</dd>
   </div>
 );
-export const LevelTag = ({ level }: { level: Level }) => <span className={`level l${level}`}>{LEVEL_NAME[level]}</span>;
+export const LevelTag = ({ level }: { level: Heat }) => <span className={`level l${level}`}>{HEAT_NAME[level]}</span>;
 export const Out = ({ href, children }: { href: string; children: ReactNode }) => (
   <Anchor href={href} target="_blank" rel="noreferrer" size="xs">
     {children}
@@ -48,7 +48,7 @@ export function SignalRow({ s, aside }: { s: Signal; aside?: string }) {
   const { select, selected } = useStore();
   return (
     <button data-id={s.id} className={`row${selected === s.id ? " on" : ""}`} onClick={() => select(s.id)}>
-      <Glyph layer={s.layer} level={s.level} />
+      <Glyph layer={s.layer} level={heatOf(s)} />
       <span className="row-main">
         <span className="row-title">{s.title}</span>
         <span className="row-sub">
@@ -57,7 +57,7 @@ export function SignalRow({ s, aside }: { s: Signal; aside?: string }) {
           {(s.layer !== "shipping" || !s.level) && s.detail && `, ${s.layer === "news" && s.lat != null ? "perhaps in " : ""}${s.detail}`}
         </span>
       </span>
-      <span className={`metric l${s.level}`}>{s.metric}</span>
+      <span className={`metric l${heatOf(s)}`}>{s.metric}</span>
     </button>
   );
 }

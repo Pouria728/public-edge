@@ -26,7 +26,7 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
     <Stack gap="md">
       <Text size="sm" fw={600}>When something turns orange</Text>
       <List size="sm" spacing={4}>
-        <List.Item><b>Ships:</b> the last week lies outside the range of 95% of the weeks of the year before, and differs by at least 10%. Or the whole past year is a quarter away from the years before, so a long blockade never starts to look normal.</List.Item>
+        <List.Item><b>Ships:</b> the last week lies outside the range of 95% of the weeks of the year before, and differs by at least 10%. Or the whole past year is a quarter away from the years before, so a long blockade never starts to look normal. <b>Red</b> means extreme: a quarter of the usual ships or fewer, or four times as many. The one or two furthest from normal get a slow wave, which you can stop under Layers.</List.Item>
         <List.Item><b>Funds' bets:</b> outside the range of 95% of the last three years. A new extreme is very unusual.</List.Item>
         <List.Item><b>Economy:</b> the change in a year lies outside the range of 95% of the last ten years.</List.Item>
         <List.Item><b>Trade:</b> exports of at least $10 billion that moved by a quarter in a year.</List.Item>

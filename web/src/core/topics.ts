@@ -1,8 +1,9 @@
+import { heatOf, type Heat } from "./heat";
 /** What a reader cares about, and the few things on the first page. The choice stays in this browser. */
 import { create } from "zustand";
 import type { Feed } from "../types";
 import { count, grew, money, percent, shortName } from "./format";
-import type { LayerId, Level, Signal, TradeShift, World } from "./model";
+import type { LayerId, Signal, TradeShift, World } from "./model";
 import type { Place } from "./store";
 import { lastingFor } from "./words";
 
@@ -28,10 +29,10 @@ export function topicsOf(s: Signal): Topic[] {
 }
 export const matches = (s: Signal, chosen: Topic[]) => !chosen.length || topicsOf(s).some((t) => chosen.includes(t));
 
-export type Event = { key: string; id: string | null; to?: Place; topics: Topic[]; layer: LayerId; level: Level; title: string; text: string };
+export type Event = { key: string; id: string | null; to?: Place; topics: Topic[]; layer: LayerId; level: Heat; title: string; text: string };
 
 function fromSignal(s: Signal): Event {
-  const base = { key: s.id, id: s.id, topics: topicsOf(s), layer: s.layer, level: s.level, title: s.title, text: s.detail };
+  const base = { key: s.id, id: s.id, topics: topicsOf(s), layer: s.layer, level: heatOf(s), title: s.title, text: s.detail };
   if (s.layer === "shipping") {
     const p = s.data;
     return { ...base, title: `${s.metric} ships at ${p.passage.name}`, text: `${count(p.now)} a day instead of ${count(p.usual)}${p.lasting ? ` ${lastingFor(p.lasting.since)}` : ""}.` };

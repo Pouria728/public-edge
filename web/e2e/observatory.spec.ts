@@ -285,6 +285,44 @@ test("a source that is down is named, and the rest keeps working", async ({ page
   await expect(feed(page).getByText(/ships than usual, Suez Canal/)).toBeVisible();
 });
 
+test("the small window on the globe stays inside it, so the page never jumps", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, "#/country:USA");
+  const map = page.locator(".maplibregl-map"), tip = page.locator(".tip");
+  await expect(map).toBeVisible({ timeout: 25_000 });
+  await page.waitForTimeout(3000); // the flight to the country
+  const r = (await map.boundingBox())!;
+  let seen = 0;
+  const steps = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+  for (const [x, y] of [[0.5, 0.5], ...steps.map((s) => [0.99, s]), ...steps.map((s) => [s, 0.98])]) {
+    await page.mouse.move(r.x + r.width * x, r.y + r.height * y);
+    await page.waitForTimeout(120);
+    if (!(await tip.count())) continue;
+    seen++;
+    const t = (await tip.boundingBox())!;
+    expect(t.x).toBeGreaterThanOrEqual(r.x);
+    expect(t.y).toBeGreaterThanOrEqual(r.y);
+    expect(t.x + t.width).toBeLessThanOrEqual(r.x + r.width);
+    expect(t.y + t.height).toBeLessThanOrEqual(r.y + r.height);
+    expect(await page.evaluate(() => [...document.querySelectorAll("*")].filter((e) => e.contains(document.querySelector(".tip")) && /auto|scroll/.test(getComputedStyle(e).overflow) && (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight)).length)).toBe(0);
+  }
+  expect(seen).toBeGreaterThan(2);
+
+  // Beside the globe there is nothing to name; on it there is.
+  await page.goto("about:blank");
+  await open(page);
+  await expect(map).toBeVisible({ timeout: 25_000 });
+  await page.waitForTimeout(2500);
+  const g = (await map.boundingBox())!;
+  for (const y of [0.3, 0.4, 0.5, 0.6]) {
+    await page.mouse.move(g.x + g.width - 12, g.y + g.height * y);
+    await page.waitForTimeout(100);
+    await expect(tip).toHaveCount(0);
+  }
+  await page.mouse.move(g.x + g.width * 0.55, g.y + g.height * 0.5);
+  await expect(tip).toBeVisible();
+});
+
 test("a purchase is laid out for and against before anyone follows it", async ({ page }) => {
   const id = "320187-20260414", person = { name: "Jane Doe", role: "Director", bought: day(40), filed: day(38), value: 1_060_750, price: 42.43, url: "https://www.sec.gov/x" };
   await page.route("**/data/feed.json", async (r) => {
