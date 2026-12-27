@@ -813,7 +813,8 @@
     "checked": "2026-12-27"
   },
   "Balabac Strait": {
-    "joins": "Between Borneo and Palawan, from the South China Sea to the Sulu Sea."
+    "joins": "Between Borneo and Palawan, from the South China Sea to the Sulu Sea.",
+    "checked": "2026-12-27"
   },
   "Bering Strait": {
     "joins": "Between Russia and Alaska, the way into the Arctic.",
@@ -828,6 +829,16 @@
     }
   },
   "Mindoro Strait": {
-    "joins": "Through the western Philippines, on the way from Australia to China."
+    "joins": "Through the western Philippines, on the way from Australia to China.",
+    "cargo": {
+      "text": "Iron ore and liquefied gas from western Australia to China, Taiwan and Korea. Big ships can take the deep way past Bali, through the Makassar Strait and the Sulu Sea, and then through here.",
+      "from": [
+        {
+          "name": "Australian Strategic Policy Institute",
+          "url": "https://ad-aspi.s3.ap-southeast-2.amazonaws.com/2024-03/SR203%20Trade%20routes%20vital%20to%20Australias%20economic%20security_1.pdf"
+        }
+      ]
+    },
+    "checked": "2026-12-27"
   }
 }
