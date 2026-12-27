@@ -813,7 +813,17 @@
     "checked": "2026-12-27"
   },
   "Balabac Strait": {
-    "joins": "Between Borneo and Palawan, from the South China Sea to the Sulu Sea."
+    "joins": "Between Borneo and Palawan, from the South China Sea to the Sulu Sea.",
+    "cargo": {
+      "text": "Cargo ships and tankers going between the South China Sea and the Sulu Sea. A study of ship signals from 2012 and 2013 says they most likely sail to and from Cebu and Iloilo in the Philippines.",
+      "from": [
+        {
+          "name": "International Maritime Organization",
+          "url": "https://www.register-iri.com/wp-content/uploads/MEPC.29471.pdf"
+        }
+      ]
+    },
+    "checked": "2026-12-27"
   },
   "Bering Strait": {
     "joins": "Between Russia and Alaska, the way into the Arctic.",
@@ -828,6 +838,27 @@
     }
   },
   "Mindoro Strait": {
-    "joins": "Through the western Philippines, on the way from Australia to China."
+    "joins": "Through the western Philippines, on the way from Australia to China.",
+    "cargo": {
+      "text": "Much comes from Australia: iron ore, liquefied gas, coal and oil for China, South Korea, Japan and Taiwan. Big ships can take the deep way past Bali, through the Makassar Strait and the Sulu Sea, and then through here.",
+      "from": [
+        {
+          "name": "Australian Strategic Policy Institute",
+          "url": "https://ad-aspi.s3.ap-southeast-2.amazonaws.com/2024-03/SR203%20Trade%20routes%20vital%20to%20Australias%20economic%20security_1.pdf"
+        },
+        {
+          "name": "CSIS",
+          "url": "https://csis-website-prod.s3.amazonaws.com/s3fs-public/2026-07/260701_Hart_Troubled%20Straits.pdf?VersionId=jIF_SnuovOIgNo87lPJl4JoAzihoj09d"
+        }
+      ]
+    },
+    "weight": {
+      "text": "About 2 of every 100 dollars of goods carried by sea in the world passed here in 2024, and almost half of that value came from Australia. These are estimates from a computer model.",
+      "from": {
+        "name": "CSIS",
+        "url": "https://csis-website-prod.s3.amazonaws.com/s3fs-public/2026-07/260701_Hart_Troubled%20Straits.pdf?VersionId=jIF_SnuovOIgNo87lPJl4JoAzihoj09d"
+      }
+    },
+    "checked": "2026-12-27"
   }
 }
