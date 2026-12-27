@@ -1,0 +1,833 @@
+{
+  "Kerch Strait": {
+    "joins": "The only way by sea between the Sea of Azov and the Black Sea.",
+    "cargo": {
+      "text": "Above all Russian wheat, and also sunflower oil, coal and fuels. The grain comes down the Don river and from ports such as Rostov, Azov and Taganrog. Small ships take it to Turkey, or to bigger ships that wait just outside the strait. Turkey is Russia's largest buyer of grain; Egypt is another big one.",
+      "from": [
+        {
+          "name": "Kpler",
+          "url": "https://www.kpler.com/blog/russian-wheat-exports-constrained-following-ukrainian-attacks"
+        },
+        {
+          "name": "The Moscow Times",
+          "url": "https://www.themoscowtimes.com/2026/07/20/ukrainian-strikes-slash-russian-grain-exports-analysts-say-a93293"
+        },
+        {
+          "name": "Intent",
+          "url": "https://intent.press/en/news/economy/2026/damage-to-the-kerch-bridge-has-blocked-the-ports-of-the-azov-sea/"
+        }
+      ]
+    },
+    "weight": {
+      "text": "About a third of the wheat that Russia sells by sea started here.",
+      "from": {
+        "name": "Kpler",
+        "url": "https://www.kpler.com/blog/russian-wheat-exports-constrained-following-ukrainian-attacks"
+      }
+    },
+    "goods": [
+      {
+        "id": "wheat",
+        "against": "corn"
+      },
+      {
+        "id": "sunflower",
+        "against": "corn"
+      }
+    ],
+    "checked": "2026-12-27",
+    "why": {
+      "start": "2026-07-10",
+      "short": "The war has closed it. It matters for Russian wheat, far less for the rest of the world's goods.",
+      "other": {
+        "text": "Russia now sends more grain through its Baltic ports. Wheat grown in other countries can also take its place, so buyers do not go without.",
+        "from": [
+          {
+            "name": "Commodity Board",
+            "url": "https://commodity-board.com/russian-wheat-prices-jump-as-summit-and-kerch-disruption-reshape-black-sea-flows"
+          },
+          {
+            "name": "Kpler",
+            "url": "https://www.kpler.com/blog/russian-wheat-exports-constrained-following-ukrainian-attacks"
+          }
+        ]
+      },
+      "events": [
+        {
+          "date": "2022-02",
+          "text": "Russia's war on Ukraine began. About 50 ships a day were counted here in 2021, and only 5 to 15 a day since 2023. Some may only have switched off their position signal.",
+          "from": [
+            {
+              "name": "IMF PortWatch",
+              "url": "https://portwatch.imf.org"
+            }
+          ]
+        },
+        {
+          "date": "2026-07-10",
+          "text": "Russia stopped letting ships through, after Ukrainian drones attacked ships in the Sea of Azov.",
+          "from": [
+            {
+              "name": "The Moscow Times",
+              "url": "https://www.themoscowtimes.com/2026/07/20/ukrainian-strikes-slash-russian-grain-exports-analysts-say-a93293"
+            },
+            {
+              "name": "Kpler",
+              "url": "https://www.kpler.com/blog/russian-wheat-exports-constrained-following-ukrainian-attacks"
+            }
+          ]
+        },
+        {
+          "date": "2026-10-30",
+          "text": "A few grain ships got permits, valid only until 15 November.",
+          "from": [
+            {
+              "name": "UkrAgroConsult",
+              "url": "https://ukragroconsult.com/en/news/resumption-of-russian-grain-shipping-in-the-azov-sea-may-be-temporary/"
+            }
+          ]
+        },
+        {
+          "date": "2026-11-17",
+          "text": "A strike brought down a road arch of the Kerch bridge. Ukraine's navy says it lies in the ship channel and big ships cannot pass. No date for clearing it is known.",
+          "from": [
+            {
+              "name": "Around Prague",
+              "url": "https://aroundprague.cz/en/news/world/free-ferries-to-crimea-begin-as-kerch-bridge-repairs-drag-on-no-date-given"
+            },
+            {
+              "name": "Intent",
+              "url": "https://intent.press/en/news/economy/2026/damage-to-the-kerch-bridge-has-blocked-the-ports-of-the-azov-sea/"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "Strait of Hormuz": {
+    "joins": "The only way by sea out of the Persian Gulf.",
+    "cargo": {
+      "text": "Oil from Saudi Arabia, Iraq, the Emirates, Kuwait and Iran, and liquefied gas from Qatar. Nine tenths of the crude goes to Asia, above all China, India, Japan and South Korea.",
+      "from": [
+        {
+          "name": "US Energy Information Administration",
+          "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+        }
+      ]
+    },
+    "weight": {
+      "text": "Before the war it carried about a fifth of all the oil the world uses, and a fifth of its liquefied gas trade. Pipelines can replace only about a quarter of that oil.",
+      "from": {
+        "name": "US Energy Information Administration",
+        "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+      }
+    },
+    "goods": [
+      {
+        "id": "oil",
+        "against": "copper"
+      },
+      {
+        "id": "gas_asia",
+        "against": "coal"
+      }
+    ],
+    "checked": "2026-12-27",
+    "why": {
+      "start": "2026-02-28",
+      "short": "The war with Iran has nearly closed it. It matters for oil and gas everywhere, and most of all in Asia.",
+      "other": {
+        "text": "Saudi Arabia and the Emirates have pipelines that end outside the strait, for part of their oil. Gas from Qatar has no such way out.",
+        "from": [
+          {
+            "name": "US Energy Information Administration",
+            "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+          }
+        ]
+      },
+      "events": [
+        {
+          "date": "2026-02-28",
+          "text": "The United States and Israel struck Iran. Iran warned ships to stay away and then declared the strait closed.",
+          "from": [
+            {
+              "name": "Wikipedia, 2026 Iran war fuel crisis",
+              "url": "https://en.wikipedia.org/wiki/2026_Iran_war_fuel_crisis"
+            },
+            {
+              "name": "The National",
+              "url": "https://thenationalnews.com/business/2026/02/28/us-iran-war-heightens-shipping-risks-in-strait-of-hormuz/"
+            }
+          ]
+        },
+        {
+          "date": "2026-12-25",
+          "text": "Still restricted. Tankers are still being attacked nearby, and Iran and the United States have not agreed on reopening it.",
+          "from": [
+            {
+              "name": "Straits.live",
+              "url": "https://straits.live/briefs/2026-12-25"
+            },
+            {
+              "name": "The National",
+              "url": "https://www.thenationalnews.com/news/gulf/2026/12/24/iran-steps-up-attacks-on-shipping-in-and-around-gulf-as-year-draws-to-close/"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "Bab el-Mandeb Strait": {
+    "joins": "The southern door of the Red Sea, on the way from Asia to Europe through Suez.",
+    "cargo": {
+      "text": "Containers between Asia and Europe, Gulf oil going west, and Russian oil going to Asia.",
+      "from": [
+        {
+          "name": "US Energy Information Administration",
+          "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+        },
+        {
+          "name": "Al Jazeera",
+          "url": "https://www.aljazeera.com/news/2026/12/5/how-are-ships-getting-through-bab-al-mandeb-despite-houthi-threat"
+        }
+      ]
+    },
+    "weight": {
+      "text": "Oil passing here fell from 9.3 million barrels a day in 2023 to 4.2 million in early 2025.",
+      "from": {
+        "name": "US Energy Information Administration",
+        "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+      }
+    },
+    "checked": "2026-12-27",
+    "why": {
+      "start": "2023-11-19",
+      "short": "Attacks in the Red Sea keep many ships away. Goods still arrive, but later and at a higher cost.",
+      "events": [
+        {
+          "date": "2023-11",
+          "text": "The Houthis in Yemen began to attack ships in the Red Sea, so many owners sent theirs around Africa.",
+          "from": [
+            {
+              "name": "Al Jazeera",
+              "url": "https://www.aljazeera.com/news/2026/12/5/how-are-ships-getting-through-bab-al-mandeb-despite-houthi-threat"
+            },
+            {
+              "name": "US Energy Information Administration",
+              "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+            }
+          ]
+        },
+        {
+          "date": "2026-07",
+          "text": "The Houthis said they would stop ships linked to Saudi Arabia.",
+          "from": [
+            {
+              "name": "Al Jazeera",
+              "url": "https://www.aljazeera.com/news/2026/12/5/how-are-ships-getting-through-bab-al-mandeb-despite-houthi-threat"
+            }
+          ]
+        },
+        {
+          "date": "2026-11",
+          "text": "Traffic rose for a third month, to the most since December 2023, but it is still far below normal.",
+          "from": [
+            {
+              "name": "Al Jazeera",
+              "url": "https://www.aljazeera.com/news/2026/12/5/how-are-ships-getting-through-bab-al-mandeb-despite-houthi-threat"
+            },
+            {
+              "name": "The National",
+              "url": "https://www.thenationalnews.com/news/mena/2026/12/15/red-sea-shipping-grows-but-remains-below-pre-2023-houthi-attack-levels/"
+            }
+          ]
+        }
+      ],
+      "other": {
+        "text": "Ships go around the Cape of Good Hope instead, about 15 days longer for a tanker from the Gulf to Europe. The goods still arrive, so expect dearer and slower transport more than a shortage. We have no free price for that transport, so we cannot measure it here.",
+        "from": [
+          {
+            "name": "US Energy Information Administration",
+            "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+          }
+        ]
+      }
+    }
+  },
+  "Suez Canal": {
+    "joins": "The short way between Asia and Europe, from the Red Sea to the Mediterranean.",
+    "cargo": {
+      "text": "Containers between Asia and Europe, Gulf oil and fuels for Europe, and Russian oil for Asia.",
+      "from": [
+        {
+          "name": "US Energy Information Administration",
+          "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+        },
+        {
+          "name": "The National",
+          "url": "https://www.thenationalnews.com/news/mena/2026/12/15/red-sea-shipping-grows-but-remains-below-pre-2023-houthi-attack-levels/"
+        }
+      ]
+    },
+    "weight": {
+      "text": "Going around Africa instead takes a tanker about 15 days longer.",
+      "from": {
+        "name": "US Energy Information Administration",
+        "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+      }
+    },
+    "checked": "2026-12-27",
+    "why": {
+      "start": "2023-11-19",
+      "short": "Attacks in the Red Sea keep many ships away. Goods still arrive, but later and at a higher cost.",
+      "events": [
+        {
+          "date": "2023-11",
+          "text": "The Houthis in Yemen began to attack ships in the Red Sea, so many owners sent theirs around Africa.",
+          "from": [
+            {
+              "name": "Al Jazeera",
+              "url": "https://www.aljazeera.com/news/2026/12/5/how-are-ships-getting-through-bab-al-mandeb-despite-houthi-threat"
+            },
+            {
+              "name": "US Energy Information Administration",
+              "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+            }
+          ]
+        },
+        {
+          "date": "2026-07",
+          "text": "The Houthis said they would stop ships linked to Saudi Arabia.",
+          "from": [
+            {
+              "name": "Al Jazeera",
+              "url": "https://www.aljazeera.com/news/2026/12/5/how-are-ships-getting-through-bab-al-mandeb-despite-houthi-threat"
+            }
+          ]
+        },
+        {
+          "date": "2026-11",
+          "text": "Traffic rose for a third month, to the most since December 2023, but it is still far below normal.",
+          "from": [
+            {
+              "name": "Al Jazeera",
+              "url": "https://www.aljazeera.com/news/2026/12/5/how-are-ships-getting-through-bab-al-mandeb-despite-houthi-threat"
+            },
+            {
+              "name": "The National",
+              "url": "https://www.thenationalnews.com/news/mena/2026/12/15/red-sea-shipping-grows-but-remains-below-pre-2023-houthi-attack-levels/"
+            }
+          ]
+        }
+      ],
+      "other": {
+        "text": "Ships go around the Cape of Good Hope instead, about 15 days longer for a tanker from the Gulf to Europe. The goods still arrive, so expect dearer and slower transport more than a shortage. We have no free price for that transport, so we cannot measure it here.",
+        "from": [
+          {
+            "name": "US Energy Information Administration",
+            "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+          }
+        ]
+      }
+    }
+  },
+  "Cape of Good Hope": {
+    "joins": "The long way between Asia and Europe, around the south of Africa.",
+    "cargo": {
+      "text": "Oil from the Americas and West Africa to Asia, and since 2023 many ships that used to take Suez.",
+      "from": [
+        {
+          "name": "US Energy Information Administration",
+          "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+        },
+        {
+          "name": "The National",
+          "url": "https://www.thenationalnews.com/news/mena/2026/12/15/red-sea-shipping-grows-but-remains-below-pre-2023-houthi-attack-levels/"
+        }
+      ]
+    },
+    "weight": {
+      "text": "About a tenth of the oil that moves by sea.",
+      "from": {
+        "name": "US Energy Information Administration",
+        "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+      }
+    },
+    "checked": "2026-12-27",
+    "why": {
+      "start": "2023-11-19",
+      "short": "Ships that avoid the Red Sea come this way instead.",
+      "events": [
+        {
+          "date": "2023-11",
+          "text": "The Houthis in Yemen began to attack ships in the Red Sea, so many owners sent theirs around Africa.",
+          "from": [
+            {
+              "name": "Al Jazeera",
+              "url": "https://www.aljazeera.com/news/2026/12/5/how-are-ships-getting-through-bab-al-mandeb-despite-houthi-threat"
+            },
+            {
+              "name": "US Energy Information Administration",
+              "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+            }
+          ]
+        },
+        {
+          "date": "2026-07",
+          "text": "The Houthis said they would stop ships linked to Saudi Arabia.",
+          "from": [
+            {
+              "name": "Al Jazeera",
+              "url": "https://www.aljazeera.com/news/2026/12/5/how-are-ships-getting-through-bab-al-mandeb-despite-houthi-threat"
+            }
+          ]
+        },
+        {
+          "date": "2026-11",
+          "text": "Traffic rose for a third month, to the most since December 2023, but it is still far below normal.",
+          "from": [
+            {
+              "name": "Al Jazeera",
+              "url": "https://www.aljazeera.com/news/2026/12/5/how-are-ships-getting-through-bab-al-mandeb-despite-houthi-threat"
+            },
+            {
+              "name": "The National",
+              "url": "https://www.thenationalnews.com/news/mena/2026/12/15/red-sea-shipping-grows-but-remains-below-pre-2023-houthi-attack-levels/"
+            }
+          ]
+        }
+      ],
+      "other": {
+        "text": "More ships here is the other side of fewer in the Red Sea. The longer trip keeps more ships busy, which tends to make transport dearer.",
+        "from": []
+      }
+    }
+  },
+  "Malacca Strait": {
+    "joins": "The short way between the Indian Ocean and East Asia.",
+    "cargo": {
+      "text": "Gulf oil for East Asia, nearly half of it for China.",
+      "from": [
+        {
+          "name": "US Energy Information Administration",
+          "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+        }
+      ]
+    },
+    "weight": {
+      "text": "The busiest strait for oil: 29% of all oil that moves by sea.",
+      "from": {
+        "name": "US Energy Information Administration",
+        "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+      }
+    },
+    "goods": [
+      {
+        "id": "oil",
+        "against": "copper"
+      }
+    ]
+  },
+  "Bosporus Strait": {
+    "joins": "The only way by sea out of the Black Sea.",
+    "cargo": {
+      "text": "Oil from Kazakhstan, Russia and Azerbaijan for Europe and Asia.",
+      "from": [
+        {
+          "name": "US Energy Information Administration",
+          "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+        }
+      ]
+    },
+    "weight": {
+      "text": "About 5% of the oil that moves by sea passes the Turkish straits.",
+      "from": {
+        "name": "US Energy Information Administration",
+        "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+      }
+    },
+    "goods": [
+      {
+        "id": "wheat",
+        "against": "corn"
+      },
+      {
+        "id": "oil",
+        "against": "copper"
+      }
+    ]
+  },
+  "Panama Canal": {
+    "joins": "The short way between the Atlantic and the Pacific.",
+    "cargo": {
+      "text": "Fuels and cooking gas from the US Gulf coast to Asia and South America.",
+      "from": [
+        {
+          "name": "US Energy Information Administration",
+          "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+        }
+      ]
+    },
+    "weight": {
+      "text": "About 3% of the oil and fuels that move by sea.",
+      "from": {
+        "name": "US Energy Information Administration",
+        "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+      }
+    },
+    "checked": "2026-12-27",
+    "why": {
+      "start": "2026-08-01",
+      "short": "Too little rain. The canal needs fresh water from a lake for every ship.",
+      "events": [
+        {
+          "date": "2026-08",
+          "text": "With drought limits at the canal, more ships went around South America instead.",
+          "from": [
+            {
+              "name": "The Rio Times",
+              "url": "https://www.riotimesonline.com/magellan-strait-ship-traffic-jumps-panama-canal-drought-2026/"
+            },
+            {
+              "name": "Il Sole 24 Ore",
+              "url": "https://en.ilsole24ore.com/art/magellan-strait-maritime-traffic-up-70-per-cent-AJnA70eB"
+            }
+          ]
+        },
+        {
+          "date": "2026-12-27",
+          "text": "After the driest November on record, ships in the big locks may lie only 49 feet deep, one foot less. The canal expects fewer ships a day in 2027.",
+          "from": [
+            {
+              "name": "Digitude",
+              "url": "https://digitude.io/panama-canal-announces-new-draft-restriction-due-to-record-low-rainfall/"
+            },
+            {
+              "name": "ICIS",
+              "url": "https://www.icis.com/explore/resources/news/2026/12/03/11244524/panama-canal-to-lower-draft-limits-on-27-december-after-dryest-november-on-record/"
+            }
+          ]
+        }
+      ],
+      "other": {
+        "text": "Fuel and cooking gas from the United States to Asia can go around Africa instead, which takes longer.",
+        "from": [
+          {
+            "name": "US Energy Information Administration",
+            "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+          }
+        ]
+      }
+    }
+  },
+  "Oresund Strait": {
+    "joins": "One of the ways between the Baltic Sea and the North Sea.",
+    "cargo": {
+      "text": "The Danish straits together carry Russian oil and fuels, much of it now for Asia.",
+      "from": [
+        {
+          "name": "US Energy Information Administration",
+          "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+        }
+      ]
+    },
+    "weight": {
+      "text": "All Danish straits together: about 6% of the oil that moves by sea.",
+      "from": {
+        "name": "US Energy Information Administration",
+        "url": "https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints"
+      }
+    }
+  },
+  "Gibraltar Strait": {
+    "joins": "The door between the Atlantic and the Mediterranean.",
+    "cargo": {
+      "text": "Ships between the Atlantic and the Mediterranean. Many change containers at Tanger Med in Morocco or Algeciras in Spain.",
+      "from": [
+        {
+          "name": "Al Majalla",
+          "url": "https://en.majalla.com/node/330846/business-economy/sea-maritime-instability-gibraltars-safety-stands-out"
+        }
+      ]
+    },
+    "checked": "2026-12-27"
+  },
+  "Dover Strait": {
+    "joins": "The narrow sea between England and France, on the way to Rotterdam, Antwerp and Hamburg.",
+    "cargo": {
+      "text": "Most ships between the Atlantic and the North Sea or the Baltic, and the ferries between England and France. Half of the ships are cargo ships.",
+      "from": [
+        {
+          "name": "UK Office for National Statistics",
+          "url": "https://www.ons.gov.uk/businessindustryandtrade/internationaltrade/bulletins/shipcrossingsthroughglobalmaritimepassages/january2022toapril2024"
+        },
+        {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Strait_of_Dover"
+        }
+      ]
+    },
+    "weight": {
+      "text": "About 1,300 ships a week in 2023, the most of the six passages that Britain's statistics office compared.",
+      "from": {
+        "name": "UK Office for National Statistics",
+        "url": "https://www.ons.gov.uk/businessindustryandtrade/internationaltrade/bulletins/shipcrossingsthroughglobalmaritimepassages/january2022toapril2024"
+      }
+    }
+  },
+  "Taiwan Strait": {
+    "joins": "Between China and Taiwan, on the way from South China to North China, Korea and Japan.",
+    "cargo": {
+      "text": "Oil, coal, gas and ores for China, energy for Japan and South Korea, and chips, electronics and machines between all of them. Australia's iron ore for China comes this way too.",
+      "from": [
+        {
+          "name": "CSIS ChinaPower",
+          "url": "https://features.csis.org/chinapower/china-taiwan-strait-trade/"
+        }
+      ]
+    },
+    "weight": {
+      "text": "In 2024 about 30% of what Japan buys abroad and 24% of what South Korea buys passed here.",
+      "from": {
+        "name": "CSIS ChinaPower",
+        "url": "https://features.csis.org/chinapower/china-taiwan-strait-trade/"
+      }
+    }
+  },
+  "Korea Strait": {
+    "joins": "Between South Korea and Japan, past the port of Busan.",
+    "cargo": {
+      "text": "Much of the traffic for the ports of southern South Korea, and ferries to Japan.",
+      "from": [
+        {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Korea_Strait"
+        }
+      ]
+    }
+  },
+  "Tsugaru Strait": {
+    "joins": "Through northern Japan, on the way from East Asia to North America.",
+    "cargo": {
+      "text": "Container ships from East Asia to North America. In 2009 about a third of those going east came this way.",
+      "from": [
+        {
+          "name": "Japan's NILIM",
+          "url": "https://www.nilim.go.jp/english/annual/annual2011/3-3-2.pdf"
+        }
+      ]
+    }
+  },
+  "Luzon Strait": {
+    "joins": "Between Taiwan and the Philippines, from the South China Sea to the Pacific.",
+    "cargo": {
+      "text": "Ships between southern China or Southeast Asia and the Americas.",
+      "from": [
+        {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Luzon_Strait"
+        }
+      ]
+    }
+  },
+  "Lombok Strait": {
+    "joins": "Next to Bali. Ships too big or too deep for Malacca take it, also from Australia to China.",
+    "cargo": {
+      "text": "Iron ore from Australia to China above all, and gas from western Australia. The strait is deep, so it also takes ships that are too big for Malacca.",
+      "from": [
+        {
+          "name": "ASPI Strategist",
+          "url": "https://www.aspistrategist.org.au/war-risks-to-australian-maritime-trade/"
+        },
+        {
+          "name": "Defence Connect",
+          "url": "https://www.defenceconnect.com.au/maritime-antisub/4240-the-indo-pacific-s-maritime-choke-points-sunda-and-lombok"
+        },
+        {
+          "name": "ShipFinder",
+          "url": "https://www.shipfinder.com/maritime-news/maritime-insights/q3-2024-iron-ore-shipping-logistics-report"
+        }
+      ]
+    },
+    "weight": {
+      "text": "All of Australia's iron ore exports go through the channels of Indonesia, of which this is a main one.",
+      "from": {
+        "name": "ASPI Strategist",
+        "url": "https://www.aspistrategist.org.au/war-risks-to-australian-maritime-trade/"
+      }
+    }
+  },
+  "Ombai Strait": {
+    "joins": "Next to Timor, a deep way between the Indian Ocean and the seas of eastern Indonesia.",
+    "checked": "2026-12-27"
+  },
+  "Bohai Strait": {
+    "joins": "The door to the Chinese ports of Tianjin and Tangshan, near Beijing.",
+    "cargo": {
+      "text": "Above all coal and iron ore, through the ports of Hebei province.",
+      "from": [
+        {
+          "name": "China Services Info",
+          "url": "https://www.chinaservicesinfo.com/s/202501/07/WS678a328f498eec7e1f72d88c/hebei-to-enhance-coastal-port-sector.html"
+        }
+      ]
+    },
+    "weight": {
+      "text": "Those ports handled 640 million tonnes of coal and 384 million tonnes of iron ore in eleven months of 2024. Tangshan is one of the largest ports in the world.",
+      "from": {
+        "name": "China Services Info",
+        "url": "https://www.chinaservicesinfo.com/s/202501/07/WS678a328f498eec7e1f72d88c/hebei-to-enhance-coastal-port-sector.html"
+      }
+    }
+  },
+  "Torres Strait": {
+    "joins": "Between Australia and New Guinea, on the way to Australia's east coast.",
+    "cargo": {
+      "text": "Bauxite, the ore for aluminium, from the mines at Weipa to the refinery at Gladstone, both in Australia. The strait is shallow, so the biggest ships cannot use it.",
+      "from": [
+        {
+          "name": "Port of Weipa handbook",
+          "url": "https://publications.qld.gov.au/dataset/61f5d07d-eecd-4d1c-a960-ca3c1b869fb4/resource/7b0acb5b-ae88-41e8-b430-8b6b3f303b5d/download/weipa_ppm_master_august_2024.pdf"
+        },
+        {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Torres_Strait"
+        }
+      ]
+    },
+    "checked": "2026-12-27"
+  },
+  "Sunda Strait": {
+    "joins": "Between Java and Sumatra, from the Indian Ocean to the Java Sea.",
+    "cargo": {
+      "text": "Part of the iron ore on its way to China, on ships that do not take Malacca or Lombok.",
+      "from": [
+        {
+          "name": "ShipFinder",
+          "url": "https://www.shipfinder.com/maritime-news/maritime-insights/q3-2024-iron-ore-shipping-logistics-report"
+        },
+        {
+          "name": "Study of China's iron ore routes",
+          "url": "https://lacuna.tiptreesystems.com/work/china-s-iron-ore-shipping-import-pattern-and-risk-assessment/wrk_c8b8ce1c49ada390cd9f5fe00abefd79"
+        }
+      ]
+    }
+  },
+  "Makassar Strait": {
+    "joins": "Between Borneo and Sulawesi, on the way from Australia to China.",
+    "cargo": {
+      "text": "The same iron ore from Australia to China: ships that take Lombok go on through here.",
+      "from": [
+        {
+          "name": "Study of China's iron ore routes",
+          "url": "https://lacuna.tiptreesystems.com/work/china-s-iron-ore-shipping-import-pattern-and-risk-assessment/wrk_c8b8ce1c49ada390cd9f5fe00abefd79"
+        },
+        {
+          "name": "ASPI Strategist",
+          "url": "https://www.aspistrategist.org.au/war-risks-to-australian-maritime-trade/"
+        }
+      ]
+    }
+  },
+  "Magellan Strait": {
+    "joins": "Through the southern tip of South America.",
+    "cargo": {
+      "text": "Ships between the Atlantic and the Pacific that do not take the Panama Canal, many of them 60,000 to 65,000 tonnes.",
+      "from": [
+        {
+          "name": "The Rio Times",
+          "url": "https://www.riotimesonline.com/magellan-strait-ship-traffic-jumps-panama-canal-drought-2026/"
+        },
+        {
+          "name": "Il Sole 24 Ore",
+          "url": "https://en.ilsole24ore.com/art/magellan-strait-maritime-traffic-up-70-per-cent-AJnA70eB"
+        }
+      ]
+    },
+    "checked": "2026-12-27",
+    "why": {
+      "start": "2026-08-01",
+      "short": "Drought at the Panama Canal sends more ships around South America.",
+      "events": [
+        {
+          "date": "2026-08",
+          "text": "Traffic rose by more than 70% from a year earlier, in August and again in September, says Chile's navy. Ships avoided the limits at the Panama Canal.",
+          "from": [
+            {
+              "name": "The Rio Times",
+              "url": "https://www.riotimesonline.com/magellan-strait-ship-traffic-jumps-panama-canal-drought-2026/"
+            },
+            {
+              "name": "Il Sole 24 Ore",
+              "url": "https://en.ilsole24ore.com/art/magellan-strait-maritime-traffic-up-70-per-cent-AJnA70eB"
+            }
+          ]
+        }
+      ],
+      "other": {
+        "text": "The way around South America is longer and burns more fuel, but has no canal fee.",
+        "from": [
+          {
+            "name": "The Rio Times",
+            "url": "https://www.riotimesonline.com/magellan-strait-ship-traffic-jumps-panama-canal-drought-2026/"
+          }
+        ]
+      }
+    }
+  },
+  "Yucatan Channel": {
+    "joins": "Between Mexico and Cuba, out of the Gulf of Mexico.",
+    "cargo": {
+      "text": "Oil, fuels and gas from the Gulf of Mexico, and containers and farm goods between the Gulf and the Caribbean.",
+      "from": [
+        {
+          "name": "Marine Insight",
+          "url": "https://www.marineinsight.com/facts-about-the-yucatan-channel/"
+        }
+      ]
+    }
+  },
+  "Windward Passage": {
+    "joins": "Between Cuba and Haiti, from the US east coast to the Panama Canal.",
+    "cargo": {
+      "text": "Ships between the east coast of the United States and the Panama Canal.",
+      "from": [
+        {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Windward_Passage"
+        }
+      ]
+    }
+  },
+  "Mona Passage": {
+    "joins": "Between the Dominican Republic and Puerto Rico, from the Atlantic to the Caribbean and the Panama Canal.",
+    "cargo": {
+      "text": "Ships between the North Atlantic and the Panama Canal.",
+      "from": [
+        {
+          "name": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Mona_Passage"
+        }
+      ]
+    },
+    "checked": "2026-12-27"
+  },
+  "Balabac Strait": {
+    "joins": "Between Borneo and Palawan, from the South China Sea to the Sulu Sea."
+  },
+  "Bering Strait": {
+    "joins": "Between Russia and Alaska, the way into the Arctic.",
+    "cargo": {
+      "text": "Zinc ore from the Red Dog mine in Alaska to East Asia, and fuel for towns and mines in the far north. Ships pass mostly in summer, when the ice is gone.",
+      "from": [
+        {
+          "name": "Bering Sea Vessel Traffic Risk Analysis",
+          "url": "https://oceanconservancy.org/wp-content/uploads/2017/01/bering-sea-vessel-traffic-1.pdf"
+        }
+      ]
+    }
+  },
+  "Mindoro Strait": {
+    "joins": "Through the western Philippines, on the way from Australia to China."
+  }
+}

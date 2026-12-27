@@ -1,0 +1,19 @@
+{
+ "made": "2026-12-27",
+ "list": [
+  {
+   "passage": "Balabac Strait",
+   "need": "cargo",
+   "reason": "No report yet says what passes here.",
+   "ships": "14 ships a day in the week to 2026-12-20, usually 10",
+   "checked": null
+  },
+  {
+   "passage": "Mindoro Strait",
+   "need": "cargo",
+   "reason": "No report yet says what passes here.",
+   "ships": "56 ships a day in the week to 2026-12-20, usually 49",
+   "checked": null
+  }
+ ]
+}

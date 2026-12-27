@@ -50,11 +50,11 @@ export function Why({ p }: { p: PassageState }) {
   const loads = useLoads();
   // On an earlier day only what had happened by then is told.
   const events = story?.why?.events.filter((e) => e.date <= asOf) ?? [];
-  const told = events.length > 0 && (p.level > 0 || !!p.before && p.now / p.before < 0.75);
+  const told = events.length > 0 && !(story.why!.ended && asOf > story.why!.ended) && (p.level > 0 || !!p.before && p.now / p.before < 0.75);
   const goods = useGoods(told && !!story?.goods);
   if (!story) return null;
   const load = loads.data && usualLoad(loads.data, p);
-  const old = told && (Date.parse(asOf) - Date.parse(story.why!.checked)) / 864e5 > 45;
+  const old = told && (Date.parse(asOf) - Date.parse(story.checked!)) / 864e5 > 45;
   const felt = told ? (story.goods ?? []).flatMap(({ id, against }) => {
     const good = goods.data?.[id], other = goods.data?.[against], e = effect(good, story.why!.start, asOf, other);
     return good && e ? [{ id, good, other, e }] : [];
@@ -66,11 +66,11 @@ export function Why({ p }: { p: PassageState }) {
           {told ? (
             <>
               {!old && <p className="gist"><b>In short.</b> {story.why!.short}{felt.map((f) => ` ${f.good.name}: ${SHORT[f.e.verdict]}.`).join("")}</p>}
-              <dl className="story">{events.map((e) => <div key={e.date}><dt>{when(e.date)}</dt><dd>{e.text} <From s={e.from} /></dd></div>)}</dl>
-              <p className={old ? "warn" : "hint"}>{old ? `We last read about this on ${day(story.why!.checked)}. Things may have changed since.` : `Written from these reports, last checked ${day(story.why!.checked)}. In a war each side tells its own story.`}</p>
+              <dl className="story">{events.map((e) => <div key={e.date}><dt>{when(e.date)}</dt><dd>{e.text} <Froms list={e.from} />{e.from.length < 2 && <span className="hint"> (one report only)</span>}</dd></div>)}</dl>
+              <p className={old ? "warn" : "hint"}>{old ? `We last read about this on ${day(story.checked!)}. Things may have changed since.` : `Written from these reports, last checked ${day(story.checked!)}. In a war each side tells its own story.`}</p>
             </>
           ) : (
-            <p>We do not know, and we do not guess. We found no report that explains it. Weather, a holiday or ships counted late can also do this for a week. <Out href={`https://news.google.com/search?q=${encodeURIComponent(`"${p.passage.name}" ships`)}`}>Search the news</Out></p>
+            <p>We do not know, and we do not guess. {story.checked && story.checked <= asOf ? `We searched the news on ${day(story.checked)} and found no report that explains it.` : "We have not found a report that explains it."} Weather, a holiday or ships counted late can also do this for a week. <Out href={`https://news.google.com/search?q=${encodeURIComponent(`"${p.passage.name}" ships`)}`}>Search the news</Out></p>
           )}
         </Section>
       )}
