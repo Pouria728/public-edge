@@ -45,3 +45,20 @@ def test_weekly_prices_start_each_week_and_skip_impossible_values():
     rows = [("2020-04-20", -36.98), ("2020-04-21", 8.0), ("2020-04-22", 9.0), ("2020-04-27", 12.5)]
     assert economy.by_week(rows) == [["2020-04-20", 8.0], ["2020-04-27", 12.5]]
     assert economy.by_week([("2026-01-05", 160.0)], invert=True) == [["2026-01-05", 0.00625]]
+
+
+def test_a_goods_price_that_cannot_be_read_stays_as_it_was(tmp_path, monkeypatch):
+    path = tmp_path / "goods.json"
+    monkeypatch.setattr(
+        economy, "read", lambda key, since: "d,v\n2026-10-01,217.491\n2026-11-01,196.351\n"
+    )
+    assert economy.update_goods(path)["wheat"]["months"] == [
+        ["2026-10", 217.49],
+        ["2026-11", 196.35],
+    ]
+
+    def fail(key, since):
+        raise OSError("no answer")
+
+    monkeypatch.setattr(economy, "read", fail)
+    assert economy.update_goods(path)["wheat"]["months"][-1] == ["2026-11", 196.35]

@@ -182,6 +182,7 @@ def alerts_update(
     big["economy"] = economy.update(FEED_DIR / "economy.json", today)
     data = feed.export(state, json.loads(EVIDENCE.read_text(encoding="utf-8")), today)
     economy.update_prices(out.with_name("prices.json"))
+    economy.update_goods(out.with_name("goods.json"))
     listed = feed.companies(state)
     known = [row[0] for row in listed["companies"].values()]
     big["investors"] = bigmoney.with_full_names(big["investors"], known)

@@ -7,6 +7,7 @@ import limits from "./limits.json";
 import type { Feed } from "../types";
 import type { BetMarket, DailyShips, EarthItem, NewsItem, Passage, Port, Signal, World, YearShips } from "./model";
 import type { Prices } from "./past";
+import type { Goods } from "./effect";
 import { natureLevel, quakeLevel } from "./unusual";
 import { iso } from "./format";
 import { LONG, SHORT, type Span } from "./address";
@@ -295,6 +296,15 @@ export const usePassageHistory = (id: string) =>
     const rows = await portwatch<{ date: string; n_total: number }>("Daily_Chokepoints_Data", { where: `portid = '${id.replace(/\W/g, "")}'`, outFields: "date,n_total", orderByFields: "date" }, signal);
     return rows.map((r): DailyShips => ({ date: r.date, total: r.n_total, tanker: 0, container: 0 }));
   } });
+export const useGoods = (on: boolean) =>
+  useQuery({ queryKey: ["goods"], enabled: on, staleTime: Infinity, queryFn: ({ signal }) => json<Goods>(`${BASE}data/goods.json`, signal) });
+/** Estimated tonnes a day, by kind of ship, in each year. All passages, so that one can be measured against another. */
+const LOADS = ["capacity", "capacity_tanker", "capacity_dry_bulk", "capacity_container", "capacity_general_cargo", "capacity_roro"] as const;
+export type Load = { portid: string; portname: string; year: number } & Record<(typeof LOADS)[number], number>;
+export const useLoads = () =>
+  useQuery({ queryKey: ["loads"], staleTime: Infinity, queryFn: ({ signal }) =>
+    portwatch<Load>("Daily_Chokepoints_Data", { groupByFieldsForStatistics: "portid,portname,year", orderByFields: "year", outStatistics: JSON.stringify(LOADS.map((f) => ({ statisticType: "avg", onStatisticField: f, outStatisticFieldName: `${f}_avg` }))) }, signal)
+      .then((rows) => rows.map((r) => ({ ...r, ...Object.fromEntries(LOADS.map((f) => [f, (r as unknown as Record<string, number>)[`${f}_avg`]])) }))) });
 export const usePrices = () =>
   useQuery({ queryKey: ["prices"], staleTime: Infinity, queryFn: ({ signal }) => json<Prices>(`${BASE}data/prices.json`, signal) });
 

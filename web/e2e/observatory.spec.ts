@@ -620,6 +620,15 @@ test("a sea route works on a phone and says so when the ports are missing", asyn
   await expect(page.locator(".inspector")).toContainText("did not send its list of ports", { timeout: 20000 });
 });
 
+test("a passage says why it is disturbed, what it carries and whether prices felt it", async ({ page }) => {
+  await open(page);
+  await page.route(/outStatistics/, (r) => r.fulfill(json({ features: [2019, 2020, 2021, 2022, 2023].map((year) => ({ attributes: { portid: "p2", portname: "Strait of Hormuz", year, total: 100, tanker: 60, container: 10, capacity_avg: 3e6, capacity_tanker_avg: 2.1e6, capacity_dry_bulk_avg: 4e5, capacity_container_avg: 4e5, capacity_general_cargo_avg: 1e5, capacity_roro_avg: 0 } })) })));
+  await page.goto("./#/passage:p2");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "What passes here, and for whom?" })).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByText("70% on tankers")).toBeVisible();
+});
+
 test("a price chart is one that can be read day by day", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => { if (r.url().includes("embed-widget")) asked.push(r.url()); });

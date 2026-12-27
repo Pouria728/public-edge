@@ -48,6 +48,8 @@ export default function Legal() {
           <List.Item><b>Insiders and portfolios:</b> <Out href="https://www.sec.gov/edgar">US Securities and Exchange Commission</Out></List.Item>
           <List.Item><b>Funds' bets:</b> <Out href="https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm">US Commodity Futures Trading Commission</Out></List.Item>
           <List.Item><b>Ships and ports:</b> International Monetary Fund, <Out href="https://portwatch.imf.org">PortWatch</Out>. Averages and percentages are our own sums.</List.Item>
+          <List.Item><b>World prices of goods:</b> International Monetary Fund, <Out href="https://www.imf.org/en/Research/commodity-prices">Primary Commodity Prices</Out>, read through FRED</List.Item>
+          <List.Item><b>Why a passage is disturbed:</b> told in our own words from the news reports linked beside each sentence</List.Item>
           <List.Item><b>Trade:</b> <Out href="https://comtradeplus.un.org">UN Comtrade</Out></List.Item>
           <List.Item><b>Countries:</b> <Out href="https://data.worldbank.org">World Bank</Out>, <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out>, rounded by us</List.Item>
           <List.Item><b>Interest and economy:</b> <Out href="https://home.treasury.gov">US Treasury</Out>, and US government statistics read through <Out href="https://fred.stlouisfed.org">FRED</Out>, Federal Reserve Bank of St. Louis</List.Item>

@@ -27,6 +27,7 @@ import { passageHeat, type Heat } from "../core/heat";
 import { HEAT } from "../map/shapes";
 import { Fact, LevelTag, Out, Section, SignalRow } from "./parts";
 import { Books, PriceChart } from "./TradingView";
+import { Why } from "./Why";
 
 const PurchaseTable = lazy(() => import("./Purchases"));
 const Versus = lazy(() => import("./Versus"));
@@ -152,6 +153,7 @@ function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
     <>
       <Head kind="Shipping passage" title={p.passage.name} level={passageHeat(p)} sub={s.detail} />
       <div className="columns">
+        <Why p={p} />
         <ChainView chain={chain} />
         <PassageYears years={passages.find((x) => x.passage.id === p.passage.id)!.years} lasting={p.lasting} />
         <PassagePast p={p} />
@@ -166,7 +168,6 @@ function PassageView({ s }: { s: Signal & { layer: "shipping" } }) {
           </dl>
           <p className="hint">{p.lasting ? "The past year is at least a quarter away from the years before it, and so is the last week." : "Unusual means outside the range of 95% of the weeks in the year before. Holidays and weather can do that too."}</p>
         </Section>
-        {p.passage.industries.length > 0 && <Section title="What usually passes"><p>{p.passage.industries.join(", ")}</p></Section>}
         <Nearby id={s.id} radius={800} />
         <p className="hint">Source: <Out href="https://portwatch.imf.org">IMF PortWatch</Out>. {SOURCES.passages.note}</p>
       </div>

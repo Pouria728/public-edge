@@ -1,7 +1,8 @@
 """Supply, demand and where money sits: official US figures, each compared with its own past.
 
-Read from FRED (Federal Reserve Bank of St. Louis). Only series published by US government
-agencies and the Federal Reserve are used. Runs with the nightly alerts job.
+Read from FRED (Federal Reserve Bank of St. Louis). Series published by US government
+agencies and the Federal Reserve, and the monthly commodity prices of the IMF.
+Runs with the nightly alerts job.
 """
 
 from __future__ import annotations
@@ -143,5 +144,31 @@ def update_prices(path: Path) -> dict:
                 old[code] = {"source": source, "weeks": weeks}
         except (OSError, ValueError) as exc:
             log.warning("%s kept as it was: %s", key, exc)
+    path.write_text(json.dumps(old, separators=(",", ":")), "utf-8")
+    return old
+
+
+# World prices of goods that ships carry: IMF Primary Commodity Prices, monthly averages.
+GOODS = {
+    "wheat": ("PWHEAMTUSDM", "Wheat", "a tonne"),
+    "corn": ("PMAIZMTUSDM", "Corn", "a tonne"),
+    "sunflower": ("PSUNOUSDM", "Sunflower oil", "a tonne"),
+    "oil": ("POILBREUSDM", "Brent oil", "a barrel"),
+    "gas_asia": ("PNGASJPUSDM", "Liquefied gas in Asia", "per million BTU"),
+    "coal": ("PCOALAUUSDM", "Coal", "a tonne"),
+    "copper": ("PCOPPUSDM", "Copper", "a tonne"),
+}
+
+
+def update_goods(path: Path) -> dict:
+    """Monthly prices, so a blocked passage can be compared with what the price really did."""
+    old = json.loads(path.read_text("utf-8")) if path.exists() else {}
+    for key, (series, name, unit) in GOODS.items():
+        try:
+            if rows := parse(read(series, "2021-01-01")):
+                months = [[d[:7], round(v, 2)] for d, v in rows]
+                old[key] = {"name": name, "unit": unit, "months": months}
+        except (OSError, ValueError) as exc:
+            log.warning("%s kept as it was: %s", series, exc)
     path.write_text(json.dumps(old, separators=(",", ":")), "utf-8")
     return old

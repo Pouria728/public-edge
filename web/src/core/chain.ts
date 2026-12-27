@@ -38,7 +38,7 @@ const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -
 export function byType(days: DailyShips[]) {
   const total = weekly(days), tanker = weekly(days, "tanker"), container = weekly(days, "container");
   const other = total.map((t, i) => t - tanker[i] - container[i]);
-  return ([["tankers", tanker], ["container ships", container], ["other ships", other]] as const).map(([name, w]) => {
+  return ([["tankers", tanker], ["container ships", container], ["cargo and bulk ships", other]] as const).map(([name, w]) => {
     const past = w.slice(6, -7).sort((a, b) => a - b);
     return { name, now: w.at(-1) ?? 0, usual: past[Math.floor(past.length / 2)] ?? 0 };
   });
@@ -48,7 +48,7 @@ export function passageChain(p: PassageState, days: DailyShips[], states: Passag
   const fewer = p.change < 0;
   const steps: Step[] = [];
 
-  const old = p.lasting && { tankers: p.lasting.tanker, "container ships": p.lasting.container, "other ships": p.usual - p.lasting.tanker - p.lasting.container };
+  const old = p.lasting && { tankers: p.lasting.tanker, "container ships": p.lasting.container, "cargo and bulk ships": p.usual - p.lasting.tanker - p.lasting.container };
   const types = byType(days).map((t) => (old ? { ...t, usual: old[t.name] } : t)).map((t) => ({ ...t, diff: t.now - t.usual })).sort((a, b) => (fewer ? a.diff - b.diff : b.diff - a.diff));
   const lead = types[0];
   steps.push({ ask: fewer ? "Which ships are missing?" : "Which ships are coming?", sign: false,
@@ -64,7 +64,6 @@ export function passageChain(p: PassageState, days: DailyShips[], states: Passag
     go: routes[0] && { id: `passage:${(detour[0] ?? routes[0]).passage.id}`, label: (detour[0] ?? routes[0]).passage.name } });
 
   const goods = p.passage.industries.flatMap((g) => (GOODS[g] ? [GOODS[g]] : []));
-  if (goods.length) steps.push({ ask: "What usually passes here?", sign: false, answer: `Mostly ${list(goods.map((g) => g.plain))}.` });
 
   // In the order of what passes most, so Hormuz starts with oil and not with whatever moved most.
   const linked = [...new Set(goods.flatMap((g) => g.family))].flatMap((c) => bets.filter((b) => b.market.code === c));
