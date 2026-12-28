@@ -39,6 +39,9 @@ async function open(page: Page, hash = "", broken: string[] = []) {
       return route.fulfill(json(Array.from({ length: 165 }, (_, i) => ({ report_date_as_yyyy_mm_dd: day((164 - i) * 7 + 5), cftc_contract_market_code: code, open_interest_all: "1000", [`${k}_long${tail}`]: String(i === 164 && tail ? 900 : 300 + (i % 9)), [`${k}_short${tail}`]: "200" }))));
     }
     if (url.includes("eonet")) return route.fulfill(json({ events: [] }));
+    if (url.includes("api.github.com") && url.includes("/runs?"))
+      return route.fulfill(json({ workflow_runs: ["success", "success", "failure", "success"].map((conclusion, i) => ({ id: i, status: "completed", conclusion, created_at: `${day(i)}T04:23:00Z`, updated_at: `${day(i)}T05:00:00Z`, html_url: "https://github.com/x" })) }));
+    if (url.includes("api.github.com")) return route.fulfill(json([{ number: 7, title: "Ship counts are late", html_url: "https://github.com/x", created_at: `${day(2)}T05:00:00Z`, user: { login: "github-actions[bot]" } }]));
     return route.abort();
   });
   const errors: string[] = [];
@@ -268,10 +271,10 @@ test("what we do not measure is said, with the place to look", async ({ page }) 
   await expect(box).toContainText("We cannot say");
 });
 
-for (const [name, hash] of [["first screen", ""], ["ships", "#/ships"], ["money", "#/money"], ["big players", "#/people"], ["my list", "#/list"], ["passage", "#/passage:p1"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["privacy", "#/privacy"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"], ["the quarter", "#/quarter"], ["sea route", "#/route:port2,port1"]] as const)
+for (const [name, hash] of [["first screen", ""], ["ships", "#/ships"], ["money", "#/money"], ["big players", "#/people"], ["my list", "#/list"], ["passage", "#/passage:p1"], ["status", "#/status"], ["company", "#/stock:UBER"], ["purchases", "#/purchases"], ["privacy", "#/privacy"], ["two days", `#/change:${day(60)}`], ["two companies", "#/versus:OXY,XOM"], ["the quarter", "#/quarter"], ["sea route", "#/route:port2,port1"]] as const)
   test(`readable with a screen reader and in low contrast: ${name}`, async ({ page }) => {
     await open(page, hash);
-    await expect(page.locator(!hash ? ".three button" : hash.includes(":") || /purchases|quarter|privacy/.test(hash) ? ".subject" : ".room h2").first()).toBeVisible();
+    await expect(page.locator(!hash ? ".three button" : hash.includes(":") || /purchases|quarter|privacy|status/.test(hash) ? ".subject" : ".room h2").first()).toBeVisible();
     if (name === "sea route") await expect(page.getByText("This is the shortest way on a map")).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude("iframe").analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => `${n.target} ${n.any[0]?.message ?? ""}`).join(" | ")}`)).toEqual([]);
@@ -658,4 +661,41 @@ test("the reader can switch TradingView off, and erase what the browser keeps", 
   await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Yes, erase" }).click()]);
   await expect(page.locator(".subject")).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k !== "public-edge:seen"))).toEqual([]);
+});
+
+test("the status page tells how the nights went and which source is down", async ({ page }) => {
+  const errors = await open(page, "", ["earthquake.usgs.gov"]);
+  await page.getByRole("button", { name: "Is everything working?" }).click();
+  await expect(page).toHaveURL(/#\/status$/);
+  const status = page.locator(".status");
+  await expect(status).toContainText("The last 2 nights went well.");
+  await expect(status.locator(".nights").first().locator("li")).toHaveCount(4);
+  await expect(status).toContainText("Ship counts are late");
+  await expect(status.locator(".sub")).toContainText("2 of 8 sources do not answer", { timeout: 25_000 }); // the news source never answers in these tests
+  await expect(status.locator(".sub")).toContainText("1 known problem.");
+  expect(errors).toEqual([]);
+});
+test("when GitHub is silent, the status page says so and claims nothing", async ({ page }) => {
+  await open(page, "#/status", ["api.github.com"]);
+  await expect(page.getByText("GitHub did not tell us how the last nights went.")).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator(".status")).not.toContainText("No known problems");
+});
+
+test("Spain has its own page in Money, with its source", async ({ page }) => {
+  const errors = await open(page);
+  await room(page, "Money and markets");
+  await page.getByRole("tab", { name: "Spain" }).click();
+  for (const name of ["Shop sales", "Factory and mine output", "Cost of living", "Visitors from abroad", "Homes sold"]) await expect(page.locator(".room .line", { hasText: name })).toBeVisible();
+  await expect(page.locator(".room").getByRole("link", { name: "INE" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("ships come back by themselves when PortWatch answers again", async ({ page }) => {
+  test.setTimeout(70_000);
+  await page.addInitScript(() => { Math.random = () => 0; }); // the shortest wait, 20 seconds
+  const broken = ["arcgis"];
+  await open(page, "#/ships", broken);
+  await expect(page.getByText("IMF PortWatch is not answering now.")).toBeVisible({ timeout: 20_000 });
+  broken.length = 0;
+  await expect(page.locator(".room .line", { hasText: "Suez Canal" })).toBeVisible({ timeout: 35_000 });
 });

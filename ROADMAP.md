@@ -31,7 +31,7 @@ never seen the site**, with a link to the original source.
 | 6 | What moves this company's business? | yes: 5,605 of the 5,723 companies still listed, and 362 of the 369 with an alert in the past year (24 Dec 2026). Where nothing we measure applies, the page says so |
 | 7 | How do two companies compare? | yes |
 | 8 | What changed since I last looked, or since a date? | yes |
-| 9 | Where are demand and money heading? | yes, United States only |
+| 9 | Where are demand and money heading? | yes, for the United States and, since 28 Dec 2026, Spain |
 | 10 | Is the sea route I depend on disturbed? | yes, for 28 passages and about 2,000 ports; the shortest way on a map, not the track of a ship |
 
 "Works" means we tried it ourselves. The one-minute test with real people is gate 7.
@@ -41,11 +41,11 @@ never seen the site**, with a link to the original source.
 | # | Gate | How it is measured | Now |
 |---|---|---|---|
 | 1 | Correct | 50 numbers picked at random match their original source, none wrong | **yes**: 50 of 50 on 24 Dec 2026, on GitHub's computer, after one wrong number was traced and mended (prices the SEC's quarterly files round to the cent; 9,810 reports were read again). `numbers.yml` repeats it every month with other numbers. Records from before Oct 2025 still use rounded prices |
-| 2 | Reliable | 10 scheduled nightly updates in a row without help | 3 of 10 (26 Dec 2026) |
+| 2 | Reliable | 10 scheduled nightly updates in a row without help | 3 of 10 (26 Dec 2026); counted in public on the [status page](https://pouria728.github.io/public-edge/#/status) |
 | 3 | Honest when it fails | old data is marked on the page, and we are told by message | sources that fail or come late are marked on the page; `watch.yml` opens a GitHub issue for a failed run or late data and closes it afterwards. **yes**: on 25 December 2026 a trial message arrived by e-mail and its issue was closed by the program |
 | 4 | Fast | largest content within 2.5 s on Lighthouse's phone test, performance 80 or more | yes: median of five on the live site 99 and 0.8 s, worst run 90 and 2.3 s, measured on GitHub's computer on 24 Dec 2026 (was 31 and 8.4 s). `speed.yml` repeats it after every release |
 | 5 | Usable by everyone | Lighthouse accessibility 100, keyboard and screen reader tests pass, readable at larger text | 100 before the new layout, tests pass; since 25 Dec 2026 text is 15 px (was 13) and the smallest 12.5 px (was 10.5). **yes**: measured on the live site that day, 100 on Today, Ships and Money, and nothing falls outside the screen at twice the text size |
-| 6 | Allowed | written terms for every source; privacy and legal page | privacy and legal page made on 25 Dec 2026, with a switch for TradingView and a button that erases what the browser keeps. Still open: two sources to confirm in writing that a free site is fine |
+| 6 | Allowed | written terms for every source; privacy and legal page | privacy and legal page made on 25 Dec 2026, with a switch for TradingView and a button that erases what the browser keeps. Still open: two sources to confirm in writing that a free site is fine. If one says no, its part can be switched off in `off.json`, tested on 28 Dec 2026 |
 | 7 | Understood | 5 real people, no help: at least 8 of the 10 questions each | 0 of 5 (tests so far were by AI readers) |
 | 8 | Tested | every push passes all automated tests | yes |
 
@@ -68,7 +68,7 @@ Gate 2 runs by itself meanwhile; the tenth night is 6 January 2027 at the earlie
   an insider alert did no better than a coin flip.
 - Live prices and full charts of our own: TradingView does that.
 - A newsletter, a chat room or accounts.
-- New data layers before 1.0.
+- New data layers before 1.0. One exception, asked for on 28 Dec 2026: five monthly figures for Spain (INE).
 
 **Test for every new idea:** does it answer one of the ten questions faster, or move a gate to yes?
 If not, it goes below.

@@ -1,3 +1,4 @@
+import { has } from "../core/off";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { ActionIcon, Button, CopyButton, Tooltip } from "@mantine/core";
 import { AreaChart, BarChart, LineChart } from "@mantine/charts";
@@ -34,6 +35,7 @@ const Versus = lazy(() => import("./Versus"));
 const Quarter = lazy(() => import("./Quarter"));
 const Route = lazy(() => import("./Route"));
 const Legal = lazy(() => import("./Legal"));
+const Status = lazy(() => import("./Status"));
 
 const Head = ({ kind, title, level, sub }: { kind: string; title: string; level?: Heat; sub?: string }) => (
   <header className="subject">
@@ -333,7 +335,7 @@ function CountryView({ iso3 }: { iso3: string }) {
               <p className="hint">Each customs office counts for itself. Gaps come from freight costs, goods passing through a third country, and errors. Sudden jumps with Switzerland or the United Kingdom are often gold.</p>
             </Section>
           </>
-        ) : <p className="hint">Detailed trade partners are only loaded for 38 large economies.</p>}
+        ) : has("trade") && <p className="hint">Detailed trade partners are only loaded for 38 large economies.</p>}
         {ports.length > 0 && (
           <Section title="Busiest ports">
             {ports.map((p) => (
@@ -389,6 +391,8 @@ function Subject({ id }: { id: string }) {
   const pic = usePicture();
   const [type, key] = id.split(/:(.*)/s);
   if (type === "privacy") return <Suspense fallback={<p className="empty">Loading</p>}><Legal /></Suspense>;
+  if (type === "status") return <Suspense fallback={<p className="empty">Loading</p>}><Status /></Suspense>;
+  if (type === "route" && !has("ships")) return <p className="empty">We no longer show ships.</p>;
   if (type === "purchases") return <Suspense fallback={<p className="empty">Loading</p>}><PurchaseTable filter={key ?? ""} /></Suspense>;
   if (type === "versus") return <Suspense fallback={<p className="empty">Loading</p>}><Versus list={key ?? ""} /></Suspense>;
   if (type === "quarter") return <Suspense fallback={<p className="empty">Loading</p>}><Quarter /></Suspense>;

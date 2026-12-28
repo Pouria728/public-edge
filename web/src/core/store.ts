@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { firstDay, hashFor, LONG, parseHash, SHORT, spanFor, type Room, type Span } from "./address";
 import { iso } from "./format";
 import type { LayerId } from "./model";
+import { has } from "./off";
 
 export type View = "graphite" | "night" | "satellite";
 export type Window = 1 | 7 | 30;
@@ -9,7 +10,7 @@ export type Window = 1 | 7 | 30;
 type Tabs = {
   panel: "now" | "all" | "ideas" | "lessons"; // what the first room shows
   supply: "straits" | "trade";
-  money: "bets" | "rates" | "goods" | "cash" | "prices";
+  money: "bets" | "rates" | "goods" | "spain" | "cash" | "prices";
   people: "investors" | "insiders" | null; // null: whichever has something to show
 };
 
@@ -55,7 +56,7 @@ const start = parseHash(location.hash);
 const address = (id: string | null, back: number, room: Room) => hashFor(id, back, undefined, room) || location.pathname + location.search;
 
 export const useStore = create<State>((set, get) => ({
-  layers: layersFor(start.room, "straits"),
+  layers: layersFor(start.room, has("ships") ? "straits" : "trade"),
   room: start.room ?? "today",
   time: start.back > 0,
   view: "night",
@@ -65,7 +66,7 @@ export const useStore = create<State>((set, get) => ({
   tab: "unusual",
   about: false,
   panel: "now",
-  supply: "straits",
+  supply: has("ships") ? "straits" : "trade",
   money: "bets",
   people: null,
   selected: start.selected,

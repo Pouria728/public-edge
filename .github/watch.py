@@ -28,6 +28,7 @@ MEANS = {
     "Dashboard": "The site was not published again. The last version stays online.",
     "CI": "An automated test failed for the newest version.",
     "Speed": "The site has become slower on a phone than our limit, or could not be measured.",
+    "Database": "A quality test found a problem in the data, or the tables could not be built.",
     "Numbers": "A number on the site differs from its original source, or too few were checked.",
 }
 

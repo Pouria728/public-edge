@@ -1,3 +1,4 @@
+import { has } from "../core/off";
 import { List, Stack, Text } from "@mantine/core";
 import { BarChart } from "@mantine/charts";
 import type { Feed } from "../types";
@@ -24,13 +25,41 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
   const n = evidence(feed, "all", "reaction")?.n ?? 0;
   return (
     <Stack gap="md">
+      <Text fw={600}>Should you copy the bosses? We tested 20 years</Text>
+      <Text size="sm">
+        We read {e.purchases.toLocaleString("en-US")} purchases that directors and executives made of their own
+        company&apos;s shares, found {e.alerts.toLocaleString("en-US")} unusual events, and held{" "}
+        {n.toLocaleString("en-US")} of them against 10 similar stocks each. The bars show how many did better. The
+        white line is 50%, a coin flip.
+      </Text>
+      <BarChart
+        h={220}
+        data={data}
+        dataKey="window"
+        series={[{ name: "share", label: "Beat similar stocks", color: "gray.6" }]}
+        yAxisProps={{ domain: [0, 100] }}
+        unit="%"
+        withBarValueLabel
+        referenceLines={[{ y: 50, color: "gray.0" }]}
+      />
+      <Text size="sm">
+        So the news really does move prices, but mostly on the day it comes out. Whoever buys the next day has had
+        no advantage. An alert is a reason to look closer at a company, not a reason to buy.
+      </Text>
+      <Text size="xs" c="dimmed">
+        Limits: only companies that still trade today have price history, so failed companies are missing. Trading
+        costs are not included. Of all alerts, {n.toLocaleString("en-US")} could be tested: the others had no price
+        history, a price under $1 or almost no trading. Similar stocks are the 10 closest in size of trading, price
+        swings, price and gain over the past three months, without an alert of their own. We compare with the middle
+        one of them, from the first closing price after the report was public.
+      </Text>
       <Text size="sm" fw={600}>When something gets a colour</Text>
       <Text size="sm"><b className="l1">Yellow</b> is unusual, <b className="l2">orange</b> is very unusual, <b className="l3">red</b> is extreme. Grey is normal.</Text>
       <List size="sm" spacing={4}>
-        <List.Item><b>Ships:</b> the last week lies outside the range of 95% of the weeks of the year before, and differs by at least 10%. Or the whole past year is a quarter away from the years before, so a long blockade never starts to look normal. <b>Red</b> means extreme: a quarter of the usual ships or fewer, or four times as many. The one or two furthest from normal get a slow wave, which you can stop under Layers.</List.Item>
+        {has("ships") && <List.Item><b>Ships:</b> the last week lies outside the range of 95% of the weeks of the year before, and differs by at least 10%. Or the whole past year is a quarter away from the years before, so a long blockade never starts to look normal. <b>Red</b> means extreme: a quarter of the usual ships or fewer, or four times as many. The one or two furthest from normal get a slow wave, which you can stop under Layers.</List.Item>}
         <List.Item><b>Funds' bets:</b> outside the range of 95% of the last three years. A new extreme is very unusual.</List.Item>
         <List.Item><b>Economy:</b> the change in a year lies outside the range of 95% of the last ten years.</List.Item>
-        <List.Item><b>Trade:</b> exports of at least $10 billion that moved by a quarter in a year.</List.Item>
+        {has("trade") && <List.Item><b>Trade:</b> exports of at least $10 billion that moved by a quarter in a year.</List.Item>}
         <List.Item><b>Earth:</b> earthquakes from magnitude 6, hurricane-force storms, North American fires over 100 square kilometres.</List.Item>
         <List.Item><b>World events</b> never get a colour. A machine sorts them, and a report is not proof.</List.Item>
       </List>
@@ -56,31 +85,15 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
         same price), shares of investment funds, companies with less than a year of reports, and obvious typing
         errors. One purchase reported by two people, such as a fund and its manager, counts once. We also leave out insider <b>sales</b>: when we tested them, prices barely reacted.
       </Text>
-      <Text size="sm" fw={600}>
-        Do these alerts move the price? Share of {n.toLocaleString("en-US")} past alerts that did better than 10
-        similar stocks (white line: 50%, a coin flip)
-      </Text>
-      <BarChart
-        h={220}
-        data={data}
-        dataKey="window"
-        series={[{ name: "share", label: "Beat similar stocks", color: "gray.6" }]}
-        yAxisProps={{ domain: [0, 100] }}
-        unit="%"
-        withBarValueLabel
-        referenceLines={[{ y: 50, color: "gray.0" }]}
-      />
-      <Text size="sm">
-        So the news really does move prices, but mostly on the day it comes out. Whoever buys the next day has had
-        no advantage. An alert is a reason to look closer at a company, not a reason to buy.
-      </Text>
-      <Text size="xs" c="dimmed">
-        Limits: only companies that still trade today have price history, so failed companies are missing. Trading
-        costs are not included. Of all alerts, {n.toLocaleString("en-US")} could be tested: the others had no price
-        history, a price under $1 or almost no trading. Similar stocks are the 10 closest in size of trading, price
-        swings, price and gain over the past three months, without an alert of their own. We compare with the middle
-        one of them, from the first closing price after the report was public.
-      </Text>
+      {has("ships") && <>
+        <Text size="sm" fw={600}>Are the explanations right?</Text>
+        <Text size="sm">
+          An AI helps to search the news and to write why a passage is disturbed. On 28 December 2026 all 58 texts were
+          compared with the documents linked beside them: 53 were fully supported (91%). Five held a detail that was
+          not in the document, and were corrected. The comparison was also made by an AI, so it is not an independent
+          check. <a href="https://github.com/Pouria728/public-edge/blob/main/reports/explanations.json" target="_blank" rel="noreferrer">Every text and what its document says</a>.
+        </Text>
+      </>}
     </Stack>
   );
 }

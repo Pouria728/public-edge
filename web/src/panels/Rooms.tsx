@@ -6,6 +6,7 @@ import { spotlight } from "@mantine/spotlight";
 import { LineChart, Sparkline } from "@mantine/charts";
 import { addDays, count, day, fewer, money, monthName, percent, shortName, signed } from "../core/format";
 import { useKeepScroll } from "../core/keep";
+import { has } from "../core/off";
 import { useStore, type Place } from "../core/store";
 import { usePicture } from "../core/useWorld";
 import { betMove, side } from "../core/words";
@@ -101,7 +102,7 @@ const arrow = (x: number) => (Math.abs(x) < 0.5 ? "no change" : `${x > 0 ? "up" 
 const amount = (g: Gauge) => (g.unit === "$" ? money(g.value) : g.unit === "months" ? g.value.toFixed(2) : g.unit === "index" ? g.value.toFixed(1) : g.value >= 1e6 ? `${(g.value / 1e6).toFixed(1)}M` : count(g.value));
 
 /** Official monthly figures against the same month last year. */
-function Gauges({ groups, say }: { groups: Gauge["group"][]; say: (g: Record<string, Gauge>) => string }) {
+function Gauges({ groups, say, children }: { groups: Gauge["group"][]; children?: ReactNode; say: (g: Record<string, Gauge>) => string }) {
   const { insider } = usePicture().q;
   const all = insider.data?.economy ?? [];
   const list = all.filter((g) => groups.includes(g.group));
@@ -111,7 +112,7 @@ function Gauges({ groups, say }: { groups: Gauge["group"][]; say: (g: Record<str
       <Today />
       <p className="say">{say(Object.fromEntries(all.map((g) => [g.id, g])))}</p>
       {list.map((g) => (
-        <Tooltip key={g.id} multiline w={260} openDelay={300} label={`${g.source}, ${monthName(g.month)}. In the last ten years the yearly change was mostly between ${signed(g.low)} and ${signed(g.high)}, typically ${signed(g.usual)}. Prices are not adjusted for inflation.`}>
+        <Tooltip key={g.id} multiline w={260} openDelay={300} label={`${g.source}, ${monthName(g.month)}. In the last ten years the yearly change was mostly between ${signed(g.low)} and ${signed(g.high)}, typically ${signed(g.usual)}.${g.unit === "$" ? " Prices are not adjusted for inflation." : ""}`}>
           <div className="line gauge" tabIndex={0}>
             <span className="name">{g.name}</span>
             <Sparkline w={60} h={18} data={shape(g.history.map((h) => h[1]))} color={HEAT[g.level]} fillOpacity={0} strokeWidth={1.3} curveType="linear" />
@@ -120,10 +121,11 @@ function Gauges({ groups, say }: { groups: Gauge["group"][]; say: (g: Record<str
           </div>
         </Tooltip>
       ))}
+      {children}
     </div>
   );
 }
-const way = (g?: Gauge) => (!g ? "unknown" : `${g.change >= 0 ? "up" : "down"} ${percent(Math.abs(g.change))}`);
+const way = (g?: Gauge) => (!g ? "unknown" : Math.abs(g.change) < 0.005 ? "about the same" : `${g.change >= 0 ? "up" : "down"} ${percent(Math.abs(g.change))}`);
 const Goods = () => (
   <Gauges groups={["demand", "supply", "jobs"]} say={(g) => {
     const buying = ["RSAFS", "DGORDER", "TOTALSA"].filter((k) => (g[k]?.change ?? 0) > 0).length;
@@ -132,6 +134,11 @@ const Goods = () => (
 );
 const Cash = () => (
   <Gauges groups={["money"]} say={(g) => `In a year, bank loans to companies are ${way(g.BUSLOANS)}, bank deposits ${way(g.DPSACBW027SBOG)} and small savers' money market funds ${way(g.WRMFNS)}.`} />
+);
+const Spain = () => (
+    <Gauges groups={["spain"]} say={(g) => `In Spain, shop sales are ${way(g.ICM3821)} in a year, output is ${way(g.IPI15360)}, and living costs are ${way(g.IPC290751)}. Visitors from abroad are ${way(g.FREG651)} and homes sold are ${way(g.ETDP1826)}.`}>
+    <p className="hint">Our own work with data taken from the website of <a href="https://www.ine.es" target="_blank" rel="noreferrer">INE</a>, Spain&apos;s statistics office (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>). The newest months can still be corrected, and the pandemic makes the usual range very wide. Bosses of Spanish companies must report their trades too: search them at the <a href="https://www.cnmv.es/Portal/Consultas/Directivos-Consulta.aspx" target="_blank" rel="noreferrer">stock market regulator CNMV</a>. We do not read those yet.</p>
+  </Gauges>
 );
 
 function Bets() {
@@ -196,14 +203,15 @@ function Rates() {
 
 type Page = [value: string, label: string, about: string, body: ReactNode];
 const PAGES: Record<"ships" | "money" | "people", { title: string; key: "supply" | "money" | "people"; pages: Page[] }> = {
-  ships: { title: "Ships and trade", key: "supply", pages: [
+  ships: { title: has("trade") ? has("ships") ? "Ships and trade" : "Trade" : "Ships", key: "supply", pages: ([
     ["straits", "Straits", "Ships a day through 28 straits and canals, last week against what is usual there.", <Passages />],
     ["trade", "Between countries", "The yearly flows of goods that changed most. Trade is only counted once a year.", <Shifts />],
-  ] },
+  ] as Page[]).filter(([id]) => has(id === "trade" ? "trade" : "ships")) },
   money: { title: "Money and markets", key: "money", pages: [
     ["bets", "Funds' bets", "What hedge funds bet will rise or fall. A colour means far from their own usual.", <Bets />],
     ["rates", "Interest", "What the US pays to borrow. Nearly every other loan follows it.", <Rates />],
     ["goods", "Supply and demand", "What Americans buy, make and keep in stock, against a year ago.", <Goods />],
+    ["spain", "Spain", "What Spain buys, makes and pays, and who visits, against a year ago.", <Spain />],
     ["cash", "Loans and savings", "Whether money is being lent or kept, against a year ago.", <Cash />],
     ["prices", "Prices", "Pick a line, then move over the chart to read the price on any day. From TradingView.", <Markets />],
   ] },

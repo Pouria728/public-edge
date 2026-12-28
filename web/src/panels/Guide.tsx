@@ -1,3 +1,4 @@
+import { has } from "../core/off";
 import { useMemo, useRef } from "react";
 import { useKeepScroll } from "../core/keep";
 import { filterId } from "../core/buys";
@@ -52,8 +53,8 @@ export function Ideas() {
       <p className="hint pad"><button className="link" onClick={() => select(filterId({}))}>Search all insider purchases</button> by size, industry or company.</p>
       <IdeaGroup title="Crowded bets" layer="money" ideas={crowded}
         ask={["What does everyone here believe?", "What news would force them all to change sides at once?"]} />
-      <IdeaGroup title="Supply lines" layer="shipping" ideas={supply}
-        ask={["Is it only weather or a holiday?", "Who needs what passes here, and who sells the same from elsewhere?", "Has the price of those goods moved yet?"]} />
+      {has("ships") && <IdeaGroup title="Supply lines" layer="shipping" ideas={supply}
+        ask={["Is it only weather or a holiday?", "Who needs what passes here, and who sells the same from elsewhere?", "Has the price of those goods moved yet?"]} />}
       {!companies.length && !crowded.length && !supply.length && <p className="empty">Reading the sources</p>}
     </div>
   );

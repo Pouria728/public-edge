@@ -1,0 +1,36 @@
+name: Database
+
+# Builds the SQL tables from the newest data and runs every quality test on them.
+on:
+  workflow_run:
+    workflows: ["Daily alerts"]
+    types: [completed]
+    branches: [main]
+  push:
+    paths: ["warehouse/**", ".github/workflows/warehouse.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: warehouse/requirements.txt
+      - run: pip install -r warehouse/requirements.txt
+      - run: dbt build --profiles-dir .
+        working-directory: warehouse
+      - run: python export.py
+        working-directory: warehouse
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-tables
+          path: warehouse/target/report
+          retention-days: 30

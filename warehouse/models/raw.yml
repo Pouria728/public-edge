@@ -1,0 +1,18 @@
+version: 2
+sources:
+  - name: raw
+    description: The files the nightly job writes, read as they are. Every column is text, so nothing is changed on the way in.
+    meta:
+      external_location: "read_csv('../data/feed/{name}.csv', header = true, all_varchar = true)"
+    tables:
+      - name: buys
+        description: Open-market purchases by insiders (SEC Form 4), one row per filing, person and day.
+        columns: [{ name: accession, data_tests: [not_null] }, { name: cik, data_tests: [not_null] }]
+      - name: sales
+        description: The same for sales.
+      - name: companies
+        description: Every company that has filed, with its largest and latest purchase before the feed began.
+      - name: months
+        description: How many different insiders bought and sold in each month since 2006.
+      - name: places
+        description: Head offices.

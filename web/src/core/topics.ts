@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type { Feed } from "../types";
 import { count, grew, money, percent, shortName } from "./format";
 import type { LayerId, Signal, TradeShift, World } from "./model";
+import { has } from "./off";
 import type { Place } from "./store";
 import { lastingFor } from "./words";
 
@@ -27,6 +28,8 @@ export function topicsOf(s: Signal): Topic[] {
   if (s.layer === "shipping") return ["ships", ...(CARGO[s.data.passage.industries[0]] ? [CARGO[s.data.passage.industries[0]]] : [])];
   return [];
 }
+/** The topics to choose from. */
+export const CHOICES = (Object.entries(TOPICS) as [Topic, string][]).filter(([t]) => (t !== "ships" && t !== "trade") || has(t));
 export const matches = (s: Signal, chosen: Topic[]) => !chosen.length || topicsOf(s).some((t) => chosen.includes(t));
 
 export type Event = { key: string; id: string | null; to?: Place; topics: Topic[]; layer: LayerId; level: Heat; title: string; text: string };
@@ -56,7 +59,7 @@ function facts(feed: Feed | undefined, shifts: TradeShift[], world: World | unde
     out.push({ key: "rates", id: null, to: { room: "money", money: "rates" }, topics: ["currencies", "economy"], layer: "money", level: 0, title: `US 10-year interest is ${y.at(-1)![3].toFixed(2)}%`,
       text: Math.abs(by) < 0.05 ? "About the same as a month ago." : `${Math.abs(by).toFixed(2)} points ${by > 0 ? "higher" : "lower"} than a month ago.` });
   }
-  const g = [...(feed?.economy ?? [])].sort((a, b) => b.level - a.level || +(b.id === "RSAFS") - +(a.id === "RSAFS"))[0];
+  const g = (feed?.economy ?? []).filter((x) => x.group !== "spain").sort((a, b) => b.level - a.level || +(b.id === "RSAFS") - +(a.id === "RSAFS"))[0];
   if (g) out.push({ key: "economy", id: null, to: { room: "money", money: g.group === "money" ? "cash" : "goods" }, topics: ["economy"], layer: "money", level: g.level, title: `${g.name}: ${g.change >= 0 ? "up" : "down"} ${percent(Math.abs(g.change))} in a year`, text: "US figures, compared with the same month last year." });
   const t = shifts.filter((s) => s.level).sort((a, b) => Math.abs(b.now - b.before) - Math.abs(a.now - a.before))[0];
   const name = (c: string) => shortName(world?.countries[c]?.name ?? c);
@@ -79,7 +82,7 @@ export function topThree(signals: Signal[], chosen: Topic[], feed?: Feed, shifts
 }
 
 const KEY = "public-edge:topics";
-const saved = (): Topic[] => { try { const list: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]"); return Array.isArray(list) ? list.filter((t): t is Topic => typeof t === "string" && Object.hasOwn(TOPICS, t)) : []; } catch { return []; } };
+const saved = (): Topic[] => { try { const list: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]"); return Array.isArray(list) ? list.filter((t): t is Topic => typeof t === "string" && CHOICES.some(([x]) => x === t)) : []; } catch { return []; } };
 export const useTopics = create<{ chosen: Topic[]; choose: (t: Topic[]) => void }>((set) => ({
   chosen: saved(),
   choose: (chosen) => { try { localStorage.setItem(KEY, JSON.stringify(chosen)); } catch { /* private window: lasts until it closes */ } set({ chosen }); },

@@ -3,7 +3,21 @@
 > One globe for the public data that professionals watch and most people never see. It stays grey
 > while things are normal and takes a colour when something is not.
 
-**Live: https://pouria728.github.io/public-edge/**
+**Live: https://pouria728.github.io/public-edge/** · [Is everything working?](https://pouria728.github.io/public-edge/#/status)
+
+![A short tour: the first screen, an unusual purchase with the facts for and against, Spain's figures and the 20-year test](docs/tour.gif)
+
+[The same tour as a video](docs/tour.mp4)
+
+## Should you copy the bosses? 20 years say no
+
+- **309,321** purchases by company insiders read from SEC filings (2006 to 2026), **6,109** of them unusual.
+- **72%** of 3,659 tested alerts beat 10 similar stocks around the day the news came out (95% interval 70% to 74%).
+- **51%** did a year later (49% to 52%, 3,367 alerts). A coin flip: the news moves the price at once, and whoever
+  buys the next day has had no advantage.
+
+The site is built around that result: it shows what is unusual and where it comes from, and never says buy or
+sell. [How it was tested](#do-these-alerts-matter-tested-on-20-years).
 
 | Layer | What it shows | Source | Fresh |
 |---|---|---|---|
@@ -17,7 +31,7 @@
 | Ports | 2,000 harbours and their ship calls | IMF PortWatch | weekly |
 
 Four questions for investors sit around the globe: where **supply and demand** are heading (US
-Census, Federal Reserve, ship traffic, trade), **where money goes** (futures positions, bank loans,
+Census, Federal Reserve, ship traffic, trade; for Spain the statistics office INE), **where money goes** (futures positions, bank loans,
 deposits, interest rates), what **big investors** do, and which free **lessons** they have left,
 each linked to its original. **Ideas** lists companies and markets where several signs meet, with
 the questions to ask next. It is a starting point for research, not advice.
@@ -77,14 +91,14 @@ same day, same price), funds and blank-check companies, newly listed companies, 
 ## Do these alerts matter? Tested on 20 years
 
 The same code that runs every night was run over 309,321 purchases (2006 to Q3 2026) and found
-6,103 alerts. Each one with price history was compared with its **10 most similar stocks** on the
+6,109 alerts. Each one with price history was compared with its **10 most similar stocks** on the
 same day (trading volume, volatility, price level, past 3-month move). 50% is a coin flip.
 
 | Window | Alerts that beat similar stocks | 95% interval |
 |---|---|---|
-| Around the day it became public | **72%** (n = 3,657) | 70% to 74% |
+| Around the day it became public | **72%** (n = 3,659) | 70% to 74% |
 | Next month | 50% | 48% to 52% |
-| Next 12 months | 51% (n = 3,365) | 49% to 52% |
+| Next 12 months | 51% (n = 3,367) | 49% to 52% |
 
 - **The news moves the price, and it does so at once.** The result holds in 2007-2018 (70%) and in
   2019-2026 (74%).
@@ -112,20 +126,33 @@ costs. A stock ticker can be reused by another company; it is matched to the mos
 
 ## How it works
 
-```
-insider alerts
-SEC EDGAR ──(GitHub Actions, every weekday night)──> parse Form 4 ──> alert rules ──> feed.json ──> website
-                                                                          ▲
-20-year database (3.3M filings) ──> small state files (data/feed) ────────┘
-
-UN Comtrade, World Bank ──(public-edge world-update, by hand)──> world.json ──> website
-PortWatch, CFTC, GDELT, USGS, NASA ──(read live by the visitor's browser)──> website
+```mermaid
+flowchart LR
+  SEC[SEC EDGAR<br/>insider filings] --> J[Nightly job<br/>GitHub Actions, Python]
+  FRED[FRED, INE<br/>economy figures] --> J
+  DB20[(20-year database<br/>3.3M filings)] -- small state files --> J
+  J --> F[data files in Git]
+  F --> W[Website<br/>React, MapLibre]
+  UN[UN Comtrade, World Bank] -- by hand --> F
+  LIVE[PortWatch, CFTC, GDELT,<br/>USGS, NASA] -- read live by the browser --> W
+  F --> R[(DuckDB with dbt<br/>raw, clean, report)]
+  R --> T{29 data tests}
+  T --> C[Tables for Power BI]
+  AI[Daily AI search<br/>for causes] -- pull request, checked by a person --> F
+  J -.-> M[Watcher: message when<br/>a run fails or data is late]
 ```
 
 - **One set of rules** ([`alerts/rules.py`](src/public_edge/alerts/rules.py)) for both the 20-year
   test and the nightly job, so the published numbers describe exactly what the site shows. A test
   checks that the nightly state files give the same alerts as the full history.
 - **No server and no database in production.** The nightly job needs about 2 MB of CSV files.
+- **SQL models** ([`warehouse/`](warehouse/README.md)): the same data as raw, clean and report tables in DuckDB,
+  built with dbt and checked by 29 tests after every nightly update. Its sums match the site.
+- **Explanations are measured.** All 58 texts about sea passages were compared with their linked documents on
+  28 December 2026: 53 fully supported (91%), 5 corrected ([every case](reports/explanations.json)). The judge
+  was an AI too, so this is not an independent check.
+- **Sources can be switched off.** If a permission falls away, `ships` or `trade` in
+  [`off.json`](web/src/core/off.json) removes that part from the site and from the published files.
 - **Polite to the SEC:** identifies itself and stays under the 10 requests per second limit.
 - **Places:** a company's address comes from the filing itself, coordinates from open data (US ZIP
   codes; GeoNames, CC BY 4.0). An address that cannot be placed safely gets no pin.

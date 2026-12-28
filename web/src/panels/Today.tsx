@@ -4,7 +4,7 @@ import { IconAdjustmentsHorizontal, IconArrowLeft, IconChevronRight } from "@tab
 import { day } from "../core/format";
 import { useStore } from "../core/store";
 import { useToday } from "../core/today";
-import { matches, TOPICS, useTopics, type Topic } from "../core/topics";
+import { CHOICES, matches, TOPICS, useTopics, type Topic } from "../core/topics";
 import { usePicture } from "../core/useWorld";
 import { Glyph } from "../map/shapes";
 import { Feed } from "./FeedPanel";
@@ -19,7 +19,7 @@ function Topics() {
         <h3>What matters to you?</h3>
         <p className="hint">This page then shows only that. Kept in this browser, no account needed.</p>
         <Chip.Group multiple value={chosen} onChange={(v) => choose(v as Topic[])}>
-          <div className="chips">{Object.entries(TOPICS).map(([id, name]) => <Chip key={id} value={id} size="sm" variant="outline">{name}</Chip>)}</div>
+          <div className="chips">{CHOICES.map(([id, name]) => <Chip key={id} value={id} size="sm" variant="outline">{name}</Chip>)}</div>
         </Chip.Group>
         {chosen.length > 0 && <button className="link" onClick={() => choose([])}>Show everything again</button>}
       </Popover.Dropdown>
@@ -62,6 +62,7 @@ function Three() {
         <button className="link" onClick={() => go({ panel: "ideas" })}>Ideas to look into</button>
         <button className="link" onClick={() => go({ panel: "lessons" })}>Lessons from great investors</button>
         <button className="link" data-id="privacy" onClick={() => select("privacy")}>Privacy and legal</button>
+        <button className="link" data-id="status" onClick={() => select("status")}>Is everything working?</button>
       </p>
     </div>
   );

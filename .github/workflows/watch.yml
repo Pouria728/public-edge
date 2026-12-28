@@ -3,7 +3,7 @@ name: Watch
 # Opens an issue when a workflow fails or the data is late, and closes it when that is over.
 on:
   workflow_run:
-    workflows: ["Daily alerts", "Dashboard", "CI", "Speed", "Numbers"]
+    workflows: ["Daily alerts", "Dashboard", "CI", "Speed", "Numbers", "Database"]
     types: [completed]
     branches: [main]
   schedule:

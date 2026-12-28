@@ -1,0 +1,8 @@
+# One file on this computer. No server, no password.
+public_edge:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: target/public_edge.duckdb
+      threads: 4

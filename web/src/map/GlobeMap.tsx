@@ -1,3 +1,4 @@
+import { has } from "../core/off";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
@@ -186,7 +187,7 @@ export default function GlobeMap({ onReady }: { onReady: () => void }) {
         onClick={onClick}
       >
         <NavigationControl position="bottom-right" showCompass={false} />
-        <AttributionControl position="bottom-right" compact customAttribution='Imagery <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a> | Shipping <a href="https://portwatch.imf.org">IMF PortWatch</a>' />
+        <AttributionControl position="bottom-right" compact customAttribution={['Imagery <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a>', ...(has("ships") ? ['Shipping <a href="https://portwatch.imf.org">IMF PortWatch</a>'] : [])]} />
         {ready && (
           <>
             {/* Same dark floor under every tile, so half-loaded pictures do not look like patches. */}

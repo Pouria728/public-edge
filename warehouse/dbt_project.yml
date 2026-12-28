@@ -1,0 +1,16 @@
+name: public_edge
+version: "1.0.0"
+profile: public_edge
+model-paths: [models]
+test-paths: [tests]
+target-path: target
+clean-targets: [target]
+flags:
+  send_anonymous_usage_stats: false
+vars:
+  feed: ../data/feed
+  site: ../web/public/data
+models:
+  public_edge:
+    clean: { +materialized: view, +schema: clean }
+    report: { +materialized: table, +schema: report }

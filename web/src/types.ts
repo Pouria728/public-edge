@@ -67,7 +67,7 @@ export type Feed = {
 /** One official figure; change is against the same month a year earlier. */
 export type Gauge = {
   id: string;
-  group: "demand" | "supply" | "jobs" | "money";
+  group: "demand" | "supply" | "jobs" | "money" | "spain";
   name: string;
   source: string;
   unit: "$" | "" | "index" | "months";

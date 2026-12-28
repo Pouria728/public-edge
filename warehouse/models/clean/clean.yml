@@ -1,0 +1,18 @@
+version: 2
+models:
+  - name: clean_companies
+    columns:
+      - { name: company_id, data_tests: [not_null, unique] }
+      - { name: first_filed_on, data_tests: [not_null] }
+  - name: clean_trades
+    columns:
+      - { name: trade_key, data_tests: [not_null, unique] }
+      - { name: side, data_tests: [{ accepted_values: { arguments: { values: [buy, sell] } } }] }
+      - { name: traded_on, data_tests: [not_null] }
+      - name: company_id
+        data_tests:
+          - relationships:
+              arguments: { to: ref('clean_companies'), field: company_id }
+              config: { severity: warn } # a company that is new today joins the list the next night
+  - name: clean_alerts
+    columns: [{ name: accession, data_tests: [not_null] }]

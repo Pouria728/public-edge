@@ -2,7 +2,7 @@
   "Kerch Strait": {
     "joins": "The only way by sea between the Sea of Azov and the Black Sea.",
     "cargo": {
-      "text": "Above all Russian wheat, and also sunflower oil, coal and fuels. The grain comes down the Don river and from ports such as Rostov, Azov and Taganrog. Small ships take it to Turkey, or to bigger ships that wait just outside the strait. Turkey is Russia's largest buyer of grain; Egypt is another big one.",
+      "text": "Above all Russian wheat, and also sunflower oil and coal. The grain comes down the Don river and from ports such as Rostov, Azov and Taganrog. Small ships take it to Turkey, or to bigger ships that wait just outside the strait. Turkey is Russia's largest buyer of grain; Egypt is another big one.",
       "from": [
         {
           "name": "Kpler",
@@ -55,7 +55,7 @@
       "events": [
         {
           "date": "2022-02",
-          "text": "Russia's war on Ukraine began. About 50 ships a day were counted here in 2021, and only 5 to 15 a day since 2023. Some may only have switched off their position signal.",
+          "text": "Russia's war on Ukraine began. About 46 ships a day were counted here in 2021, and only 5 to 15 a day since 2023. Some may only have switched off their position signal.",
           "from": [
             {
               "name": "IMF PortWatch",
@@ -88,7 +88,7 @@
           ]
         },
         {
-          "date": "2026-11-17",
+          "date": "2026-11",
           "text": "A strike brought down a road arch of the Kerch bridge. Ukraine's navy says it lies in the ship channel and big ships cannot pass. No date for clearing it is known.",
           "from": [
             {
@@ -162,7 +162,7 @@
         },
         {
           "date": "2026-12-25",
-          "text": "Still restricted. Tankers are still being attacked nearby, and Iran and the United States have not agreed on reopening it.",
+          "text": "Still restricted. Tankers are still being attacked nearby, and far fewer ships pass than before the war.",
           "from": [
             {
               "name": "Straits.live",
@@ -828,7 +828,7 @@
   "Bering Strait": {
     "joins": "Between Russia and Alaska, the way into the Arctic.",
     "cargo": {
-      "text": "Zinc ore from the Red Dog mine in Alaska to East Asia, and fuel for towns and mines in the far north. Ships pass mostly in summer, when the ice is gone.",
+      "text": "Zinc ore from the Red Dog mine in Alaska, and fuel for towns and mines in the far north. Ships pass mostly in summer, when the ice is gone.",
       "from": [
         {
           "name": "Bering Sea Vessel Traffic Risk Analysis",

@@ -1,4 +1,5 @@
 /** Every outside source: how it is read, and what the reader should know about it. */
+import { has } from "./off";
 import { useEffect, useState } from "react";
 import { whenQuiet } from "./quiet";
 import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
@@ -254,6 +255,10 @@ export const SOURCES: Record<SourceId, { name: string; covers: string; cadence: 
     note: "The last two hours, sorted by machine. Places and event types are sometimes wrong, and a report is not proof." },
 };
 
+/** The sources in use. */
+export const USED = (Object.keys(SOURCES) as SourceId[]).filter((id) => has("ships") || (id !== "passages" && id !== "ports"));
+if (!has("trade")) Object.assign(SOURCES.world, { name: "World Bank", covers: "Countries", url: "https://data.worldbank.org", note: "Size, growth and prices of each country." });
+
 /** Older than it should ever be. The nightly watch on GitHub sends a message by the same list. */
 export const isLate = (what: keyof typeof limits, newest?: string | null, now = Date.now()) =>
   !!newest && (now - Date.parse(newest.length > 7 ? newest.slice(0, 10) : `${newest}-01`)) / 864e5 >= limits[what] + 1;
@@ -263,6 +268,15 @@ const pick = <T,>(r: UseQueryResult<T>) => ({ data: r.data, isPending: r.isPendi
 type Answers = [UseQueryResult<Feed>, UseQueryResult<BetMarket[]>, UseQueryResult<Awaited<ReturnType<typeof fetchPassages>>>, UseQueryResult<Awaited<ReturnType<typeof fetchPorts>>>, UseQueryResult<World>, UseQueryResult<Signal[]>, UseQueryResult<Signal[]>, UseQueryResult<Signal[]>];
 const join = ([insider, bets, passages, ports, world, quakes, nature, news]: Answers) =>
   ({ insider: pick(insider), bets: pick(bets), passages: pick(passages), ports: pick(ports), world: pick(world), quakes: pick(quakes), nature: pick(nature), news: pick(news) });
+
+/** PortWatch shares one allowance a minute among all its visitors. When it is used up, a quick repeat
+ *  only adds to the crowd. We ask again after 20 to 75 seconds: a fixed beat could meet the same full moment each time. */
+const crowded = { retry: (n: number, e: Error) => n < 2 && !/too many/i.test(e.message) };
+export const askAgain = (every: number | false) => (q: { state: { data?: unknown; status: string } }) =>
+  q.state.status === "error" && !q.state.data ? 20_000 + Math.random() * 55_000 : every;
+
+/** A part that is switched off answers at once, with an empty list. */
+const NOTHING = { enabled: false, initialData: [] as never[] };
 
 export function useSources(span: Span, open: string | null) {
   // Heavy to read and never first on the page, so storms, news and the list of ports come after the first screen,
@@ -274,9 +288,9 @@ export function useSources(span: Span, open: string | null) {
     queries: [
       { queryKey: ["insider"], queryFn: ({ signal }: { signal: AbortSignal }) => json<Feed>(`${BASE}data/feed.json`, signal), refetchInterval: SOURCES.insider.every },
       { queryKey: ["bets", span], queryFn: (c: { signal: AbortSignal }) => fetchBets(c, daysAgo(span + 1100)), placeholderData: keepPreviousData<BetMarket[]>, refetchInterval: SOURCES.bets.every },
-      { queryKey: ["passages", span], queryFn: (c: { signal: AbortSignal }) => fetchPassages(c, span), placeholderData: keepPreviousData<Awaited<ReturnType<typeof fetchPassages>>>, refetchInterval: SOURCES.passages.every },
-      { queryKey: ["ports"], queryFn: fetchPorts, enabled: quiet || !!open, staleTime: Infinity },
-      { queryKey: ["world"], queryFn: ({ signal }: { signal: AbortSignal }) => json<World>(`${BASE}data/world.json`, signal), staleTime: Infinity },
+      { queryKey: ["passages", span], ...(has("ships") ? {} : NOTHING), queryFn: (c: { signal: AbortSignal }) => fetchPassages(c, span), placeholderData: keepPreviousData<Awaited<ReturnType<typeof fetchPassages>>>, ...crowded, refetchInterval: askAgain(SOURCES.passages.every) },
+      { queryKey: ["ports"], queryFn: fetchPorts, staleTime: Infinity, ...crowded, refetchInterval: askAgain(false), ...(has("ships") ? { enabled: quiet || !!open } : NOTHING) },
+      { queryKey: ["world"], queryFn: async ({ signal }: { signal: AbortSignal }) => { const w = await json<World>(`${BASE}data/world.json`, signal); return has("trade") ? w : { ...w, trade: {} }; }, staleTime: Infinity },
       { queryKey: ["quakes", span], queryFn: (c: { signal: AbortSignal }) => fetchQuakes(c, span), placeholderData: keepPreviousData<Signal[]>, refetchInterval: SOURCES.quakes.every },
       { queryKey: ["nature", span], queryFn: (c: { signal: AbortSignal }) => fetchNature(c, span), enabled: quiet || !!open, placeholderData: keepPreviousData<Signal[]>, refetchInterval: SOURCES.nature.every },
       { queryKey: ["news"], queryFn: fetchNews, enabled: quiet || !!open, refetchInterval: SOURCES.news.every },

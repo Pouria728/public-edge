@@ -1,6 +1,7 @@
 import { SegmentedControl, Switch, Tooltip } from "@mantine/core";
 import type { LayerId } from "../core/model";
-import { isLate, SOURCES, type SourceId } from "../core/sources";
+import { has } from "../core/off";
+import { isLate, SOURCES, USED, type SourceId } from "../core/sources";
 import { useStore, type View } from "../core/store";
 import { usePicture } from "../core/useWorld";
 import { ago, day, monthName, shortDay } from "../core/format";
@@ -19,7 +20,7 @@ export const useNewest = () => {
 
 export const lateOnes = (newest: ReturnType<typeof useNewest>): SourceId[] => (["insider", "bets", "passages"] as const).filter((id) => isLate(id, newest[id]));
 
-const LAYERS: { id: LayerId; name: string; hint: string; sources: SourceId[] }[] = [
+const ALL_LAYERS: { id: LayerId; name: string; hint: string; sources: SourceId[] }[] = [
   { id: "insider", name: "Insider buying", hint: "Bosses buying their own company's shares", sources: ["insider"] },
   { id: "money", name: "Funds' bets", hint: "What hedge funds hold in oil, gold, currencies and shares", sources: ["bets"] },
   { id: "shipping", name: "Shipping passages", hint: "Ships through 28 straits and canals", sources: ["passages"] },
@@ -28,6 +29,7 @@ const LAYERS: { id: LayerId; name: string; hint: string; sources: SourceId[] }[]
   { id: "earth", name: "Earth", hint: "Earthquakes, storms, fires, volcanoes", sources: ["quakes", "nature"] },
   { id: "ports", name: "Ports", hint: "2,000 harbours, sized by ship traffic", sources: ["ports"] },
 ];
+const LAYERS = ALL_LAYERS.filter((l) => (l.id === "trade" ? has("trade") : l.sources.every((s) => USED.includes(s))));
 
 export default function LayerRail() {
   const { layers, toggle, only, view, set, back, waves } = useStore();
@@ -100,7 +102,7 @@ export function SourceList() {
   const also = feed && [["Interest rates", "US Treasury", feed.yields.at(-1)?.[0], "rates"], ["US economy", "Federal Reserve and Census", feed.economy.map((g) => g.month).sort()[0], "economy"], ["Big investors", "SEC EDGAR, form 13F", feed.investors.map((f) => f.period).sort()[0], "investors"]] as const;
   return (
     <div className="sources">
-      {(Object.keys(SOURCES) as SourceId[]).map((id) => {
+      {USED.map((id) => {
         const s = SOURCES[id];
         const x = q[id];
         const through = id === "insider" && x.data ? insiderThrough : id === "passages" ? states[0]?.through : id === "bets" ? newest.bets : null;

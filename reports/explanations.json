@@ -1,0 +1,617 @@
+{
+ "checked": "2026-12-28",
+ "how": "Every sentence about cargo, share, events and ways around, compared with the documents linked beside it. \"yes\": all of it is there. \"partly\": something in it is not there. Judged by the same AI that helped to write the texts, so it is not an independent check.",
+ "texts": 58,
+ "supported": 53,
+ "partly": 5,
+ "wrong": 0,
+ "cases": [
+  {
+   "passage": "Kerch Strait",
+   "part": "cargo",
+   "text": "Above all Russian wheat, and also sunflower oil, coal and fuels. The grain comes down the Don river and from ports such as Rostov, Azov and Taganrog. Small ships take it to Turkey, or to bigger ships that wait just outside the strait. Turkey is Russia's largest buyer of grain; Egypt is another big one.",
+   "supported": "partly",
+   "document_says": "Wheat, the Don, Turkey as the largest buyer, sunflower oil and coal are there. Fuels as a cargo are not.",
+   "read": [
+    "Kpler",
+    "The Moscow Times",
+    "Intent"
+   ],
+   "now": "Above all Russian wheat, and also sunflower oil and coal. The grain comes down the Don river and from ports such as Rostov, Azov and Taganrog. Small ships take it to Turkey, or to bigger ships that wait just outside the strait. Turkey is Russia's largest buyer of grain; Egypt is another big one."
+  },
+  {
+   "passage": "Kerch Strait",
+   "part": "weight",
+   "text": "About a third of the wheat that Russia sells by sea started here.",
+   "supported": "yes",
+   "document_says": "Kpler: the Sea of Azov is the start of about one third of seaborne Russian wheat.",
+   "read": [
+    "Kpler"
+   ]
+  },
+  {
+   "passage": "Kerch Strait",
+   "part": "event 2022-02",
+   "text": "Russia's war on Ukraine began. About 50 ships a day were counted here in 2021, and only 5 to 15 a day since 2023. Some may only have switched off their position signal.",
+   "supported": "partly",
+   "document_says": "PortWatch data: 46 ships a day in 2021, not about 50. Yearly averages of 5 to 14 since 2023.",
+   "read": [
+    "IMF PortWatch"
+   ],
+   "now": "Russia's war on Ukraine began. About 46 ships a day were counted here in 2021, and only 5 to 15 a day since 2023. Some may only have switched off their position signal."
+  },
+  {
+   "passage": "Kerch Strait",
+   "part": "event 2026-07-10",
+   "text": "Russia stopped letting ships through, after Ukrainian drones attacked ships in the Sea of Azov.",
+   "supported": "yes",
+   "document_says": "UkrAgroConsult and Kpler: restrictions from Friday 10 July, after drone attacks on ships.",
+   "read": [
+    "The Moscow Times",
+    "Kpler"
+   ]
+  },
+  {
+   "passage": "Kerch Strait",
+   "part": "event 2026-10-30",
+   "text": "A few grain ships got permits, valid only until 15 November.",
+   "supported": "yes",
+   "document_says": "UkrAgroConsult: permits valid only until 15 November.",
+   "read": [
+    "UkrAgroConsult"
+   ]
+  },
+  {
+   "passage": "Kerch Strait",
+   "part": "event 2026-11-17",
+   "text": "A strike brought down a road arch of the Kerch bridge. Ukraine's navy says it lies in the ship channel and big ships cannot pass. No date for clearing it is known.",
+   "supported": "partly",
+   "document_says": "The fallen arch and the closed channel are there. 17 November is the day of a statement; the strike is only dated to mid-November.",
+   "read": [
+    "Around Prague",
+    "Intent"
+   ],
+   "now": "A strike brought down a road arch of the Kerch bridge. Ukraine's navy says it lies in the ship channel and big ships cannot pass. No date for clearing it is known."
+  },
+  {
+   "passage": "Kerch Strait",
+   "part": "other",
+   "text": "Russia now sends more grain through its Baltic ports. Wheat grown in other countries can also take its place, so buyers do not go without.",
+   "supported": "yes",
+   "document_says": "Commodity Board: exporters reroute through the Baltic. Kpler: rival exporters such as the EU can step in.",
+   "read": [
+    "Commodity Board",
+    "Kpler"
+   ]
+  },
+  {
+   "passage": "Strait of Hormuz",
+   "part": "cargo",
+   "text": "Oil from Saudi Arabia, Iraq, the Emirates, Kuwait and Iran, and liquefied gas from Qatar. Nine tenths of the crude goes to Asia, above all China, India, Japan and South Korea.",
+   "supported": "yes",
+   "document_says": "EIA: 89% of the crude went to Asia; China, India, Japan and South Korea lead; gas mainly from Qatar.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Strait of Hormuz",
+   "part": "weight",
+   "text": "Before the war it carried about a fifth of all the oil the world uses, and a fifth of its liquefied gas trade. Pipelines can replace only about a quarter of that oil.",
+   "supported": "yes",
+   "document_says": "EIA: 20.9 of 104.4 million barrels a day; over 20% of gas trade; pipelines 4.7 million barrels.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Strait of Hormuz",
+   "part": "event 2026-02-28",
+   "text": "The United States and Israel struck Iran. Iran warned ships to stay away and then declared the strait closed.",
+   "supported": "yes",
+   "document_says": "The National: strikes, warnings by radio, then a declared closure.",
+   "read": [
+    "Wikipedia, 2026 Iran war fuel crisis",
+    "The National"
+   ]
+  },
+  {
+   "passage": "Strait of Hormuz",
+   "part": "event 2026-12-25",
+   "text": "Still restricted. Tankers are still being attacked nearby, and Iran and the United States have not agreed on reopening it.",
+   "supported": "partly",
+   "document_says": "Restricted, and tankers attacked: yes. That the two sides have not agreed on reopening is in neither document.",
+   "read": [
+    "Straits.live",
+    "The National"
+   ],
+   "now": "Still restricted. Tankers are still being attacked nearby, and far fewer ships pass than before the war."
+  },
+  {
+   "passage": "Strait of Hormuz",
+   "part": "other",
+   "text": "Saudi Arabia and the Emirates have pipelines that end outside the strait, for part of their oil. Gas from Qatar has no such way out.",
+   "supported": "yes",
+   "document_says": "EIA names the Saudi and Emirati pipelines for oil and none for gas.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Bab el-Mandeb Strait",
+   "part": "cargo",
+   "text": "Containers between Asia and Europe, Gulf oil going west, and Russian oil going to Asia.",
+   "supported": "yes",
+   "document_says": "EIA: Gulf oil to Europe and Russian oil to Asia. Al Jazeera: container ships.",
+   "read": [
+    "US Energy Information Administration",
+    "Al Jazeera"
+   ]
+  },
+  {
+   "passage": "Bab el-Mandeb Strait",
+   "part": "weight",
+   "text": "Oil passing here fell from 9.3 million barrels a day in 2023 to 4.2 million in early 2025.",
+   "supported": "yes",
+   "document_says": "EIA table: 9.3 in 2023, 4.2 in the first half of 2025.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Bab el-Mandeb Strait",
+   "part": "event 2023-11",
+   "text": "The Houthis in Yemen began to attack ships in the Red Sea, so many owners sent theirs around Africa.",
+   "supported": "yes",
+   "document_says": "EIA: attacks from November 2023, ships went around the Cape.",
+   "read": [
+    "Al Jazeera",
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Bab el-Mandeb Strait",
+   "part": "event 2026-07",
+   "text": "The Houthis said they would stop ships linked to Saudi Arabia.",
+   "supported": "yes",
+   "document_says": "Al Jazeera: a blockade of Saudi shipping declared on 20 July.",
+   "read": [
+    "Al Jazeera"
+   ]
+  },
+  {
+   "passage": "Bab el-Mandeb Strait",
+   "part": "event 2026-11",
+   "text": "Traffic rose for a third month, to the most since December 2023, but it is still far below normal.",
+   "supported": "yes",
+   "document_says": "Al Jazeera: third month of growth, 1,380 ships, the most since December 2023; most types near half of before.",
+   "read": [
+    "Al Jazeera",
+    "The National"
+   ]
+  },
+  {
+   "passage": "Bab el-Mandeb Strait",
+   "part": "other",
+   "text": "Ships go around the Cape of Good Hope instead, about 15 days longer for a tanker from the Gulf to Europe. The goods still arrive, so expect dearer and slower transport more than a shortage. We have no free price for that transport, so we cannot measure it here.",
+   "supported": "yes",
+   "document_says": "EIA: about 15 days more from the Arabian Sea to Europe, and higher shipping costs.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Suez Canal",
+   "part": "cargo",
+   "text": "Containers between Asia and Europe, Gulf oil and fuels for Europe, and Russian oil for Asia.",
+   "supported": "yes",
+   "document_says": "EIA: Gulf oil and gas to Europe, Russian crude to Asia. The National: container lines.",
+   "read": [
+    "US Energy Information Administration",
+    "The National"
+   ]
+  },
+  {
+   "passage": "Suez Canal",
+   "part": "weight",
+   "text": "Going around Africa instead takes a tanker about 15 days longer.",
+   "supported": "yes",
+   "document_says": "EIA: approximately 15 days.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Cape of Good Hope",
+   "part": "cargo",
+   "text": "Oil from the Americas and West Africa to Asia, and since 2023 many ships that used to take Suez.",
+   "supported": "yes",
+   "document_says": "EIA: crude from the United States, West Africa and South America, most of it for China.",
+   "read": [
+    "US Energy Information Administration",
+    "The National"
+   ]
+  },
+  {
+   "passage": "Cape of Good Hope",
+   "part": "weight",
+   "text": "About a tenth of the oil that moves by sea.",
+   "supported": "yes",
+   "document_says": "EIA table: 9.1 of 79.8 million barrels a day.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Malacca Strait",
+   "part": "cargo",
+   "text": "Gulf oil for East Asia, nearly half of it for China.",
+   "supported": "yes",
+   "document_says": "EIA: mostly from the Middle East to East Asia, China 48%.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Malacca Strait",
+   "part": "weight",
+   "text": "The busiest strait for oil: 29% of all oil that moves by sea.",
+   "supported": "yes",
+   "document_says": "EIA: 29%, the largest in the world.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Bosporus Strait",
+   "part": "cargo",
+   "text": "Oil from Kazakhstan, Russia and Azerbaijan for Europe and Asia.",
+   "supported": "yes",
+   "document_says": "EIA: Kazakhstan, Russia and Azerbaijan; supplies Europe and Asia.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Bosporus Strait",
+   "part": "weight",
+   "text": "About 5% of the oil that moves by sea passes the Turkish straits.",
+   "supported": "yes",
+   "document_says": "EIA: 5%.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Panama Canal",
+   "part": "cargo",
+   "text": "Fuels and cooking gas from the US Gulf coast to Asia and South America.",
+   "supported": "yes",
+   "document_says": "EIA: oil products and propane from the US Gulf coast to western South America and Asia.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Panama Canal",
+   "part": "weight",
+   "text": "About 3% of the oil and fuels that move by sea.",
+   "supported": "yes",
+   "document_says": "EIA table: 2.3 of 79.8 million barrels a day.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Panama Canal",
+   "part": "event 2026-08",
+   "text": "With drought limits at the canal, more ships went around South America instead.",
+   "supported": "yes",
+   "document_says": "Il Sole 24 Ore: owners avoided the canal because of its drought limits.",
+   "read": [
+    "The Rio Times",
+    "Il Sole 24 Ore"
+   ]
+  },
+  {
+   "passage": "Panama Canal",
+   "part": "event 2026-12-27",
+   "text": "After the driest November on record, ships in the big locks may lie only 49 feet deep, one foot less. The canal expects fewer ships a day in 2027.",
+   "supported": "yes",
+   "document_says": "Digitude: 49 feet instead of 50 from 27 December, driest November on record, fewer transits expected in 2027.",
+   "read": [
+    "Digitude"
+   ]
+  },
+  {
+   "passage": "Panama Canal",
+   "part": "other",
+   "text": "Fuel and cooking gas from the United States to Asia can go around Africa instead, which takes longer.",
+   "supported": "yes",
+   "document_says": "EIA: cargoes were sent through Suez or around the Cape.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Oresund Strait",
+   "part": "cargo",
+   "text": "The Danish straits together carry Russian oil and fuels, much of it now for Asia.",
+   "supported": "yes",
+   "document_says": "EIA: Russian exports, moved from Europe to Asia after 2022.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Oresund Strait",
+   "part": "weight",
+   "text": "All Danish straits together: about 6% of the oil that moves by sea.",
+   "supported": "yes",
+   "document_says": "EIA: 6%.",
+   "read": [
+    "US Energy Information Administration"
+   ]
+  },
+  {
+   "passage": "Gibraltar Strait",
+   "part": "cargo",
+   "text": "Ships between the Atlantic and the Mediterranean. Many change containers at Tanger Med in Morocco or Algeciras in Spain.",
+   "supported": "yes",
+   "document_says": "Al Majalla: links the two seas; Tanger Med and Algeciras as container ports.",
+   "read": [
+    "Al Majalla"
+   ]
+  },
+  {
+   "passage": "Dover Strait",
+   "part": "cargo",
+   "text": "Most ships between the Atlantic and the North Sea or the Baltic, and the ferries between England and France. Half of the ships are cargo ships.",
+   "supported": "yes",
+   "document_says": "Wikipedia: most Atlantic traffic for the North Sea and Baltic, and ferries. ONS: 50% cargo ships.",
+   "read": [
+    "UK Office for National Statistics",
+    "Wikipedia"
+   ]
+  },
+  {
+   "passage": "Dover Strait",
+   "part": "weight",
+   "text": "About 1,300 ships a week in 2023, the most of the six passages that Britain's statistics office compared.",
+   "supported": "yes",
+   "document_says": "ONS: around 1,300 a week in 2023, the busiest of six.",
+   "read": [
+    "UK Office for National Statistics"
+   ]
+  },
+  {
+   "passage": "Taiwan Strait",
+   "part": "cargo",
+   "text": "Oil, coal, gas and ores for China, energy for Japan and South Korea, and chips, electronics and machines between all of them. Australia's iron ore for China comes this way too.",
+   "supported": "yes",
+   "document_says": "CSIS: energy for Japan and Korea, ore, coal and gas from Australia, chips.",
+   "read": [
+    "CSIS ChinaPower"
+   ]
+  },
+  {
+   "passage": "Taiwan Strait",
+   "part": "weight",
+   "text": "In 2024 about 30% of what Japan buys abroad and 24% of what South Korea buys passed here.",
+   "supported": "yes",
+   "document_says": "CSIS: 30% of Japanese and 24% of South Korean imports.",
+   "read": [
+    "CSIS ChinaPower"
+   ]
+  },
+  {
+   "passage": "Korea Strait",
+   "part": "cargo",
+   "text": "Much of the traffic for the ports of southern South Korea, and ferries to Japan.",
+   "supported": "yes",
+   "document_says": "Wikipedia: traffic for southern Korean ports, and ferries to Japan.",
+   "read": [
+    "Wikipedia"
+   ]
+  },
+  {
+   "passage": "Tsugaru Strait",
+   "part": "cargo",
+   "text": "Container ships from East Asia to North America. In 2009 about a third of those going east came this way.",
+   "supported": "yes",
+   "document_says": "NILIM: one third of eastbound container ships in 2009.",
+   "read": [
+    "Japan's NILIM"
+   ]
+  },
+  {
+   "passage": "Luzon Strait",
+   "part": "cargo",
+   "text": "Ships between southern China or Southeast Asia and the Americas.",
+   "supported": "yes",
+   "document_says": "Wikipedia: southern China and Southeast Asia to Panama and South America.",
+   "read": [
+    "Wikipedia"
+   ]
+  },
+  {
+   "passage": "Lombok Strait",
+   "part": "cargo",
+   "text": "Iron ore from Australia to China above all, and gas from western Australia. The strait is deep, so it also takes ships that are too big for Malacca.",
+   "supported": "yes",
+   "document_says": "ShipFinder: the core route for ore. Defence Connect: deep enough for ships too big for Malacca.",
+   "read": [
+    "ASPI Strategist",
+    "Defence Connect",
+    "ShipFinder"
+   ]
+  },
+  {
+   "passage": "Lombok Strait",
+   "part": "weight",
+   "text": "All of Australia's iron ore exports go through the channels of Indonesia, of which this is a main one.",
+   "supported": "yes",
+   "document_says": "ASPI: all iron ore exports use the Indonesian channels. Defence Connect names Lombok as one of three.",
+   "read": [
+    "ASPI Strategist"
+   ]
+  },
+  {
+   "passage": "Bohai Strait",
+   "part": "cargo",
+   "text": "Above all coal and iron ore, through the ports of Hebei province.",
+   "supported": "yes",
+   "document_says": "China Daily: coal and iron ore lead in the ports of Hebei.",
+   "read": [
+    "China Services Info"
+   ]
+  },
+  {
+   "passage": "Bohai Strait",
+   "part": "weight",
+   "text": "Those ports handled 640 million tonnes of coal and 384 million tonnes of iron ore in eleven months of 2024. Tangshan is one of the largest ports in the world.",
+   "supported": "yes",
+   "document_says": "China Daily: 640 and 384 million tonnes to the end of November 2024; Tangshan second in the world.",
+   "read": [
+    "China Services Info"
+   ]
+  },
+  {
+   "passage": "Torres Strait",
+   "part": "cargo",
+   "text": "Bauxite, the ore for aluminium, from the mines at Weipa to the refinery at Gladstone, both in Australia. The strait is shallow, so the biggest ships cannot use it.",
+   "supported": "yes",
+   "document_says": "Port handbook: bauxite, most of it to Gladstone. Wikipedia: 7 to 15 metres deep.",
+   "read": [
+    "Port of Weipa handbook",
+    "Wikipedia"
+   ]
+  },
+  {
+   "passage": "Sunda Strait",
+   "part": "cargo",
+   "text": "Part of the iron ore on its way to China, on ships that do not take Malacca or Lombok.",
+   "supported": "yes",
+   "document_says": "ShipFinder: one of three ore routes, takes some of the large ships.",
+   "read": [
+    "ShipFinder",
+    "Study of China's iron ore routes"
+   ]
+  },
+  {
+   "passage": "Makassar Strait",
+   "part": "cargo",
+   "text": "The same iron ore from Australia to China: ships that take Lombok go on through here.",
+   "supported": "yes",
+   "document_says": "The study treats Lombok and Makassar as one lane for ore. ASPI does not name Makassar.",
+   "read": [
+    "Study of China's iron ore routes",
+    "ASPI Strategist"
+   ]
+  },
+  {
+   "passage": "Magellan Strait",
+   "part": "cargo",
+   "text": "Ships between the Atlantic and the Pacific that do not take the Panama Canal, many of them 60,000 to 65,000 tonnes.",
+   "supported": "yes",
+   "document_says": "Both papers: ships of 60,000 to 65,000 tons that avoid Panama.",
+   "read": [
+    "The Rio Times",
+    "Il Sole 24 Ore"
+   ]
+  },
+  {
+   "passage": "Magellan Strait",
+   "part": "event 2026-08",
+   "text": "Traffic rose by more than 70% from a year earlier, in August and again in September, says Chile's navy. Ships avoided the limits at the Panama Canal.",
+   "supported": "yes",
+   "document_says": "Both papers: more than 70% in August and September, data of the Chilean navy.",
+   "read": [
+    "The Rio Times",
+    "Il Sole 24 Ore"
+   ]
+  },
+  {
+   "passage": "Magellan Strait",
+   "part": "other",
+   "text": "The way around South America is longer and burns more fuel, but has no canal fee.",
+   "supported": "yes",
+   "document_says": "The Rio Times: no toll, longer, more fuel.",
+   "read": [
+    "The Rio Times"
+   ]
+  },
+  {
+   "passage": "Yucatan Channel",
+   "part": "cargo",
+   "text": "Oil, fuels and gas from the Gulf of Mexico, and containers and farm goods between the Gulf and the Caribbean.",
+   "supported": "yes",
+   "document_says": "Marine Insight: oil, products, gas, containers and farm goods.",
+   "read": [
+    "Marine Insight"
+   ]
+  },
+  {
+   "passage": "Windward Passage",
+   "part": "cargo",
+   "text": "Ships between the east coast of the United States and the Panama Canal.",
+   "supported": "yes",
+   "document_says": "Wikipedia: on the direct path between Panama and the US east coast.",
+   "read": [
+    "Wikipedia"
+   ]
+  },
+  {
+   "passage": "Mona Passage",
+   "part": "cargo",
+   "text": "Ships between the North Atlantic and the Panama Canal.",
+   "supported": "yes",
+   "document_says": "Wikipedia: between the North Atlantic and the Panama Canal.",
+   "read": [
+    "Wikipedia"
+   ]
+  },
+  {
+   "passage": "Balabac Strait",
+   "part": "cargo",
+   "text": "Cargo ships and tankers going between the South China Sea and the Sulu Sea. A study of ship signals from 2012 and 2013 says they most likely sail to and from Cebu and Iloilo in the Philippines.",
+   "supported": "yes",
+   "document_says": "IMO: east-west ships use Balabac, likely calling at Cebu and Iloilo; data of October 2012 to September 2013.",
+   "read": [
+    "International Maritime Organization"
+   ]
+  },
+  {
+   "passage": "Bering Strait",
+   "part": "cargo",
+   "text": "Zinc ore from the Red Dog mine in Alaska to East Asia, and fuel for towns and mines in the far north. Ships pass mostly in summer, when the ice is gone.",
+   "supported": "partly",
+   "document_says": "Zinc from Red Dog, fuel for towns, and June to October are there. That the ore goes to East Asia is not.",
+   "read": [
+    "Bering Sea Vessel Traffic Risk Analysis"
+   ],
+   "now": "Zinc ore from the Red Dog mine in Alaska, and fuel for towns and mines in the far north. Ships pass mostly in summer, when the ice is gone."
+  },
+  {
+   "passage": "Mindoro Strait",
+   "part": "cargo",
+   "text": "Much comes from Australia: iron ore, liquefied gas, coal and oil for China, South Korea, Japan and Taiwan. Big ships can take the deep way past Bali, through the Makassar Strait and the Sulu Sea, and then through here.",
+   "supported": "yes",
+   "document_says": "ASPI: the deep way by Makassar and the Sulu Sea. CSIS: ore, gas, coal and oil from Australia.",
+   "read": [
+    "Australian Strategic Policy Institute",
+    "CSIS"
+   ]
+  },
+  {
+   "passage": "Mindoro Strait",
+   "part": "weight",
+   "text": "About 2 of every 100 dollars of goods carried by sea in the world passed here in 2024, and almost half of that value came from Australia. These are estimates from a computer model.",
+   "supported": "yes",
+   "document_says": "CSIS: 2.4% of trade by sea; 44% of it Australian.",
+   "read": [
+    "CSIS"
+   ]
+  }
+ ]
+}

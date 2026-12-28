@@ -6,7 +6,9 @@ import { IconBrandGithub, IconCoins, IconHistory, IconSearch, IconShip, IconStac
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
 import { addDays, count, iso, portName, shortName } from "./core/format";
 import { whenQuiet } from "./core/quiet";
-import type { Room } from "./core/address";
+import { SHIPS_ROOM, type Room } from "./core/address";
+import { has } from "./core/off";
+import { USED } from "./core/sources";
 import { changed, useItems } from "./core/watch";
 import { usePrices } from "./core/prices";
 import { useStore } from "./core/store";
@@ -39,7 +41,8 @@ class GlobeGuard extends Component<{ children: ReactNode }, { failed: boolean }>
 }
 
 function Sources() {
-  const all = Object.values(usePicture().q);
+  const { select } = useStore();
+  const { q } = usePicture(), all = USED.map((id) => q[id]);
   const bad = all.filter((x) => x.isError).length;
   const wait = all.filter((x) => x.isPending).length;
   const late = lateOnes(useNewest()).length;
@@ -51,7 +54,7 @@ function Sources() {
           {bad ? `${bad} of ${all.length} sources down${late ? `, ${late} late` : ""}` : wait ? `Reading ${wait} of ${all.length} sources` : late ? `${late} of ${all.length} sources late` : `${all.length} sources working`}
         </button>
       </Popover.Target>
-      <Popover.Dropdown p={0}><SourceList /></Popover.Dropdown>
+      <Popover.Dropdown p={0}><SourceList /><p className="all-status"><button className="link" onClick={() => select("status")}>Last updates and known problems</button></p></Popover.Dropdown>
     </Popover>
   );
 }
@@ -86,11 +89,12 @@ function Search() {
       out.push({ id: `country:${k}`, label: shortName(c.name), description: "Country", keywords: [k, c.iso2], leftSection: <Glyph layer="trade" />, onClick: () => select(`country:${k}`) });
     for (const p of q.ports.data ?? [])
       out.push({ id: `port:${p.id}`, label: portName(p.name), description: `${p.country}, ${count(p.ships / 365)} ships a day`, leftSection: <Glyph layer="ports" />, onClick: () => select(`port:${p.id}`) });
-    out.push({ id: "change", label: "What changed between two dates", description: "Ships, funds' bets and interest, then and now", keywords: ["compare", "difference", "history"], leftSection: <Glyph layer="shipping" />, onClick: () => select(`change:${addDays(iso(Date.now()), -30)}`) });
-    out.push({ id: "route", label: "Is my sea route disturbed?", description: "Every strait and canal between two ports", keywords: ["shipping", "voyage", "freight", "supply"], leftSection: <Glyph layer="shipping" />, onClick: () => select("route:,") });
+    out.push({ id: "change", label: "What changed between two dates", description: has("ships") ? "Ships, funds' bets and interest, then and now" : "Funds' bets and interest, then and now", keywords: ["compare", "difference", "history"], leftSection: <Glyph layer="shipping" />, onClick: () => select(`change:${addDays(iso(Date.now()), -30)}`) });
+    if (has("ships")) out.push({ id: "route", label: "Is my sea route disturbed?", description: "Every strait and canal between two ports", keywords: ["shipping", "voyage", "freight", "supply"], leftSection: <Glyph layer="shipping" />, onClick: () => select("route:,") });
     out.push({ id: "versus", label: "Compare companies", description: "Two or three side by side", keywords: ["versus", "vs"], leftSection: <Glyph layer="insider" />, onClick: () => select("versus:") });
     out.push({ id: "quarter", label: "What big investors bought and sold", description: "Eleven portfolios in one table", keywords: ["13F", "consensus", "quarter", "hedge funds"], leftSection: <Glyph layer="money" />, onClick: () => select("quarter") });
     out.push({ id: "privacy", label: "Privacy and legal", description: "What is kept, who sees a visit, whose data this is", keywords: ["cookies", "terms", "contact", "sources", "gdpr"], onClick: () => select("privacy") });
+    out.push({ id: "status", label: "Is everything working?", description: "The last updates, and which sources fail or are late", keywords: ["status", "uptime", "health", "sources"], onClick: () => select("status") });
     out.push({ id: "purchases", label: "All insider purchases", description: "Table: sort, filter, download", keywords: ["table", "screener", "bosses"], leftSection: <Glyph layer="insider" />, onClick: () => select(filterId({})) });
     return out;
   }, [used, all, q.world.data, q.ports.data, q.insider.data, select]);
@@ -132,14 +136,14 @@ function Search() {
   }, [found, actions, text, companies, query, select, q.ports.data]);
   return (
     <Spotlight onSpotlightOpen={() => setUsed(true)} actions={list} query={query} onQueryChange={setQuery} limit={9} shortcut={null} nothingFound="Nothing by that name"
-      searchProps={{ onKeyDown: takeFirst, leftSection: <IconSearch size={16} />, placeholder: "Country, company, person, strait or port" }} />
+      searchProps={{ onKeyDown: takeFirst, leftSection: <IconSearch size={16} />, placeholder: has("ships") ? "Country, company, person, strait or port" : "Country, company or person" }} />
   );
 }
 
-const ROOM_LIST: [Room, string, string, typeof IconWorld][] = [
-  ["today", "Today", "Today", IconWorld], ["ships", "Ships and trade", "Ships", IconShip], ["money", "Money and markets", "Money", IconCoins],
+const ROOM_LIST = ([
+  ["today", "Today", "Today", IconWorld], ["ships", has("ships") ? has("trade") ? "Ships and trade" : "Ships" : "Trade", has("ships") ? "Ships" : "Trade", IconShip], ["money", "Money and markets", "Money", IconCoins],
   ["people", "Big players", "Players", IconUsers], ["list", "My list", "My list", IconStar],
-];
+] as [Room, string, string, typeof IconWorld][]).filter(([id]) => id !== "ships" || SHIPS_ROOM);
 function RoomNav() {
   const { room, go, back } = useStore();
   const items = useItems(usePicture());

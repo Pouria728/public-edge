@@ -1,7 +1,8 @@
-"""Supply, demand and where money sits: official US figures, each compared with its own past.
+"""Supply, demand and where money sits: official figures, each compared with its own past.
 
-Read from FRED (Federal Reserve Bank of St. Louis). Series published by US government
-agencies and the Federal Reserve, and the monthly commodity prices of the IMF.
+Spain comes from the statistics office INE (CC BY 4.0). The US figures are read from FRED
+(Federal Reserve Bank of St. Louis): series published by US government agencies and the
+Federal Reserve, and the monthly commodity prices of the IMF.
 Runs with the nightly alerts job.
 """
 
@@ -33,6 +34,17 @@ SERIES = {
     "BUSLOANS": ("money", "Bank loans to companies", "Federal Reserve", 1e9, "$"),
     "M2SL": ("money", "Cash and savings, all (M2)", "Federal Reserve", 1e9, "$"),
     "WALCL": ("money", "Held by the central bank", "Federal Reserve", 1e6, "$"),
+}
+
+
+# Spain's statistics office. The website carries the credit INE asks for.
+SPAIN_URL = "https://servicios.ine.es/wstempus/js/EN/DATOS_SERIE/{id}?nult={months}"
+SPAIN = {
+    "ICM3821": ("Shop sales, without inflation", "index"),
+    "IPI15360": ("Factory and mine output", "index"),
+    "IPC290751": ("Cost of living", "index"),
+    "FREG651": ("Visitors from abroad", ""),
+    "ETDP1826": ("Homes sold", ""),
 }
 
 
@@ -104,12 +116,38 @@ def fetch(key: str, since: str) -> dict | None:
     return head | found if found else None
 
 
+def parse_spain(text: str) -> list[tuple[str, float]]:
+    """Months only: INE also files years and quarters under other period numbers."""
+    return [
+        (f"{r['Anyo']}-{r['FK_Periodo']:02d}-01", float(r["Valor"]))
+        for r in json.loads(text)["Data"]
+        if r["Valor"] is not None and 1 <= r["FK_Periodo"] <= 12
+    ]
+
+
+def fetch_spain(key: str) -> dict | None:
+    name, unit = SPAIN[key]
+    headers = {"User-Agent": "PublicEdge research/0.1", "Accept": "*/*"}
+    url = SPAIN_URL.format(id=key, months=YEARS * 12 + 1)
+    try:
+        with urllib.request.urlopen(
+            urllib.request.Request(url, headers=headers), timeout=30
+        ) as resp:
+            found = judge(parse_spain(resp.read().decode("utf-8")))
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        log.warning("%s kept as it was: %s", key, exc)
+        return None
+    head = {"id": key, "group": "spain", "name": name, "source": "INE", "unit": unit}
+    return head | found if found else None
+
+
 def update(path: Path, today: date) -> list[dict]:
     old = {g["id"]: g for g in json.loads(path.read_text("utf-8"))} if path.exists() else {}
     since = f"{today.year - YEARS}-{today:%m}-01"
     with ThreadPoolExecutor(4) as pool:
         new = dict(zip(SERIES, pool.map(lambda key: fetch(key, since), SERIES), strict=True))
-    out = [found for key in SERIES if (found := new[key] or old.get(key))]
+        new |= dict(zip(SPAIN, pool.map(fetch_spain, SPAIN), strict=True))
+    out = [found for key in new if (found := new[key] or old.get(key))]
     path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
     return out
 
