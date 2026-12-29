@@ -15,3 +15,10 @@ models:
     columns: [{ name: company_id, data_tests: [unique, not_null] }]
   - name: report_monthly
     columns: [{ name: month, data_tests: [unique, not_null] }]
+  - name: report_alert_test
+    columns:
+      - { name: time_after, data_tests: [not_null] }
+      - { name: years, data_tests: [not_null] }
+      - { name: rule_name, data_tests: [not_null] }
+  - name: report_test_size
+    columns: [{ name: purchases_read, data_tests: [not_null] }, { name: alerts_found, data_tests: [not_null] }]
