@@ -20,7 +20,7 @@ of prices, and publishes the result as a website and a Power BI report.
 
 ![A short tour: the first screen, an unusual purchase with the facts for and against, Spain's figures and the 20-year test](docs/tour.gif)
 
-**[Watch the two-minute video](docs/tour.mp4)** (captions, no sound)
+**[Watch the two-minute video](https://pouria728.github.io/public-edge/tour.mp4)** (captions, no sound)
 
 ## Should you copy the bosses? Not for that reason alone
 
