@@ -12,5 +12,7 @@ select
     cast(r.n as integer) as alerts_tested,
     cast(r.beat as double) as share_better,
     cast(r.lo as double) as share_low,
-    cast(r.hi as double) as share_high
+    cast(r.hi as double) as share_high,
+    cast(r.median as double) as typical_extra,
+    case r."window" when 'reaction' then 'Before you can buy' else 'After you buy' end as when_measured
 from rows

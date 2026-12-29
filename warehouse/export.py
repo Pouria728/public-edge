@@ -12,6 +12,7 @@ TABLES = (
     "report_group_buying",
     "report_monthly",
     "report_alert_test",
+    "report_alerts",
     "report_test_size",
 )
 
@@ -42,6 +43,7 @@ QUERIES = {
         from main_report.report_monthly order by month""",
     "alert_test": """
         select * from main_report.report_alert_test order by rule_name, years, time_order""",
+    "alerts": "select * from main_report.report_alerts order by alert_on, alert_id",
     "test_size": "select * from main_report.report_test_size",
 }
 with duckdb.connect(str(HERE / "target" / "public_edge.duckdb"), read_only=True) as db:
