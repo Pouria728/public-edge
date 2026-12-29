@@ -1,4 +1,22 @@
 rule_name,time_after,time_order,years,alerts_tested,share_better,share_low,share_high
+3 or more people,News day,1,2007-2018,656,0.6692,0.6317,0.7089
+3 or more people,1 week,2,2007-2018,656,0.5396,0.4976,0.5803
+3 or more people,1 month,3,2007-2018,656,0.5198,0.4802,0.5566
+3 or more people,3 months,4,2007-2018,655,0.4977,0.4568,0.5356
+3 or more people,6 months,5,2007-2018,655,0.516,0.4816,0.5508
+3 or more people,1 year,6,2007-2018,656,0.497,0.4581,0.5354
+3 or more people,News day,1,2019-2026,895,0.7251,0.6781,0.7727
+3 or more people,1 week,2,2019-2026,895,0.495,0.4624,0.5324
+3 or more people,1 month,3,2019-2026,895,0.4939,0.4638,0.5289
+3 or more people,3 months,4,2019-2026,893,0.5118,0.4801,0.5451
+3 or more people,6 months,5,2019-2026,864,0.4815,0.4374,0.5183
+3 or more people,1 year,6,2019-2026,775,0.4955,0.449,0.5366
+3 or more people,News day,1,All years,1551,0.7015,0.6702,0.7324
+3 or more people,1 week,2,All years,1551,0.5139,0.4876,0.5432
+3 or more people,1 month,3,All years,1551,0.5048,0.4795,0.529
+3 or more people,3 months,4,All years,1548,0.5058,0.481,0.5317
+3 or more people,6 months,5,All years,1519,0.4964,0.4691,0.5231
+3 or more people,1 year,6,All years,1431,0.4962,0.467,0.5253
 All alerts,News day,1,2007-2018,1516,0.7045,0.6769,0.7348
 All alerts,1 week,2,2007-2018,1516,0.5218,0.4924,0.5519
 All alerts,1 month,3,2007-2018,1516,0.5066,0.4791,0.5316
@@ -53,39 +71,21 @@ First in 3 years,1 month,3,All years,802,0.4913,0.4534,0.5293
 First in 3 years,3 months,4,All years,801,0.4956,0.458,0.5336
 First in 3 years,6 months,5,All years,780,0.5128,0.4792,0.5485
 First in 3 years,1 year,6,All years,719,0.541,0.5033,0.5768
-Group,News day,1,2007-2018,656,0.6692,0.6317,0.7089
-Group,1 week,2,2007-2018,656,0.5396,0.4976,0.5803
-Group,1 month,3,2007-2018,656,0.5198,0.4802,0.5566
-Group,3 months,4,2007-2018,655,0.4977,0.4568,0.5356
-Group,6 months,5,2007-2018,655,0.516,0.4816,0.5508
-Group,1 year,6,2007-2018,656,0.497,0.4581,0.5354
-Group,News day,1,2019-2026,895,0.7251,0.6781,0.7727
-Group,1 week,2,2019-2026,895,0.495,0.4624,0.5324
-Group,1 month,3,2019-2026,895,0.4939,0.4638,0.5289
-Group,3 months,4,2019-2026,893,0.5118,0.4801,0.5451
-Group,6 months,5,2019-2026,864,0.4815,0.4374,0.5183
-Group,1 year,6,2019-2026,775,0.4955,0.449,0.5366
-Group,News day,1,All years,1551,0.7015,0.6702,0.7324
-Group,1 week,2,All years,1551,0.5139,0.4876,0.5432
-Group,1 month,3,All years,1551,0.5048,0.4795,0.529
-Group,3 months,4,All years,1548,0.5058,0.481,0.5317
-Group,6 months,5,All years,1519,0.4964,0.4691,0.5231
-Group,1 year,6,All years,1431,0.4962,0.467,0.5253
-Record,News day,1,2007-2018,511,0.7319,0.6916,0.7723
-Record,1 week,2,2007-2018,511,0.5147,0.4664,0.5592
-Record,1 month,3,2007-2018,511,0.5068,0.4588,0.5541
-Record,3 months,4,2007-2018,511,0.5695,0.523,0.616
-Record,6 months,5,2007-2018,511,0.5812,0.5425,0.6217
-Record,1 year,6,2007-2018,511,0.5616,0.524,0.5996
-Record,News day,1,2019-2026,738,0.7683,0.7277,0.8093
-Record,1 week,2,2019-2026,738,0.5108,0.4708,0.551
-Record,1 month,3,2019-2026,738,0.4946,0.4535,0.5365
-Record,3 months,4,2019-2026,737,0.5047,0.4671,0.5417
-Record,6 months,5,2019-2026,707,0.4767,0.4389,0.5155
-Record,1 year,6,2019-2026,633,0.4866,0.4488,0.5239
-Record,News day,1,All years,1249,0.7534,0.7235,0.7834
-Record,1 week,2,All years,1249,0.5124,0.4817,0.5433
-Record,1 month,3,All years,1249,0.4996,0.4686,0.5323
-Record,3 months,4,All years,1248,0.5312,0.5017,0.5598
-Record,6 months,5,All years,1218,0.5205,0.4899,0.5514
-Record,1 year,6,All years,1144,0.5201,0.4939,0.5507
+Largest ever,News day,1,2007-2018,511,0.7319,0.6916,0.7723
+Largest ever,1 week,2,2007-2018,511,0.5147,0.4664,0.5592
+Largest ever,1 month,3,2007-2018,511,0.5068,0.4588,0.5541
+Largest ever,3 months,4,2007-2018,511,0.5695,0.523,0.616
+Largest ever,6 months,5,2007-2018,511,0.5812,0.5425,0.6217
+Largest ever,1 year,6,2007-2018,511,0.5616,0.524,0.5996
+Largest ever,News day,1,2019-2026,738,0.7683,0.7277,0.8093
+Largest ever,1 week,2,2019-2026,738,0.5108,0.4708,0.551
+Largest ever,1 month,3,2019-2026,738,0.4946,0.4535,0.5365
+Largest ever,3 months,4,2019-2026,737,0.5047,0.4671,0.5417
+Largest ever,6 months,5,2019-2026,707,0.4767,0.4389,0.5155
+Largest ever,1 year,6,2019-2026,633,0.4866,0.4488,0.5239
+Largest ever,News day,1,All years,1249,0.7534,0.7235,0.7834
+Largest ever,1 week,2,All years,1249,0.5124,0.4817,0.5433
+Largest ever,1 month,3,All years,1249,0.4996,0.4686,0.5323
+Largest ever,3 months,4,All years,1248,0.5312,0.5017,0.5598
+Largest ever,6 months,5,All years,1218,0.5205,0.4899,0.5514
+Largest ever,1 year,6,All years,1144,0.5201,0.4939,0.5507
