@@ -17,6 +17,10 @@ describe("the case for and against a purchase", () => {
     expect(text(w.good)).toContain("Cook added 24% to their own shares");
     expect(text(w.good)).toContain("2 insiders bought, not one");
     expect(text(w.bad)).toContain("2 of them bought before at a higher price, and it fell");
+    // Cook buys twice more: still two people, each named once.
+    const often = weigh(alert(), { ...base, people: [...base.people, base.people[0], base.people[0]] }, [], "2026-12-25").bad.find((l) => l.text.includes("bought before"));
+    expect(often?.text).toContain("2 of them");
+    expect(often?.note?.split("Cook:")).toHaveLength(2);
     expect(text(w.bad)).toContain("1 insider sold $100k");
     expect(text(w.neither)).toContain("1 insider sold $803k on a plan made earlier");
     expect(w.next?.text).toBe("They paid $42.43 on average. On 9 Sept 2026 insiders traded it at $37.59: 11% less.");

@@ -30,7 +30,9 @@ const BIG = 0.2, SMALL = 0.05, MOVED = 0.1, FLAT = 0.02;
 
 export function weigh(a: Alert, c: Case, holders: Holder[], asOf: string): Weighed {
   const out: Weighed = { good: [], bad: [], neither: [], open: [] };
-  const top = c.people[0], main = [...a.purchases].sort((x, y) => y.value - x.value)[0];
+  // The file has a row for each purchase, the largest first. Somebody who bought three times is still one person.
+  const persons = c.people.filter((p, i) => c.people.findIndex((x) => x.name === p.name) === i).map((p) => ({ ...p, habit: c.people.some((x) => x.name === p.name && x.habit) }));
+  const top = persons[0], main = [...a.purchases].sort((x, y) => y.value - x.value)[0];
 
   // How large the purchase was for the person who spent most.
   if (top?.grew === null) out.neither.push({ text: `${top.name} owned no shares before`, note: "New directors are often expected to buy some." });
@@ -43,19 +45,19 @@ export function weigh(a: Alert, c: Case, holders: Holder[], asOf: string): Weigh
   const buyers = new Set(a.purchases.map((p) => p.name)).size;
   (buyers > 1 ? out.good : out.neither).push(buyers > 1 ? { text: `${people(buyers)} bought, not one`, note: "They may still have acted on the same mood." } : { text: "One person bought, nobody else joined" });
 
-  const habit = c.people.filter((p) => p.habit);
+  const habit = persons.filter((p) => p.habit);
   if (habit.length) out.bad.push({ text: `${and(habit.map((p) => p.name))} ${habit.length > 1 ? "buy" : "buys"} regularly`, note: "In our test such purchases did worse than others." });
   else out.good.push({ text: "Not a habit", note: "Nobody here buys in the same month every year, or in most months." });
 
   // What they paid before. Somebody who keeps buying a falling share has been too early each time.
-  const past = c.people.map((p, i) => ({ p, i })).filter(({ p }) => p.earlier.length);
+  const past = persons.map((p) => ({ p })).filter(({ p }) => p.earlier.length);
   const paid = (name: string) => a.purchases.find((x) => x.name === name)?.price ?? c.paid;
   const early = past.filter(({ p }) => p.earlier.every(([, x]) => x > paid(p.name) * (1 + MOVED)));
   const right = past.filter(({ p }) => p.earlier.every(([, x]) => x < paid(p.name) * (1 - MOVED)));
   const list = ({ p }: { p: Person }) => `${p.name}: ${p.earlier.slice(-4).map(([d, x]) => `${usd(x)} in ${day(d).split(" ").slice(1).join(" ")}`).join(", ")}, now ${usd(paid(p.name))}`;
   if (early.length) out.bad.push({ text: `${early.length > 1 ? `${early.length} of them` : early[0].p.name} bought before at a higher price, and it fell`, note: early.map(list).join(". ") });
   if (right.length) out.good.push({ text: `${right.length > 1 ? `${right.length} of them` : right[0].p.name} bought before at a lower price, and it rose`, note: right.map(list).join(". ") });
-  if (!past.length) out.open.push(c.people.some((p) => p.apart) ? { text: "How their earlier purchases went", note: "The prices are too far apart to compare: the shares may have been split." } : { text: "Whether they time it well", note: "No earlier purchase here in the three years before." });
+  if (!past.length) out.open.push(persons.some((p) => p.apart) ? { text: "How their earlier purchases went", note: "The prices are too far apart to compare: the shares may have been split." } : { text: "Whether they time it well", note: "No earlier purchase here in the three years before." });
 
   const known = c.sales.filter(([filed]) => filed <= asOf), free = known.filter((s) => s[4] !== 1);
   const who = (s: Case["sales"]) => new Set(s.map((x) => x[1])).size, sum = (s: Case["sales"]) => s.reduce((t, x) => t + x[3], 0);
