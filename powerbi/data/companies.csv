@@ -267,7 +267,6 @@ company_id,ticker,company_name,state,division
 1652130,NTLA,"Intellia Therapeutics, Inc.",MA,Manufacturing
 1660280,TENB,"Tenable Holdings, Inc.",MD,Services
 1661998,QTTB,Q32 Bio Inc.,MA,Manufacturing
-1669162,KNSL,"Kinsale Capital Group, Inc.",VA,Finance and property
 1676163,SSII,"SS Innovations International, Inc.",,Manufacturing
 1676725,IDYA,"IDEAYA Biosciences, Inc.",CA,Manufacturing
 1677703,CNDT,CONDUENT Inc,NJ,Services
@@ -293,7 +292,6 @@ company_id,ticker,company_name,state,division
 1739104,ELAN,Elanco Animal Health Inc,IN,Manufacturing
 1740332,REZI,"RESIDEO TECHNOLOGIES, INC.",TX,Wholesale
 1747777,OTF,Blue Owl Technology Finance Corp.,NY,Unknown
-1748790,AMCR,Amcor plc,X0,Manufacturing
 1751783,RBKB,"Rhinebeck Bancorp, Inc.",NY,Finance and property
 1754068,KLRS,"Kalaris Therapeutics, Inc.",NJ,Manufacturing
 1754301,FOX,Fox Corp,NY,"Transport, power and telecoms"

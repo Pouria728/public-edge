@@ -1,9 +1,4 @@
 alert_id,company_id,alert_on,company_name,why_unusual,people,total_usd
-1739104-20251215,1739104,2025-12-15,Elanco Animal Health,3 or more people,4,937907.0
-1748790-20251215,1748790,2025-12-15,Amcor,Largest ever,1,1006982.0
-1521332-20251216,1521332,2025-12-16,Aptiv,First in 3 years,1,296918.0
-711404-20251216,711404,2025-12-16,Cooper Companies,Largest ever,5,1304415.0
-1669162-20251217,1669162,2025-12-17,Kinsale Capital,Largest ever,1,1048460.0
 1755953-20251218,1755953,2025-12-18,American Bitcoin,First in 3 years,1,490480.0
 1468748-20251219,1468748,2025-12-19,Kodiak Sciences,First in 3 years,1,60000008.0
 866787-20251222,866787,2025-12-22,Autozone,3 or more people,3,1179255.0
@@ -397,7 +392,7 @@ alert_id,company_id,alert_on,company_name,why_unusual,people,total_usd
 1755953-20261203,1755953,2026-12-03,American Bitcoin,Largest ever,2,6426692.0
 1758021-20261203,1758021,2026-12-03,Karat Packaging,CEO or CFO,1,1136975.0
 1000228-20261204,1000228,2026-12-04,Henry Schein,Largest ever,1,833130.0
-1533615-20261204,1533615,2026-12-04,Chiron Real Estate,3 or more people,4,1533924.0
+1533615-20261204,1533615,2026-12-04,Chiron Real Estate,3 or more people,4,1647886.0
 1747777-20261207,1747777,2026-12-07,Blue Owl Technology Finance,3 or more people,3,745353.0
 1798562-20261207,1798562,2026-12-07,TMC the metals,3 or more people,4,2848575.0
 1859392-20261207,1859392,2026-12-07,Galaxy Digital,CEO or CFO,1,6020853.0
@@ -405,7 +400,7 @@ alert_id,company_id,alert_on,company_name,why_unusual,people,total_usd
 1699136-20261208,1699136,2026-12-08,Cactus,First in 3 years,1,821612.0
 866706-20261208,866706,2026-12-08,Esco Technologies,First in 3 years,1,394276.0
 725363-20261209,725363,2026-12-09,Cel Sci,Largest ever,1,500000.0
-1261654-20261210,1261654,2026-12-10,Universal Technical Institute,Largest ever,1,34210086.0
+1261654-20261210,1261654,2026-12-10,Universal Technical Institute,Largest ever,1,59453974.0
 764065-20261210,764065,2026-12-10,Cleveland-cliffs,3 or more people,3,2827376.0
 720672-20261211,720672,2026-12-11,Stifel Financial,First in 3 years,1,1000000.0
 1520006-20261214,1520006,2026-12-14,Matador Resources,3 or more people,9,1489161.0
