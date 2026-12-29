@@ -5,6 +5,19 @@
 
 **Live: https://pouria728.github.io/public-edge/** · [Is everything working?](https://pouria728.github.io/public-edge/#/status)
 
+### For engineers
+
+A one-person project: a data pipeline that reads US insider filings every weekday night, tests a claim about them on 20 years
+of prices, and publishes the result as a website and a Power BI report.
+
+**Tools:** Python · SQL with dbt on DuckDB · PostgreSQL (tests) · TypeScript, React · Playwright · Power BI, DAX · GitHub Actions
+
+| 3.3 million | 361 | 7 | Every weekday night |
+|---|---|---|---|
+| filings read | automated tests (149 Python, 169 web, 43 data) | GitHub Actions workflows | the data renews itself ([record](https://pouria728.github.io/public-edge/#/status)) |
+
+[Architecture diagram](#how-it-works) · [Power BI report](#power-bi)
+
 ![A short tour: the first screen, an unusual purchase with the facts for and against, Spain's figures and the 20-year test](docs/tour.gif)
 
 [The same tour as a video](docs/tour.mp4)
@@ -20,20 +33,14 @@ The site is built around that result: it shows what is unusual and where it come
 sell. [How it was tested](#do-these-alerts-matter-tested-on-20-years). Run again from the raw filings and prices, the test gave every
 number again, to the last digit.
 
-[![Page one of the Power BI report: 72 of 100 rise more than similar shares on the news day, 51 of 100 a year later, 60 of 100 made money and so did 60 of 100 similar ones](docs/powerbi-test.png)](powerbi/README.md)
+## Power BI
 
-*Page one of the [Power BI report](powerbi/README.md). Nothing to install: both pages and the DAX measures are shown there.*
+| Should you copy them? | Who is buying now? |
+|---|---|
+| [![Page one: the jump comes before you can buy, afterwards it is a coin flip](docs/powerbi-test.png)](powerbi/README.md) | [![Page two: the unusual purchases of the last 12 months, by business and reason](docs/powerbi-buying.png)](powerbi/README.md) |
 
-## What is in this repository
-
-| Skill | What was built | Look at |
-|---|---|---|
-| Data pipeline | 20 years of SEC filings (3.3 million) read once, then every weekday night by itself, with a [public record](https://pouria728.github.io/public-edge/#/status) of each night | [`update.yml`](.github/workflows/update.yml), [`alerts/`](src/public_edge/alerts) |
-| SQL and data quality | Raw, clean and report tables with dbt and DuckDB, 43 tests after every update | [`warehouse/`](warehouse/README.md) |
-| Dashboards | Power BI report with a star schema and DAX; a website with a globe | [`powerbi/`](powerbi/README.md), [live](https://pouria728.github.io/public-edge/) |
-| Evaluation | A claim tested against a control group, with confidence intervals and a list of corrections | [`study.py`](src/public_edge/alerts/study.py) |
-| Automation with AI | A daily search for causes that may only propose; every text is checked against its source | [`causes.md`](.github/causes.md), [results](reports/explanations.json) |
-| Reliability | A message when a run fails, 50 random numbers checked against their source every month | [`watch.yml`](.github/workflows/watch.yml), [`numbers.yml`](.github/workflows/numbers.yml) |
+**Semantic model:** six tables from the dbt report layer, with unusual purchases linked to companies, saved as text (TMDL) so every change can be reviewed.
+**DAX measures:** results per 100 shares, a sentence that says whether the gap to similar shares is chance, buyers per 100 sellers. [All of it](powerbi/README.md).
 
 ## What the site shows
 
@@ -165,18 +172,33 @@ that. No trading costs. A stock ticker can be reused by another company; it is m
 
 ```mermaid
 flowchart LR
-  SEC[SEC EDGAR<br/>insider filings] --> J[Nightly job<br/>GitHub Actions, Python]
-  FRED[FRED, INE<br/>economy figures] --> J
-  DB20[(20-year database<br/>3.3M filings)] -- small state files --> J
-  J --> F[data files in Git]
-  F --> W[Website<br/>React, MapLibre]
-  UN[UN Comtrade, World Bank] -- by hand --> F
-  LIVE[PortWatch, CFTC, GDELT,<br/>USGS, NASA] -- read live by the browser --> W
-  F --> R[(DuckDB with dbt<br/>raw, clean, report)]
-  R --> T{43 data tests}
-  T --> C[Power BI report]
-  AI[Daily AI search<br/>for causes] -- pull request, checked by a person --> F
-  J -.-> M[Watcher: message when<br/>a run fails or data is late]
+  subgraph Sources
+    SEC[SEC EDGAR<br/>insider filings]
+    ECO[FRED, INE<br/>economy figures]
+    TR[UN Comtrade, World Bank<br/>trade, now and then by hand]
+    LIVE[PortWatch, CFTC, GDELT,<br/>USGS, NASA]
+  end
+  subgraph GitHub Actions
+    J[Nightly job<br/>Python]
+    T{43 data tests}
+    M[Watcher<br/>reports failures]
+  end
+  H[(20-year history<br/>3.3M filings)]
+  F[Data files in Git<br/>one writer each]
+  D[(DuckDB, built by dbt<br/>raw, clean, report)]
+  W[Website<br/>React, TypeScript, MapLibre]
+  C[Power BI report<br/>DAX]
+  SEC --> J
+  ECO --> J
+  H -- starting files --> J
+  H -- 20-year test --> F
+  J --> F
+  TR --> F
+  F --> W
+  LIVE -- read live by the browser --> W
+  F --> D --> T
+  D -- copy, by hand --> C
+  J -.-> M
 ```
 
 - **One set of rules** ([`alerts/rules.py`](src/public_edge/alerts/rules.py)) for both the 20-year
