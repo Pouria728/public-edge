@@ -1,0 +1,63 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "head",
+  "position": {
+    "x": 24,
+    "y": 14,
+    "z": 1,
+    "width": 1232,
+    "height": 76,
+    "tabOrder": 1
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Should you copy the bosses? 20 years say no",
+                    "textStyle": {
+                      "fontSize": "20pt",
+                      "color": "#e6e8ec"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "The news moves the price at once. Whoever buys the next day has had no advantage.",
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "color": "#b5bac3"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

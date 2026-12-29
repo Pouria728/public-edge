@@ -136,8 +136,8 @@ flowchart LR
   UN[UN Comtrade, World Bank] -- by hand --> F
   LIVE[PortWatch, CFTC, GDELT,<br/>USGS, NASA] -- read live by the browser --> W
   F --> R[(DuckDB with dbt<br/>raw, clean, report)]
-  R --> T{29 data tests}
-  T --> C[Tables for Power BI]
+  R --> T{35 data tests}
+  T --> C[Power BI report]
   AI[Daily AI search<br/>for causes] -- pull request, checked by a person --> F
   J -.-> M[Watcher: message when<br/>a run fails or data is late]
 ```
@@ -147,7 +147,8 @@ flowchart LR
   checks that the nightly state files give the same alerts as the full history.
 - **No server and no database in production.** The nightly job needs about 2 MB of CSV files.
 - **SQL models** ([`warehouse/`](warehouse/README.md)): the same data as raw, clean and report tables in DuckDB,
-  built with dbt and checked by 29 tests after every nightly update. Its sums match the site.
+  built with dbt and checked by 35 tests after every nightly update. Its sums match the site.
+- **Power BI report** ([`powerbi/`](powerbi/README.md)): two pages on the same tables, saved as text (PBIP, TMDL, DAX).
 - **Explanations are measured.** All 58 texts about sea passages were compared with their linked documents on
   28 December 2026: 53 fully supported (91%), 5 corrected ([every case](reports/explanations.json)). The judge
   was an AI too, so this is not an independent check.

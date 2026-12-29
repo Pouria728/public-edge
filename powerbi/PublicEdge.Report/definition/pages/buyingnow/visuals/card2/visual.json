@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "card2",
+  "position": {
+    "x": 648,
+    "y": 96,
+    "z": 13,
+    "width": 296,
+    "height": 96,
+    "tabOrder": 13
+  },
+  "visual": {
+    "visualType": "card",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Purchases"
+                    }
+                  },
+                  "Property": "Typical purchase"
+                }
+              },
+              "queryRef": "Purchases.Typical purchase",
+              "nativeQueryRef": "Typical purchase (median)",
+              "displayName": "Typical purchase (median)"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

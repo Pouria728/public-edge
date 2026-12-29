@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "card3",
+  "position": {
+    "x": 960,
+    "y": 96,
+    "z": 5,
+    "width": 296,
+    "height": 96,
+    "tabOrder": 5
+  },
+  "visual": {
+    "visualType": "card",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Alert test"
+                    }
+                  },
+                  "Property": "Better a year later"
+                }
+              },
+              "queryRef": "Alert test.Better a year later",
+              "nativeQueryRef": "Beat them a year later",
+              "displayName": "Beat them a year later"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

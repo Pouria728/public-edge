@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "card3",
+  "position": {
+    "x": 960,
+    "y": 96,
+    "z": 14,
+    "width": 296,
+    "height": 96,
+    "tabOrder": 14
+  },
+  "visual": {
+    "visualType": "card",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Purchases"
+                    }
+                  },
+                  "Property": "Newest filing"
+                }
+              },
+              "queryRef": "Purchases.Newest filing",
+              "nativeQueryRef": "Newest filing",
+              "displayName": "Newest filing"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

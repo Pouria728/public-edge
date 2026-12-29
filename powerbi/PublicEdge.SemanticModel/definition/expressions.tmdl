@@ -1,0 +1,2 @@
+/// Where the tables are. They are public, so no password is needed.
+expression Source = "https://raw.githubusercontent.com/Pouria728/public-edge/main/powerbi/data/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]

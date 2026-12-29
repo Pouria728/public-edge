@@ -1,0 +1,203 @@
+{
+  "name": "Public Edge",
+  "dataColors": [
+    "#5b9bff",
+    "#8a919e",
+    "#f08c3a",
+    "#c9a227",
+    "#6fbf8b",
+    "#b58cff"
+  ],
+  "background": "#101114",
+  "foreground": "#e6e8ec",
+  "tableAccent": "#5b9bff",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#17191d"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "title": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#e6e8ec"
+              }
+            },
+            "fontSize": 12
+          }
+        ],
+        "categoryAxis": [
+          {
+            "labelColor": {
+              "solid": {
+                "color": "#b5bac3"
+              }
+            },
+            "showAxisTitle": false
+          }
+        ],
+        "valueAxis": [
+          {
+            "labelColor": {
+              "solid": {
+                "color": "#b5bac3"
+              }
+            },
+            "showAxisTitle": false,
+            "gridlineColor": {
+              "solid": {
+                "color": "#2a2d33"
+              }
+            }
+          }
+        ],
+        "legend": [
+          {
+            "showTitle": false,
+            "labelColor": {
+              "solid": {
+                "color": "#b5bac3"
+              }
+            }
+          }
+        ],
+        "labels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#e6e8ec"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#101114"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#101114"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    },
+    "card": {
+      "*": {
+        "labels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#e6e8ec"
+              }
+            },
+            "fontSize": 26,
+            "labelDisplayUnits": 1
+          }
+        ],
+        "categoryLabels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#b5bac3"
+              }
+            },
+            "fontSize": 11
+          }
+        ]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "values": [
+          {
+            "fontColorPrimary": {
+              "solid": {
+                "color": "#e6e8ec"
+              }
+            },
+            "fontColorSecondary": {
+              "solid": {
+                "color": "#e6e8ec"
+              }
+            },
+            "backColorPrimary": {
+              "solid": {
+                "color": "#17191d"
+              }
+            },
+            "backColorSecondary": {
+              "solid": {
+                "color": "#1c1f24"
+              }
+            }
+          }
+        ],
+        "columnHeaders": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#b5bac3"
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": "#17191d"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "slicer": {
+      "*": {
+        "items": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#e6e8ec"
+              }
+            },
+            "background": {
+              "solid": {
+                "color": "#17191d"
+              }
+            }
+          }
+        ],
+        "header": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#b5bac3"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
