@@ -23,6 +23,7 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
     share: Math.round((evidence(feed, "all", w)?.beat ?? 0) * 100),
   }));
   const n = evidence(feed, "all", "reaction")?.n ?? 0;
+  const year = e.profit?.["12m"];
   return (
     <Stack gap="md">
       <Text fw={600}>Should you copy the bosses? We tested 20 years</Text>
@@ -46,6 +47,12 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
         So the news really does move prices, but mostly on the day it comes out. Whoever buys the next day has had
         no advantage. An alert is a reason to look closer at a company, not a reason to buy.
       </Text>
+      {year && (
+        <Text size="sm">
+          That does not mean these shares lose money. A year later {Math.round(year.alerts.gained * 100)} of 100 had
+          gained. But so had {Math.round(year.twins.gained * 100)} of 100 similar shares without such news.
+        </Text>
+      )}
       <Text size="xs" c="dimmed">
         Limits: only companies that still trade today have price history, so failed companies are missing. Trading
         costs are not included. Of all alerts, {n.toLocaleString("en-US")} could be tested: the others had no price

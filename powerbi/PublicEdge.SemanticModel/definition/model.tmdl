@@ -7,6 +7,7 @@ ref table Alerts
 ref table Companies
 ref table Months
 ref table 'Alert test'
+ref table Profit
 ref table 'Test size'
 
 ref expression Source

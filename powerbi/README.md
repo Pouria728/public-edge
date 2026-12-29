@@ -5,6 +5,8 @@
 **The answer:** no. On the day the news comes out, 72 of 100 of these shares rise more than similar ones, but that
 happens before you can buy. If you buy the next day and wait a year, 51 of 100 do better: a coin flip.
 
+That does not mean the shares lose money. After a year 60 of 100 had gained, but so had 60 of 100 similar shares.
+
 | Is it worth copying them? | Who is buying now? |
 |---|---|
 | ![Page one: the jump comes before you can buy, afterwards it is a coin flip](../docs/powerbi-test.png) | ![Page two: the unusual purchases of the last 12 months, by business and reason](../docs/powerbi-buying.png) |

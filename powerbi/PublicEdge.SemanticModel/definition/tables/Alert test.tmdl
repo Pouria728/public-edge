@@ -7,12 +7,6 @@ table 'Alert test'
 
 	measure 'One year result' = FORMAT(CALCULATE([Out of 100], 'Alert test'[time_order] = 6, 'Alert test'[rule_name] = "All alerts", 'Alert test'[years] = "All years"), "0") & " of 100"
 
-	measure 'Missed jump' = CALCULATE(SUM('Alert test'[typical_extra]), 'Alert test'[time_order] = 1, 'Alert test'[rule_name] = "All alerts", 'Alert test'[years] = "All years")
-		formatString: +0.0%;-0.0%
-
-	measure 'Gain after a year' = CALCULATE(SUM('Alert test'[typical_extra]), 'Alert test'[time_order] = 6, 'Alert test'[rule_name] = "All alerts", 'Alert test'[years] = "All years")
-		formatString: +0.0%;-0.0%
-
 	measure 'How we tested' = "How we tested it: we read " & FORMAT(SUM('Test size'[purchases_read]), "#,0") & " insider purchases since 2006 and picked the " & FORMAT(SUM('Test size'[alerts_found]), "#,0") & " unusual ones. The " & FORMAT(CALCULATE(SUM('Alert test'[alerts_tested]), 'Alert test'[time_order] = 1, 'Alert test'[rule_name] = "All alerts", 'Alert test'[years] = "All years"), "#,0") & " with a usable price history were each compared with 10 similar shares."
 
 	column rule_name

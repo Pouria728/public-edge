@@ -1,12 +1,12 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
-  "name": "missed",
+  "name": "num2",
   "position": {
-    "x": 864,
-    "y": 142,
+    "x": 868,
+    "y": 140,
     "z": 1000,
-    "width": 184,
-    "height": 96,
+    "width": 368,
+    "height": 48,
     "tabOrder": 10
   },
   "visual": {
@@ -21,15 +21,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Alert test"
+                      "Entity": "Profit"
                     }
                   },
-                  "Property": "Missed jump"
+                  "Property": "Made money"
                 }
               },
-              "queryRef": "Alert test.Missed jump",
-              "nativeQueryRef": "typical jump you missed",
-              "displayName": "typical jump you missed"
+              "queryRef": "Profit.Made money",
+              "nativeQueryRef": "Made money"
             }
           ]
         }
@@ -46,12 +45,19 @@
                 }
               }
             },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'''Segoe UI Semibold'', wf_segoe-ui_semibold, helvetica, arial, sans-serif'"
+                }
+              }
+            },
             "color": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#d9772b'"
+                      "Value": "'#4fae7a'"
                     }
                   }
                 }
@@ -66,7 +72,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             }

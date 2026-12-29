@@ -56,6 +56,8 @@ export type Feed = {
     first: string;
     last: string;
     table: EvidenceRow[];
+    /** Plain gains after buying, for the alerts and for similar shares: made money, not "beat others". */
+    profit?: Record<string, { n: number; alerts: { gained: number }; twins: { gained: number } }>;
     case?: Record<string, { n: number; beat: number; lo: number; hi: number }>; // a year later, by fact
   };
   alerts: Alert[];

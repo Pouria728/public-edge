@@ -11,8 +11,8 @@ groups_of_shares as (
 
 select who, who_order, 'Lost over 20%' as outcome, 1 as outcome_order, false as made_money, r.down_20 as share from groups_of_shares
 union all
-select who, who_order, 'Lost up to 20%', 2, false, r.down from groups_of_shares
+select who, who_order, 'Lost 0 to 20%', 2, false, r.down from groups_of_shares
 union all
-select who, who_order, 'Gained up to 20%', 3, true, r.up from groups_of_shares
+select who, who_order, 'Gained 0 to 20%', 3, true, r.up from groups_of_shares
 union all
 select who, who_order, 'Gained over 20%', 4, true, r.up_20 from groups_of_shares

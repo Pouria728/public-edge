@@ -1,12 +1,12 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
-  "name": "gained",
+  "name": "why2",
   "position": {
-    "x": 1056,
-    "y": 142,
+    "x": 868,
+    "y": 192,
     "z": 1100,
-    "width": 184,
-    "height": 96,
+    "width": 368,
+    "height": 52,
     "tabOrder": 11
   },
   "visual": {
@@ -21,15 +21,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Alert test"
+                      "Entity": "Profit"
                     }
                   },
-                  "Property": "Gain after a year"
+                  "Property": "Similar shares that made money"
                 }
               },
-              "queryRef": "Alert test.Gain after a year",
-              "nativeQueryRef": "typical extra in a year",
-              "displayName": "typical extra in a year"
+              "queryRef": "Profit.Similar shares that made money",
+              "nativeQueryRef": "Similar shares that made money"
             }
           ]
         }
@@ -42,7 +41,14 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "28D"
+                  "Value": "11D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'''Segoe UI'', wf_segoe-ui_normal, helvetica, arial, sans-serif'"
                 }
               }
             },
@@ -51,7 +57,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#4a8bf0'"
+                      "Value": "'#a9b0bb'"
                     }
                   }
                 }
@@ -66,7 +72,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             }

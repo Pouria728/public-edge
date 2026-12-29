@@ -20,7 +20,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "No. ",
+                    "value": "Not for that reason alone. ",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": 14,
@@ -28,7 +28,7 @@
                     }
                   },
                   {
-                    "value": "The price jumps as soon as the news is out, before you can buy. After that, your chance is a coin flip.",
+                    "value": "The price jumps before you can buy. After that, they do no better than similar shares.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": 14,
