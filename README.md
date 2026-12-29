@@ -12,9 +12,9 @@ of prices, and publishes the result as a website and a Power BI report.
 
 **Tools:** Python · SQL with dbt on DuckDB · PostgreSQL (tests) · TypeScript, React · Playwright · Power BI, DAX · GitHub Actions
 
-| 3.3 million | 361 | 7 | Every weekday night |
+| 3.3 million | 363 | 7 | Every weekday night |
 |---|---|---|---|
-| filings read | automated tests (149 Python, 169 web, 43 data) | GitHub Actions workflows | the data renews itself ([record](https://pouria728.github.io/public-edge/#/status)) |
+| filings read | automated tests (151 Python, 169 web, 43 data) | GitHub Actions workflows | the data renews itself ([record](https://pouria728.github.io/public-edge/#/status)) |
 
 [Architecture diagram](#how-it-works) · [Power BI report](#power-bi)
 

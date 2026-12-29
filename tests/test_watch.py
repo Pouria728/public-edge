@@ -1,6 +1,7 @@
 """One message when something breaks, none while it lasts, one when it works again."""
 
 import importlib.util
+import io
 import json
 from datetime import date
 from pathlib import Path
@@ -41,6 +42,41 @@ def test_one_message_per_problem(monkeypatch):
     assert results == ["fine", "opened", "known", "closed", "fine", "opened"]
     assert hub.said == ["create", "close", "create"]
     assert watch.tell("CI failed", None, gh=hub) == "fine"  # another problem stays open
+
+
+def test_late_data_is_closed_when_it_comes(monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY_OWNER", "somebody")
+    hub, asked, day = GitHub(), [], {"now": None}
+    tell, ours = watch.tell, watch.ours
+    monkeypatch.setattr(watch, "ours", lambda gh=hub: ours(gh))
+    monkeypatch.setattr(watch, "tell", lambda *a: tell(*a, gh=hub))
+    monkeypatch.setattr(
+        watch, "newest", lambda: asked.append(1) or {"Ships": ("passages", day["now"])}
+    )
+    watch.main(["recheck"])
+    assert not asked and not hub.said  # nothing is open, so nothing is asked or opened
+    watch.main(["data"])
+    watch.main(["recheck"])
+    assert list(hub.open.values()) == ["Data is late"]  # still late, said once
+    day["now"] = date.today().isoformat()
+    watch.main(["recheck"])
+    assert not hub.open and hub.said == ["create", "close"]
+
+
+def test_a_busy_source_is_asked_again(monkeypatch):
+    busy, good = {"error": {"code": 429, "message": "Too many requests."}}, {"features": [1]}
+    answers, waits = [busy, busy, good], []
+    monkeypatch.setattr(watch.time, "sleep", waits.append)
+    monkeypatch.setattr(
+        watch.urllib.request,
+        "urlopen",
+        lambda *a, **k: io.BytesIO(json.dumps(answers.pop(0)).encode()),
+    )
+    assert watch.get("https://example.org") == good
+    assert waits == [65, 65]  # the allowance is new each minute
+    answers[:] = [busy] * 4
+    with pytest.raises(OSError):
+        watch.get("https://example.org")
 
 
 @pytest.mark.parametrize(

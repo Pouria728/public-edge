@@ -3,6 +3,7 @@
 GitHub sends the owner a message for every issue it opens or closes.
     python .github/watch.py run "Daily alerts" failure https://...   after a workflow has ended
     python .github/watch.py data                                     is the live site up to date?
+    python .github/watch.py recheck                                  the same, only while it is not
     python .github/watch.py test                                     open and close a trial issue
 """
 
@@ -23,6 +24,7 @@ CFTC = "https://publicreporting.cftc.gov/resource"
 LIMITS = json.loads(
     (Path(__file__).parents[1] / "web/src/core/limits.json").read_text(encoding="utf-8")
 )
+LATE = "Data is late"
 MEANS = {
     "Daily alerts": "The site keeps showing the last good data until this works again.",
     "Dashboard": "The site was not published again. The last version stays online.",
@@ -33,18 +35,27 @@ MEANS = {
 }
 
 
+class Busy(OSError):
+    """The source works, but its allowance for this minute is used up."""
+
+
 def get(url: str) -> dict | list:
     request = urllib.request.Request(
         url, headers={"User-Agent": "PublicEdge research/0.1", "Accept": "*/*"}
     )
-    for attempt in range(3):
+    for attempt in range(4):
         try:
             with urllib.request.urlopen(request, timeout=40) as answer:
-                return json.load(answer)
-        except (OSError, ValueError):
-            if attempt == 2:
+                found = json.load(answer)
+            # PortWatch shares 6,000 units a minute among all its visitors. When they are used up it
+            # says so in an answer that looks like a success.
+            if isinstance(found, dict) and "error" in found:
+                raise Busy(found["error"])
+            return found
+        except (OSError, ValueError) as exc:
+            if attempt == 3:
                 raise
-            time.sleep(20)
+            time.sleep(65 if isinstance(exc, Busy) else 20)
     raise AssertionError
 
 
@@ -107,14 +118,20 @@ def gh(*args: str) -> str:
     ).stdout
 
 
-def tell(title: str, trouble: str | None, link: str = "", gh=gh) -> str:
-    """Open the issue at the first failure, stay quiet while it lasts, close it when it is over."""
+def ours(gh=gh) -> dict[str, str]:
+    """Title -> number of the issues we have open."""
     fields = ["--state", "open", "--limit", "1000", "--json", "number,title,author"]
     issues = json.loads(gh("issue", "list", *fields))
     # Anybody may open an issue in a public repository, so only our own count. Asking GitHub for
     # them with --author finds nothing: its search does not know this robot by name.
-    ours = [i for i in issues if i["author"]["login"] == "app/github-actions"]
-    number = next((str(i["number"]) for i in ours if i["title"] == title), None)
+    return {
+        i["title"]: str(i["number"]) for i in issues if i["author"]["login"] == "app/github-actions"
+    }
+
+
+def tell(title: str, trouble: str | None, link: str = "", gh=gh) -> str:
+    """Open the issue at the first failure, stay quiet while it lasts, close it when it is over."""
+    number = ours(gh).get(title)
     if trouble and not number:
         owner = ["--assignee", os.environ["GITHUB_REPOSITORY_OWNER"]]  # so that a message is sent
         gh("issue", "create", *owner, "--title", title, "--body", f"{trouble}\n\n{link}".strip())
@@ -132,11 +149,15 @@ def main(args: list[str]) -> None:
                 return print("nothing to say about a run that was called off")
             trouble = None if conclusion == "success" else MEANS.get(name, "It ended in an error.")
             print(tell(f"{name} failed", trouble, link))
+        case ["recheck"]:
+            if LATE not in ours():
+                return print("no late data is open")
+            main(["data"])
         case ["data"]:
             lines = late(newest(), datetime.now(UTC).date())
             print("\n".join(lines) or "everything is up to date")
             body = "\n".join(f"- {x}" for x in lines)
-            print(tell("Data is late", body and f"The page marks these as late:\n\n{body}", SITE))
+            print(tell(LATE, body and f"The page marks these as late:\n\n{body}", SITE))
         case ["test"]:
             print(tell("Trial message", "Nothing is broken. This tries the messages."))
             time.sleep(15)  # a new issue takes a moment to appear in the list

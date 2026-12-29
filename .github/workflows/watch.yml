@@ -8,6 +8,7 @@ on:
     branches: [main]
   schedule:
     - cron: "37 15 * * *" # well after the nightly update, which GitHub sometimes starts hours late
+    - cron: "7 */2 * * *" # only while late data is open: has it come?
   workflow_dispatch:
     inputs:
       trial:
@@ -27,7 +28,7 @@ jobs:
     # Only runs of this repository: a stranger's pull request must not open issues here.
     if: github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -40,6 +41,6 @@ jobs:
           LINK: ${{ github.event.workflow_run.html_url }}
         run: python3 .github/watch.py run "$NAME" "$CONCLUSION" "$LINK"
       - if: github.event_name != 'workflow_run'
-        run: python3 .github/watch.py data
+        run: python3 .github/watch.py ${{ github.event.schedule == '7 */2 * * *' && 'recheck' || 'data' }}
       - if: inputs.trial
         run: python3 .github/watch.py test
