@@ -1,0 +1,9 @@
+who,who_order,outcome,outcome_order,made_money,share
+Shares the bosses bought,1,Lost over 20%,1,false,0.2266
+Shares the bosses bought,1,Lost up to 20%,2,false,0.169
+Shares the bosses bought,1,Gained up to 20%,3,true,0.202
+Shares the bosses bought,1,Gained over 20%,4,true,0.4024
+Similar shares,2,Lost over 20%,1,false,0.2301
+Similar shares,2,Lost up to 20%,2,false,0.1721
+Similar shares,2,Gained up to 20%,3,true,0.2069
+Similar shares,2,Gained over 20%,4,true,0.391

@@ -394,6 +394,24 @@ def test_study_measures_against_similar_stocks():
     assert abs(m.loc["1w", "excess"]) < 0.08  # the jump is not counted as a later gain
 
 
+def test_making_money_is_counted_apart_from_beating_similar_stocks():
+    def row(ret, twins, window="12m"):
+        return {"window": window, "ret": ret, "twin_rets": np.array(twins)}
+
+    m = pd.DataFrame(
+        [
+            row(0.05, [0.30, 0.10]),  # made money, although its twins did better
+            row(-0.30, [-0.10, 0.25]),
+            row(0.50, [0.50], "reaction"),  # nobody could still have this gain
+        ]
+    )
+    out = study.profit_table(m)
+    assert list(out) == ["12m"] and out["12m"]["n"] == 2
+    assert out["12m"]["alerts"]["gained"] == 0.5 and out["12m"]["twins"]["gained"] == 0.75
+    for who in ("alerts", "twins"):
+        assert sum(out["12m"][who][k] for k in study.PARTS) == pytest.approx(1)
+
+
 def test_edgar_reads_gzip_and_explains_a_refusal(monkeypatch):
     import gzip
     import io

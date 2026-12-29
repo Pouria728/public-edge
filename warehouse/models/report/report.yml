@@ -25,5 +25,7 @@ models:
       - { name: alert_id, data_tests: [not_null, unique] }
       - { name: company_id, data_tests: [not_null, { relationships: { arguments: { to: ref('dim_company'), field: company_id } } }] }
       - { name: people, data_tests: [not_null] }
+  - name: report_profit
+    columns: [{ name: share, data_tests: [not_null] }]
   - name: report_test_size
     columns: [{ name: purchases_read, data_tests: [not_null] }, { name: alerts_found, data_tests: [not_null] }]

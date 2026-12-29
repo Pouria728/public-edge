@@ -126,6 +126,7 @@ def measure(alerts: pd.DataFrame, panel: Panel) -> pd.DataFrame:
                     "rules": a.rules,
                     "ret": float(r[j]),
                     "excess": float(r[j] - np.median(r[twins])),
+                    "twin_rets": r[twins].astype(float),
                 }
             )
     return pd.DataFrame(out)
@@ -167,6 +168,24 @@ def study_table(m: pd.DataFrame) -> pd.DataFrame:
                         {"rule": rule, "window": window, "period": period, **summarize(part)}
                     )
     return pd.DataFrame(rows)
+
+
+PARTS = {"up_20": (0.2, np.inf), "up": (0, 0.2), "down": (-0.2, 0), "down_20": (-np.inf, -0.2)}
+
+
+def profit_table(m: pd.DataFrame) -> dict:
+    """Plain gains and losses after buying at the first close, for the alerts and for their twins.
+
+    Beating similar stocks and making money are different things: this counts the second."""
+    out = {}
+    for window, g in m[m["window"] != "reaction"].groupby("window", sort=False):
+        own, twins = g["ret"].to_numpy(), np.concatenate(g["twin_rets"].to_numpy())
+        out[window] = {"n": len(g)}
+        for name, r in (("alerts", own), ("twins", twins)):
+            parts = {k: float(((r > lo) & (r <= hi)).mean()) for k, (lo, hi) in PARTS.items()}
+            row = {"gained": float((r > 0).mean()), "median": float(np.median(r)), **parts}
+            out[window][name] = {k: round(v, 4) for k, v in row.items()}
+    return out
 
 
 _SALES_SQL = """
@@ -239,6 +258,7 @@ def run_study(engine, prices: Path, out: Path) -> pd.DataFrame:
         "first": f"{alerts['date'].min():%Y-%m}",
         "last": f"{alerts['date'].max():%Y-%m}",
         "case": case_table(measured, case_facts(alerts, buys, sales)),
+        "profit": profit_table(measured),
         "table": table.round(4).to_dict("records"),
     }
     out.parent.mkdir(parents=True, exist_ok=True)
