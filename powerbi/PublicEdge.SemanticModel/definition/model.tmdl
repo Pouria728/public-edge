@@ -3,7 +3,7 @@ model Model
 	defaultPowerBIDataSourceVersion: powerBI_V3
 	sourceQueryCulture: en-US
 
-ref table Purchases
+ref table Alerts
 ref table Companies
 ref table Months
 ref table 'Alert test'

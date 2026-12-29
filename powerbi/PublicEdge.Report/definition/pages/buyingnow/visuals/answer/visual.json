@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "answer",
+  "position": {
+    "x": 28,
+    "y": 60,
+    "z": 1700,
+    "width": 760,
+    "height": 30,
+    "tabOrder": 17
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Every unusual purchase of the last 12 months. A reason to look closer, not a reason to buy.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": 12,
+                      "color": "#a9b0bb"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

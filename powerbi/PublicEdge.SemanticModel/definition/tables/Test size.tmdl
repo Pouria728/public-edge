@@ -1,11 +1,5 @@
 table 'Test size'
 
-	measure 'Purchases read' = SUM('Test size'[purchases_read])
-		formatString: #,0
-
-	measure 'Unusual ones' = SUM('Test size'[alerts_found])
-		formatString: #,0
-
 	column purchases_read
 		dataType: int64
 		summarizeBy: none

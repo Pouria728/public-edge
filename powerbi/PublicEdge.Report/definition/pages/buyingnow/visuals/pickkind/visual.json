@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
-  "name": "pick",
+  "name": "pickkind",
   "position": {
-    "x": 944,
-    "y": 14,
-    "z": 10,
-    "width": 312,
-    "height": 76,
-    "tabOrder": 10
+    "x": 804,
+    "y": 18,
+    "z": 1800,
+    "width": 218,
+    "height": 72,
+    "tabOrder": 18
   },
   "visual": {
     "visualType": "slicer",

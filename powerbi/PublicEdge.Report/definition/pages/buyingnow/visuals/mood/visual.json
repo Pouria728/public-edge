@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "mood",
   "position": {
-    "x": 24,
-    "y": 206,
-    "z": 15,
-    "width": 760,
-    "height": 240,
-    "tabOrder": 15
+    "x": 28,
+    "y": 210,
+    "z": 2800,
+    "width": 606,
+    "height": 226,
+    "tabOrder": 28
   },
   "visual": {
     "visualType": "lineChart",
@@ -80,6 +80,57 @@
             }
           }
         }
+      ],
+      "lineStyles": [
+        {
+          "properties": {
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dataPoint": [
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#4a8bf0'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Months.Buyers per 100 sellers"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8a919e'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Months.Usual, year before"
+          }
+        }
       ]
     },
     "visualContainerObjects": {
@@ -96,7 +147,38 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Whole US market, 20 years: insiders buying for every 100 selling'"
+                  "Value": "'Are bosses buying more than usual?'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Buyers for every 100 sellers. The peaks are market crashes: 2008, 2011, 2020'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#a9b0bb'"
+                    }
+                  }
                 }
               }
             }

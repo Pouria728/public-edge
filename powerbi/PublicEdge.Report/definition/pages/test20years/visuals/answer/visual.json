@@ -1,0 +1,46 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "answer",
+  "position": {
+    "x": 28,
+    "y": 60,
+    "z": 200,
+    "width": 1224,
+    "height": 30,
+    "tabOrder": 2
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "No. ",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI Semibold",
+                      "fontSize": 14,
+                      "color": "#d9772b"
+                    }
+                  },
+                  {
+                    "value": "The price jumps as soon as the news is out, before you can buy. After that, your chance is a coin flip.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": 14,
+                      "color": "#eceef2"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

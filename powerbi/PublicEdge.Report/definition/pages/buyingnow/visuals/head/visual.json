@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "head",
   "position": {
-    "x": 24,
-    "y": 14,
-    "z": 9,
-    "width": 900,
-    "height": 76,
-    "tabOrder": 9
+    "x": 28,
+    "y": 16,
+    "z": 1600,
+    "width": 760,
+    "height": 42,
+    "tabOrder": 16
   },
   "visual": {
     "visualType": "textbox",
@@ -20,41 +20,16 @@
               {
                 "textRuns": [
                   {
-                    "value": "Which bosses buy their own shares?",
+                    "value": "Which bosses are buying now?",
                     "textStyle": {
-                      "fontSize": "20pt",
-                      "color": "#e6e8ec"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "Purchases on the open market that were not planned in advance, from filings since October 2025.",
-                    "textStyle": {
-                      "fontSize": "11pt",
-                      "color": "#b5bac3"
+                      "fontFamily": "Segoe UI Semibold",
+                      "fontSize": 22,
+                      "color": "#eceef2"
                     }
                   }
                 ]
               }
             ]
-          }
-        }
-      ]
-    },
-    "visualContainerObjects": {
-      "background": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
           }
         }
       ]

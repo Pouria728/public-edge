@@ -2,15 +2,15 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "byrule",
   "position": {
-    "x": 800,
-    "y": 206,
-    "z": 7,
-    "width": 456,
-    "height": 440,
-    "tabOrder": 7
+    "x": 804,
+    "y": 268,
+    "z": 1300,
+    "width": 448,
+    "height": 392,
+    "tabOrder": 13
   },
   "visual": {
-    "visualType": "clusteredBarChart",
+    "visualType": "barChart",
     "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
@@ -28,27 +28,8 @@
                 }
               },
               "queryRef": "Alert test.rule_name",
-              "nativeQueryRef": "Kind of alert",
-              "displayName": "Kind of alert"
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Alert test"
-                    }
-                  },
-                  "Property": "time_after"
-                }
-              },
-              "queryRef": "Alert test.time_after",
-              "nativeQueryRef": "Time after the news",
-              "displayName": "Time after the news"
+              "nativeQueryRef": "Why it was unusual",
+              "displayName": "Why it was unusual"
             }
           ]
         },
@@ -62,20 +43,76 @@
                       "Entity": "Alert test"
                     }
                   },
-                  "Property": "Did better than similar stocks"
+                  "Property": "Out of 100"
                 }
               },
-              "queryRef": "Alert test.Did better than similar stocks",
-              "nativeQueryRef": "Did better than similar stocks"
+              "queryRef": "Alert test.Out of 100",
+              "nativeQueryRef": "Out of 100"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Alert test"
+                  }
+                },
+                "Property": "Out of 100"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
       }
     },
     "objects": {
       "labels": [
         {
           "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "labelPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'InsideCenter'"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#ffffff'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryAxis": [
+        {
+          "properties": {
+            "maxMarginFactor": {
+              "expr": {
+                "Literal": {
+                  "Value": "45L"
+                }
+              }
+            },
             "show": {
               "expr": {
                 "Literal": {
@@ -99,10 +136,132 @@
             "end": {
               "expr": {
                 "Literal": {
-                  "Value": "1D"
+                  "Value": "80D"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "gridlineShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }
+          }
+        }
+      ],
+      "y1AxisReferenceLine": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "displayName": {
+              "expr": {
+                "Literal": {
+                  "Value": "'50 = coin flip'"
+                }
+              }
+            },
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "50D"
+                }
+              }
+            },
+            "lineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#eceef2'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "20D"
+                }
+              }
+            },
+            "style": {
+              "expr": {
+                "Literal": {
+                  "Value": "'dashed'"
+                }
+              }
+            },
+            "width": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
+                }
+              }
+            },
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'front'"
+                }
+              }
+            },
+            "dataLabelShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "dataLabelText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Name'"
+                }
+              }
+            },
+            "dataLabelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#eceef2'"
+                    }
+                  }
+                }
+              }
+            },
+            "dataLabelHorizontalPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'right'"
+                }
+              }
+            },
+            "dataLabelVerticalPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'above'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "1"
           }
         }
       ]
@@ -121,7 +280,38 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'By kind of alert: news day against a year later'"
+                  "Value": "'Does it matter why the purchase was unusual?'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Not much. Out of 100, how many did better one year after you buy'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#a9b0bb'"
+                    }
+                  }
                 }
               }
             }
@@ -171,13 +361,6 @@
                     }
                   ],
                   "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'News day'"
-                        }
-                      }
-                    ],
                     [
                       {
                         "Literal": {

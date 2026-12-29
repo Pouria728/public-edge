@@ -2,15 +2,15 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "overtime",
   "position": {
-    "x": 24,
-    "y": 206,
-    "z": 6,
+    "x": 28,
+    "y": 268,
+    "z": 1200,
     "width": 760,
-    "height": 440,
-    "tabOrder": 6
+    "height": 392,
+    "tabOrder": 12
   },
   "visual": {
-    "visualType": "lineClusteredColumnComboChart",
+    "visualType": "columnChart",
     "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
@@ -33,6 +33,25 @@
             }
           ]
         },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Alert test"
+                    }
+                  },
+                  "Property": "when_measured"
+                }
+              },
+              "queryRef": "Alert test.when_measured",
+              "nativeQueryRef": "When",
+              "displayName": "When"
+            }
+          ]
+        },
         "Y": {
           "projections": [
             {
@@ -43,29 +62,11 @@
                       "Entity": "Alert test"
                     }
                   },
-                  "Property": "Did better than similar stocks"
+                  "Property": "Out of 100"
                 }
               },
-              "queryRef": "Alert test.Did better than similar stocks",
-              "nativeQueryRef": "Did better than similar stocks"
-            }
-          ]
-        },
-        "Y2": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Alert test"
-                    }
-                  },
-                  "Property": "Coin flip"
-                }
-              },
-              "queryRef": "Alert test.Coin flip",
-              "nativeQueryRef": "Coin flip"
+              "queryRef": "Alert test.Out of 100",
+              "nativeQueryRef": "Out of 100"
             }
           ]
         }
@@ -99,21 +100,25 @@
                   "Value": "true"
                 }
               }
-            }
-          }
-        },
-        {
-          "properties": {
-            "showSeries": {
+            },
+            "labelPosition": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "'InsideCenter'"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#ffffff'"
+                    }
+                  }
                 }
               }
             }
-          },
-          "selector": {
-            "metadata": "Alert test.Coin flip"
           }
         }
       ],
@@ -130,31 +135,216 @@
             "end": {
               "expr": {
                 "Literal": {
-                  "Value": "1D"
+                  "Value": "80D"
                 }
               }
             },
-            "secStart": {
+            "show": {
               "expr": {
                 "Literal": {
-                  "Value": "0D"
+                  "Value": "false"
                 }
               }
             },
-            "secEnd": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "secShow": {
+            "gridlineShow": {
               "expr": {
                 "Literal": {
                   "Value": "false"
                 }
               }
             }
+          }
+        }
+      ],
+      "y1AxisReferenceLine": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "displayName": {
+              "expr": {
+                "Literal": {
+                  "Value": "'50 = coin flip'"
+                }
+              }
+            },
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "50D"
+                }
+              }
+            },
+            "lineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#eceef2'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "20D"
+                }
+              }
+            },
+            "style": {
+              "expr": {
+                "Literal": {
+                  "Value": "'dashed'"
+                }
+              }
+            },
+            "width": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
+                }
+              }
+            },
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'front'"
+                }
+              }
+            },
+            "dataLabelShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "dataLabelText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Name'"
+                }
+              }
+            },
+            "dataLabelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#eceef2'"
+                    }
+                  }
+                }
+              }
+            },
+            "dataLabelHorizontalPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'right'"
+                }
+              }
+            },
+            "dataLabelVerticalPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'above'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "1"
+          }
+        }
+      ],
+      "dataPoint": [
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#d9772b'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "scopeId": {
+                  "Comparison": {
+                    "ComparisonKind": 0,
+                    "Left": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "Alert test"
+                          }
+                        },
+                        "Property": "when_measured"
+                      }
+                    },
+                    "Right": {
+                      "Literal": {
+                        "Value": "'Before you can buy'"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#4a8bf0'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "scopeId": {
+                  "Comparison": {
+                    "ComparisonKind": 0,
+                    "Left": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "Alert test"
+                          }
+                        },
+                        "Property": "when_measured"
+                      }
+                    },
+                    "Right": {
+                      "Literal": {
+                        "Value": "'After you buy'"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
           }
         }
       ]
@@ -173,7 +363,38 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Share of alerts that did better than 10 similar stocks'"
+                  "Value": "'Out of 100 unusual purchases, how many did better than similar shares?'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Only the first bar stands out, and it is the one you cannot have'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#a9b0bb'"
+                    }
+                  }
                 }
               }
             }

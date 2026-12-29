@@ -6,6 +6,9 @@ table Months
 	measure 'Usual, year before' = 100 * AVERAGE(Months[usual_year_before])
 		formatString: 0
 
+	measure 'Newest month' = VAR M = MAX(Months[month]) RETURN CALCULATE([Buyers per 100 sellers], Months[month] = M)
+		formatString: 0
+
 	column month
 		dataType: dateTime
 		formatString: d mmm yyyy

@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "card2",
   "position": {
-    "x": 648,
-    "y": 96,
-    "z": 13,
-    "width": 296,
-    "height": 96,
-    "tabOrder": 13
+    "x": 656,
+    "y": 112,
+    "z": 2500,
+    "width": 277,
+    "height": 76,
+    "tabOrder": 25
   },
   "visual": {
     "visualType": "card",
@@ -21,19 +21,71 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Purchases"
+                      "Entity": "Alerts"
                     }
                   },
-                  "Property": "Typical purchase"
+                  "Property": "Money spent, short"
                 }
               },
-              "queryRef": "Purchases.Typical purchase",
-              "nativeQueryRef": "Typical purchase (median)",
-              "displayName": "Typical purchase (median)"
+              "queryRef": "Alerts.Money spent, short",
+              "nativeQueryRef": "spent by these bosses",
+              "displayName": "spent by these bosses"
             }
           ]
         }
       }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "24D"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#eceef2'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "wordWrap": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

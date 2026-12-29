@@ -1,16 +1,19 @@
 table 'Alert test'
 
-	measure 'Did better than similar stocks' = SUM('Alert test'[share_better])
-		formatString: 0%
+	measure 'Out of 100' = 100 * SUM('Alert test'[share_better])
+		formatString: 0
 
-	measure 'Coin flip' = 0.5
-		formatString: 0%
+	measure 'News day result' = FORMAT(CALCULATE([Out of 100], 'Alert test'[time_order] = 1, 'Alert test'[rule_name] = "All alerts", 'Alert test'[years] = "All years"), "0") & " of 100"
 
-	measure 'Better on the news day' = CALCULATE([Did better than similar stocks], 'Alert test'[time_order] = 1, 'Alert test'[rule_name] = "All alerts", 'Alert test'[years] = "All years")
-		formatString: 0%
+	measure 'One year result' = FORMAT(CALCULATE([Out of 100], 'Alert test'[time_order] = 6, 'Alert test'[rule_name] = "All alerts", 'Alert test'[years] = "All years"), "0") & " of 100"
 
-	measure 'Better a year later' = CALCULATE([Did better than similar stocks], 'Alert test'[time_order] = 6, 'Alert test'[rule_name] = "All alerts", 'Alert test'[years] = "All years")
-		formatString: 0%
+	measure 'Missed jump' = CALCULATE(SUM('Alert test'[typical_extra]), 'Alert test'[time_order] = 1, 'Alert test'[rule_name] = "All alerts", 'Alert test'[years] = "All years")
+		formatString: +0.0%;-0.0%
+
+	measure 'Gain after a year' = CALCULATE(SUM('Alert test'[typical_extra]), 'Alert test'[time_order] = 6, 'Alert test'[rule_name] = "All alerts", 'Alert test'[years] = "All years")
+		formatString: +0.0%;-0.0%
+
+	measure 'How we tested' = "How we tested it: we read " & FORMAT(SUM('Test size'[purchases_read]), "#,0") & " insider purchases since 2006 and picked the " & FORMAT(SUM('Test size'[alerts_found]), "#,0") & " unusual ones. The " & FORMAT(CALCULATE(SUM('Alert test'[alerts_tested]), 'Alert test'[time_order] = 1, 'Alert test'[rule_name] = "All alerts", 'Alert test'[years] = "All years"), "#,0") & " with a usable price history were each compared with 10 similar shares."
 
 	column rule_name
 		dataType: string
@@ -54,12 +57,22 @@ table 'Alert test'
 		summarizeBy: none
 		sourceColumn: share_high
 
+	column typical_extra
+		dataType: double
+		summarizeBy: none
+		sourceColumn: typical_extra
+
+	column when_measured
+		dataType: string
+		summarizeBy: none
+		sourceColumn: when_measured
+
 	partition 'Alert test' = m
 		mode: import
 		source =
 				let
 					File = Csv.Document(Web.Contents(Source, [RelativePath = "alert_test.csv"]), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
 					Named = Table.PromoteHeaders(File, [PromoteAllScalars = true]),
-					Typed = Table.TransformColumnTypes(Named, {{"rule_name", type text}, {"time_after", type text}, {"time_order", Int64.Type}, {"years", type text}, {"alerts_tested", Int64.Type}, {"share_better", type number}, {"share_low", type number}, {"share_high", type number}}, "en-US")
+					Typed = Table.TransformColumnTypes(Named, {{"rule_name", type text}, {"time_after", type text}, {"time_order", Int64.Type}, {"years", type text}, {"alerts_tested", Int64.Type}, {"share_better", type number}, {"share_low", type number}, {"share_high", type number}, {"typical_extra", type number}, {"when_measured", type text}}, "en-US")
 				in
 					Typed

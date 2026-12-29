@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "card0",
   "position": {
-    "x": 24,
-    "y": 96,
-    "z": 11,
-    "width": 296,
-    "height": 96,
-    "tabOrder": 11
+    "x": 38,
+    "y": 112,
+    "z": 2100,
+    "width": 277,
+    "height": 76,
+    "tabOrder": 21
   },
   "visual": {
     "visualType": "card",
@@ -21,19 +21,71 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Purchases"
+                      "Entity": "Alerts"
                     }
                   },
-                  "Property": "People buying"
+                  "Property": "Unusual purchases"
                 }
               },
-              "queryRef": "Purchases.People buying",
-              "nativeQueryRef": "People who bought",
-              "displayName": "People who bought"
+              "queryRef": "Alerts.Unusual purchases",
+              "nativeQueryRef": "unusual purchases",
+              "displayName": "unusual purchases"
             }
           ]
         }
       }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "24D"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#eceef2'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "wordWrap": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

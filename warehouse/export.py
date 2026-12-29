@@ -24,19 +24,13 @@ with duckdb.connect(str(HERE / "target" / "public_edge.duckdb"), read_only=True)
         rows = db.execute(f"copy main_report.{table} to '{path}' (header)").fetchone()[0]
         print(f"{table}: {rows:,} rows")
 
-# A smaller copy for the Power BI report, which reads it from GitHub: unplanned purchases, no names.
-# Like the website it leaves out values above $500 million: nearly all are typing errors in filings.
+# A smaller copy for the Power BI report, which reads it from GitHub. No names of people.
 small = HERE.parent / "powerbi" / "data"
 small.mkdir(parents=True, exist_ok=True)
 QUERIES = {
-    "purchases": """
-        select company_id, traded_on, filed_on, person_id, round(value_usd) as value_usd
-        from main_report.fact_trades
-        where side = 'buy' and not is_planned and value_usd <= 500000000
-        order by filed_on, trade_key""",
     "companies": """
         select company_id, ticker, company_name, state, division from main_report.dim_company
-        where company_id in (select company_id from main_report.fact_trades where side = 'buy')
+        where company_id in (select company_id from main_report.report_alerts)
         order by company_id""",
     "months": """
         select month || '-01' as month, buyers, sellers, buyers_per_seller, usual_year_before

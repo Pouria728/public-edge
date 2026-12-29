@@ -7,7 +7,7 @@ The nightly job writes plain CSV files. This folder turns them into a small data
 |---|---|---|
 | **raw** | The files, read as they are | Nothing is changed, every column is text |
 | **clean** | `clean_trades`, `clean_companies`, `clean_alerts` | Real types, one spelling, one row per thing |
-| **report** | `fact_trades`, `dim_company`, `dim_date`, `report_group_buying`, `report_monthly`, `report_alert_test`, `report_test_size` | A star schema, used by the [Power BI report](../powerbi/README.md) |
+| **report** | `fact_trades`, `dim_company`, `dim_date`, `report_group_buying`, `report_monthly`, `report_alert_test`, `report_alerts`, `report_test_size` | A star schema, used by the [Power BI report](../powerbi/README.md) |
 
 **Quality tests** run with every build. Besides unique keys and links between tables, they check that
 

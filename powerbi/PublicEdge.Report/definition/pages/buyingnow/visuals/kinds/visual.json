@@ -2,15 +2,15 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "kinds",
   "position": {
-    "x": 24,
-    "y": 458,
-    "z": 16,
-    "width": 760,
-    "height": 246,
-    "tabOrder": 16
+    "x": 28,
+    "y": 450,
+    "z": 2900,
+    "width": 606,
+    "height": 252,
+    "tabOrder": 29
   },
   "visual": {
-    "visualType": "clusteredBarChart",
+    "visualType": "barChart",
     "drillFilterOtherVisuals": true,
     "query": {
       "queryState": {
@@ -40,14 +40,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Purchases"
+                      "Entity": "Alerts"
                     }
                   },
-                  "Property": "People buying"
+                  "Property": "Unusual purchases"
                 }
               },
-              "queryRef": "Purchases.People buying",
-              "nativeQueryRef": "People buying"
+              "queryRef": "Alerts.Unusual purchases",
+              "nativeQueryRef": "Unusual purchases"
             }
           ]
         }
@@ -59,10 +59,10 @@
               "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "Purchases"
+                    "Entity": "Alerts"
                   }
                 },
-                "Property": "People buying"
+                "Property": "Unusual purchases"
               }
             },
             "direction": "Descending"
@@ -84,6 +84,53 @@
             }
           }
         }
+      ],
+      "categoryAxis": [
+        {
+          "properties": {
+            "maxMarginFactor": {
+              "expr": {
+                "Literal": {
+                  "Value": "45L"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "preferredCategoryWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "15D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "valueAxis": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "gridlineShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "visualContainerObjects": {
@@ -100,7 +147,38 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'People who bought, by kind of business'"
+                  "Value": "'In which kind of business?'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Number of unusual purchases. Click a bar to see only those companies'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#a9b0bb'"
+                    }
+                  }
                 }
               }
             }

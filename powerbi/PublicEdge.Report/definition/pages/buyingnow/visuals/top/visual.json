@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "top",
   "position": {
-    "x": 800,
-    "y": 206,
-    "z": 17,
-    "width": 456,
-    "height": 498,
-    "tabOrder": 17
+    "x": 648,
+    "y": 210,
+    "z": 3000,
+    "width": 604,
+    "height": 492,
+    "tabOrder": 30
   },
   "visual": {
     "visualType": "tableEx",
@@ -21,28 +21,58 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Companies"
+                      "Entity": "Alerts"
+                    }
+                  },
+                  "Property": "alert_on"
+                }
+              },
+              "queryRef": "Alerts.alert_on",
+              "nativeQueryRef": "Date",
+              "displayName": "Date"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Alerts"
                     }
                   },
                   "Property": "company_name"
                 }
               },
-              "queryRef": "Companies.company_name",
+              "queryRef": "Alerts.company_name",
               "nativeQueryRef": "Company",
               "displayName": "Company"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Alerts"
+                    }
+                  },
+                  "Property": "why_unusual"
+                }
+              },
+              "queryRef": "Alerts.why_unusual",
+              "nativeQueryRef": "Why unusual",
+              "displayName": "Why unusual"
             },
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Purchases"
+                      "Entity": "Alerts"
                     }
                   },
-                  "Property": "People buying"
+                  "Property": "Number of buyers"
                 }
               },
-              "queryRef": "Purchases.People buying",
+              "queryRef": "Alerts.Number of buyers",
               "nativeQueryRef": "People",
               "displayName": "People"
             },
@@ -51,15 +81,15 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Purchases"
+                      "Entity": "Alerts"
                     }
                   },
-                  "Property": "Typical purchase"
+                  "Property": "Money spent"
                 }
               },
-              "queryRef": "Purchases.Typical purchase",
-              "nativeQueryRef": "Typical purchase",
-              "displayName": "Typical purchase"
+              "queryRef": "Alerts.Money spent",
+              "nativeQueryRef": "Spent",
+              "displayName": "Spent"
             }
           ]
         }
@@ -68,13 +98,13 @@
         "sort": [
           {
             "field": {
-              "Measure": {
+              "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "Purchases"
+                    "Entity": "Alerts"
                   }
                 },
-                "Property": "People buying"
+                "Property": "alert_on"
               }
             },
             "direction": "Descending"
@@ -103,13 +133,13 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "240D"
+                  "Value": "88D"
                 }
               }
             }
           },
           "selector": {
-            "metadata": "Companies.company_name"
+            "metadata": "Alerts.alert_on"
           }
         },
         {
@@ -117,13 +147,13 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "70D"
+                  "Value": "208D"
                 }
               }
             }
           },
           "selector": {
-            "metadata": "Purchases.People buying"
+            "metadata": "Alerts.company_name"
           }
         },
         {
@@ -131,13 +161,41 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "115D"
+                  "Value": "122D"
                 }
               }
             }
           },
           "selector": {
-            "metadata": "Purchases.Typical purchase"
+            "metadata": "Alerts.why_unusual"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "52D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Alerts.Number of buyers"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "92D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Alerts.Money spent"
           }
         }
       ]
@@ -156,7 +214,38 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Companies where most people bought'"
+                  "Value": "'The newest ones'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'If a purchase was unusual for several reasons, the strongest is shown'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#a9b0bb'"
+                    }
+                  }
                 }
               }
             }

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "why0",
+  "position": {
+    "x": 52,
+    "y": 194,
+    "z": 500,
+    "width": 352,
+    "height": 50,
+    "tabOrder": 5
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "shares rose more than similar ones that day. You cannot catch this: the price has already moved.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": 11,
+                      "color": "#a9b0bb"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

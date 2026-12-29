@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "why1",
+  "position": {
+    "x": 464,
+    "y": 194,
+    "z": 800,
+    "width": 352,
+    "height": 50,
+    "tabOrder": 8
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "shares did better than similar ones after a year. That is no better than a coin flip.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": 11,
+                      "color": "#a9b0bb"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
