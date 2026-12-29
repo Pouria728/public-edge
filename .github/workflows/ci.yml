@@ -20,6 +20,16 @@ jobs:
           --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Only the nightly job writes the nightly files
+        env:
+          BEFORE: ${{ github.event.before || github.event.pull_request.base.sha }}
+        run: |
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=origin/main
+          bad=$(git log --no-merges --perl-regexp --author='^(?!github-actions\[bot\])' --format='%h %an: %s' \
+            "$BEFORE..HEAD" -- $(cat .github/nightly-files.txt))
+          [ -z "$bad" ] || { echo "Files in .github/nightly-files.txt were changed by hand:"; echo "$bad"; exit 1; }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

@@ -396,13 +396,14 @@ def test_study_measures_against_similar_stocks():
 
 def test_making_money_is_counted_apart_from_beating_similar_stocks():
     def row(ret, twins, window="12m"):
-        return {"window": window, "ret": ret, "twin_rets": np.array(twins)}
+        date = pd.Timestamp("2020-01-15")
+        return {"window": window, "date": date, "ret": ret, "twin_rets": np.array(twins)}
 
     m = pd.DataFrame(
         [
             row(0.05, [0.30, 0.10]),  # made money, although its twins did better
             row(-0.30, [-0.10, 0.25]),
-            row(0.50, [0.50], "reaction"),  # nobody could still have this gain
+            row(0.50, [0.50, 0.50], "reaction"),  # nobody could still have this gain
         ]
     )
     out = study.profit_table(m)
@@ -410,6 +411,22 @@ def test_making_money_is_counted_apart_from_beating_similar_stocks():
     assert out["12m"]["alerts"]["gained"] == 0.5 and out["12m"]["twins"]["gained"] == 0.75
     for who in ("alerts", "twins"):
         assert sum(out["12m"][who][k] for k in study.PARTS) == pytest.approx(1)
+
+
+def test_the_gap_to_similar_stocks_is_only_real_when_its_interval_leaves_out_zero():
+    rng = np.random.default_rng(1)
+    dates = pd.date_range("2008-01-15", periods=1500, freq="3D")
+
+    def gap(extra):
+        twins = rng.normal(0.05, 0.3, (len(dates), 10))
+        own = rng.normal(0.05 + extra, 0.3, len(dates))
+        rows = {"window": "12m", "date": dates, "ret": own, "twin_rets": list(twins)}
+        return study.profit_table(pd.DataFrame(rows))["12m"]["difference"]
+
+    none, large = gap(0.0), gap(0.2)
+    for by in ("by_month", "by_year"):
+        assert none[by]["median"][0] < 0 < none[by]["median"][1]
+        assert large[by]["median"][0] > 0.1 and large[by]["gained"][0] > 0.1
 
 
 def test_edgar_reads_gzip_and_explains_a_refusal(monkeypatch):

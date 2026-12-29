@@ -23,7 +23,7 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
     share: Math.round((evidence(feed, "all", w)?.beat ?? 0) * 100),
   }));
   const n = evidence(feed, "all", "reaction")?.n ?? 0;
-  const year = e.profit?.["12m"];
+  const year = e.profit?.["12m"], range = year?.difference?.by_year.gained.map((v) => v * 100);
   return (
     <Stack gap="md">
       <Text fw={600}>Should you copy the bosses? We tested 20 years</Text>
@@ -51,14 +51,19 @@ export default function HowWeKnow({ feed }: { feed: Feed }) {
         <Text size="sm">
           That does not mean these shares lose money. A year later {Math.round(year.alerts.gained * 100)} of 100 had
           gained. But so had {Math.round(year.twins.gained * 100)} of 100 similar shares without such news.
+          {range && range[0] < 0 && range[1] > 0 && ` The gap between them is no larger than chance: the true one probably lies between ${Math.abs(range[0]).toFixed(1)} fewer and ${range[1].toFixed(1)} more in 100. So our test finds no extra gain from the bosses' purchases.`}
         </Text>
       )}
       <Text size="xs" c="dimmed">
-        Limits: only companies that still trade today have price history, so failed companies are missing. Trading
-        costs are not included. Of all alerts, {n.toLocaleString("en-US")} could be tested: the others had no price
-        history, a price under $1 or almost no trading. Similar stocks are the 10 closest in size of trading, price
-        swings, price and gain over the past three months, without an alert of their own. We compare with the middle
-        one of them, from the first closing price after the report was public.
+        A similar share is one of the 10 that were closest that day in money traded, price swings, price and gain over
+        the past three months, without an unusual purchase of their own. We compare with the middle one of them, from the
+        first closing price after the report was public.
+      </Text>
+      <Text size="xs" c="dimmed">
+        Limits: only companies that still trade today have price history. Those that failed or were bought are missing,
+        so the share that gained may be too high. The comparison should suffer less, because the similar shares have the
+        same hole, unless bosses buy more often in companies that later disappear. Trading costs are not included. Of all alerts, {n.toLocaleString("en-US")} could be tested: the others had no price
+        history, a price under $1 or almost no trading.
       </Text>
       <Text size="sm" fw={600}>When something gets a colour</Text>
       <Text size="sm"><b className="l1">Yellow</b> is unusual, <b className="l2">orange</b> is very unusual, <b className="l3">red</b> is extreme. Grey is normal.</Text>

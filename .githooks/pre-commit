@@ -1,0 +1,10 @@
+#!/bin/sh
+# The nightly job alone writes the files in .github/nightly-files.txt. Two writers meant merge conflicts.
+# Switch on once per copy of the repository: git config core.hooksPath .githooks
+[ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0 # a merge brings the job's own commits along
+mine=$(git diff --cached --name-only | grep -Fxf .github/nightly-files.txt)
+[ -z "$mine" ] && exit 0
+echo "Only the nightly job writes these files:"
+echo "$mine"
+echo "Undo with: git restore --staged --worktree <file>. After a push that changes the rules, the job writes them anew."
+exit 1

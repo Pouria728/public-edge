@@ -185,6 +185,41 @@ def profit_table(m: pd.DataFrame) -> dict:
             parts = {k: float(((r > lo) & (r <= hi)).mean()) for k, (lo, hi) in PARTS.items()}
             row = {"gained": float((r > 0).mean()), "median": float(np.median(r)), **parts}
             out[window][name] = {k: round(v, 4) for k, v in row.items()}
+        out[window]["difference"] = _difference(g)
+    return out
+
+
+def _difference(g: pd.DataFrame, draws: int = 2000) -> dict:
+    """Alerts minus twins, with 95% intervals: is the gap more than chance?
+
+    An alert always stays with its own twins, and whole months are drawn together. Windows of a
+    year overlap from month to month, so the same is repeated with blocks of 12 months in a row."""
+    month = g["date"].dt.year * 12 + g["date"].dt.month
+    month = (month - month.min()).to_numpy()
+    own, twins = g["ret"].to_numpy(), np.stack(g["twin_rets"].to_numpy())
+    by_month = [np.flatnonzero(month == k) for k in range(month.max() + 1)]
+
+    def gap(rows: np.ndarray) -> tuple[float, float]:
+        a, b = own[rows], twins[rows].ravel()
+        return float((a > 0).mean() - (b > 0).mean()), float(np.median(a) - np.median(b))
+
+    gained, median = gap(np.arange(len(g)))
+    out = {"gained": round(gained, 4), "median": round(median, 4)}
+    rng, n = np.random.default_rng(0), len(by_month)
+    for name, size in (("month", 1), ("year", min(12, n))):
+        got = []
+        for _ in range(draws):
+            starts = rng.integers(0, n, -(-n // size))
+            # Blocks run past the end into the beginning, so every month is equally likely.
+            months = ((starts[:, None] + np.arange(size)) % n).ravel()[:n]
+            rows = np.concatenate([by_month[k] for k in months])
+            if len(rows):
+                got.append(gap(rows))
+        lo, hi = np.percentile(np.array(got), [2.5, 97.5], axis=0)
+        out[f"by_{name}"] = {
+            "gained": [round(float(lo[0]), 4), round(float(hi[0]), 4)],
+            "median": [round(float(lo[1]), 4), round(float(hi[1]), 4)],
+        }
     return out
 
 

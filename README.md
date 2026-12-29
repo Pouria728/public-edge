@@ -9,7 +9,7 @@
 
 [The same tour as a video](docs/tour.mp4)
 
-## Should you copy the bosses? 20 years say no
+## Should you copy the bosses? Not for that reason alone
 
 - **309,321** purchases by company insiders read from SEC filings (2006 to 2026), **6,109** of them unusual.
 - **72%** of 3,659 tested alerts beat 10 similar stocks around the day the news came out (95% interval 70% to 74%).
@@ -17,7 +17,25 @@
   buys the next day has had no advantage.
 
 The site is built around that result: it shows what is unusual and where it comes from, and never says buy or
-sell. [How it was tested](#do-these-alerts-matter-tested-on-20-years).
+sell. [How it was tested](#do-these-alerts-matter-tested-on-20-years). Run again from the raw filings and prices, the test gave every
+number again, to the last digit.
+
+[![Page one of the Power BI report: 72 of 100 rise more than similar shares on the news day, 51 of 100 a year later, 60 of 100 made money and so did 60 of 100 similar ones](docs/powerbi-test.png)](powerbi/README.md)
+
+*Page one of the [Power BI report](powerbi/README.md). Nothing to install: both pages and the DAX measures are shown there.*
+
+## What is in this repository
+
+| Skill | What was built | Look at |
+|---|---|---|
+| Data pipeline | 20 years of SEC filings (3.3 million) read once, then every weekday night by itself, with a [public record](https://pouria728.github.io/public-edge/#/status) of each night | [`update.yml`](.github/workflows/update.yml), [`alerts/`](src/public_edge/alerts) |
+| SQL and data quality | Raw, clean and report tables with dbt and DuckDB, 43 tests after every update | [`warehouse/`](warehouse/README.md) |
+| Dashboards | Power BI report with a star schema and DAX; a website with a globe | [`powerbi/`](powerbi/README.md), [live](https://pouria728.github.io/public-edge/) |
+| Evaluation | A claim tested against a control group, with confidence intervals and a list of corrections | [`study.py`](src/public_edge/alerts/study.py) |
+| Automation with AI | A daily search for causes that may only propose; every text is checked against its source | [`causes.md`](.github/causes.md), [results](reports/explanations.json) |
+| Reliability | A message when a run fails, 50 random numbers checked against their source every month | [`watch.yml`](.github/workflows/watch.yml), [`numbers.yml`](.github/workflows/numbers.yml) |
+
+## What the site shows
 
 | Layer | What it shows | Source | Fresh |
 |---|---|---|---|
@@ -100,6 +118,23 @@ same day (trading volume, volatility, price level, past 3-month move). 50% is a 
 | Next month | 50% | 48% to 52% |
 | Next 12 months | 51% (n = 3,367) | 49% to 52% |
 
+**A similar share** is one of the 10 that were closest that day in money traded, price swings, price and
+three-month move, and had no alert of their own. "Beat" means better than the middle one of the 10.
+
+**Did they make money?** Beating similar shares and making money are different things. One year after buying:
+
+| | Alerts | Similar shares | Gap | 95% interval, by month | 95% interval, by year |
+|---|---|---|---|---|---|
+| Gained | 60.4% | 59.8% | +0.7 | -1.1 to +2.4 | **-1.1 to +2.4** |
+| Typical return (median) | 10.2% | 9.4% | +0.8 | -0.8 to +2.5 | **-0.8 to +2.4** |
+
+The intervals keep each alert with its own 10 shares and draw whole months at random, because alerts of the same
+month rise and fall together. One-year windows also overlap from month to month, so the last column draws
+12 months in a row; that is the one to trust. Zero lies well inside, so
+the gap may be pure chance: **we find no extra gain from the purchase itself.** An edge of up to about 2 points cannot be
+ruled out. After one week slightly more alerts than similar shares had gained (+1.6 points, +0.2 to +2.8), but the typical
+difference was 0.1%, less than trading usually costs.
+
 - **The news moves the price, and it does so at once.** The result holds in 2007-2018 (70%) and in
   2019-2026 (74%).
 - **Buying the next day has had no advantage.** An alert is a reason to look closer, not to buy.
@@ -121,8 +156,10 @@ Better controls changed two earlier conclusions, and I would rather say so than 
 
 ### Limits
 
-Price history covers companies that still trade today, so failed companies are missing. No trading
-costs. A stock ticker can be reused by another company; it is matched to the most recent one.
+Price history covers companies that still trade today. Those that failed or were bought are missing, so the
+absolute figures (60% gained) may be too high. The comparison should suffer less, because the similar shares have the
+same hole; it would still be off if bosses buy more often in companies that later disappear. We could not measure
+that. No trading costs. A stock ticker can be reused by another company; it is matched to the most recent one.
 
 ## How it works
 
@@ -136,7 +173,7 @@ flowchart LR
   UN[UN Comtrade, World Bank] -- by hand --> F
   LIVE[PortWatch, CFTC, GDELT,<br/>USGS, NASA] -- read live by the browser --> W
   F --> R[(DuckDB with dbt<br/>raw, clean, report)]
-  R --> T{42 data tests}
+  R --> T{43 data tests}
   T --> C[Power BI report]
   AI[Daily AI search<br/>for causes] -- pull request, checked by a person --> F
   J -.-> M[Watcher: message when<br/>a run fails or data is late]
@@ -147,7 +184,7 @@ flowchart LR
   checks that the nightly state files give the same alerts as the full history.
 - **No server and no database in production.** The nightly job needs about 2 MB of CSV files.
 - **SQL models** ([`warehouse/`](warehouse/README.md)): the same data as raw, clean and report tables in DuckDB,
-  built with dbt and checked by 42 tests after every nightly update. Its sums match the site.
+  built with dbt and checked by 43 tests after every nightly update. Its sums match the site.
 - **Power BI report** ([`powerbi/`](powerbi/README.md)): two pages on the same tables, saved as text (PBIP, TMDL, DAX).
 - **Explanations are measured.** All 58 texts about sea passages were compared with their linked documents on
   28 December 2026: 53 fully supported (91%), 5 corrected ([every case](reports/explanations.json)). The judge
@@ -166,6 +203,43 @@ flowchart LR
   shortest way on that map, not the track of a ship.
 
 Python (pandas, SQLAlchemy, FastAPI, Typer), React + TypeScript + Vite, Docker, GitHub Actions.
+
+### The tables
+
+```mermaid
+flowchart LR
+  subgraph raw [Raw: files as they are]
+    B[buys, sales] ~~~ CO[companies] ~~~ AF[alerts] ~~~ EV[20-year test]
+  end
+  subgraph clean [Clean: real types, one row per thing]
+    CT[clean_trades] ~~~ CC[clean_companies] ~~~ CA[clean_alerts]
+  end
+  subgraph report [Report: star schema]
+    FT[fact_trades] --- DC[dim_company]
+    FT --- DD[dim_date]
+    RA[report_alerts] --- DC
+    RT[report_alert_test, report_profit]
+  end
+  B --> CT --> FT
+  CO --> CC --> DC
+  AF --> CA --> RA
+  EV --> RT
+```
+
+The tests check, among others, that every purchase on the website is in the filings with the same date and value, that
+no trade lies in the future, that no month of 20 years is missing and that nothing is lost between the layers.
+[All of them](warehouse/README.md).
+
+## Decisions, and why
+
+| Decision | Why | The price of it |
+|---|---|---|
+| Compare with 10 similar shares, not with the S&P 500 | A few giants drive the index, so the typical share loses to it whatever the bosses do. The first version got this wrong | Companies that no longer trade are missing |
+| No score and no "buy" | Counting the good signs did not pick winners in our own test | Less exciting than a score |
+| Files in Git instead of a server | Free, every night can be read and undone, nothing to keep running | Data is as fresh as the last run; not for large tables |
+| One writer per file | The nightly job alone writes [these files](.github/nightly-files.txt), and a check refuses them from anyone else. Before, people and the job wrote the same file and collided | A change of the rules shows on the site only after the job has run |
+| AI may propose, never publish | An invented cause would cost more trust than a missing one. "We do not know" is allowed | A person has to read each proposal |
+| Say when data is late | A quiet page with old numbers looks right and is wrong | The site sometimes admits that a source is down |
 
 ## Run it yourself
 

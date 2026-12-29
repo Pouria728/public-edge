@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [".github/workflows/update.yml", "src/public_edge/alerts/**"]
+    paths: [".github/workflows/update.yml", "src/public_edge/alerts/**", "reports/alert_evidence.json"]
 
 permissions:
   contents: write
@@ -38,11 +38,15 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           save() {
-            git add data/feed web/public/data
+            # Its own files and no others; people never commit these (checked in ci.yml).
+            while read -r f; do [ ! -e "$f" ] || git add "$f"; done < .github/nightly-files.txt
             git diff --cached --quiet && return 0
             git commit -m "Update alerts through $(tail -n 1 data/feed/days.txt)"
-            git pull --rebase origin main
-            git push
+            for try in 1 2 3 4 5; do # someone may push in between
+              git pull --rebase origin main && git push && return 0
+              sleep 5
+            done
+            return 1
           }
           trap save EXIT # keep the days already collected even if a later one failed
           for round in $(seq 20); do
@@ -54,3 +58,5 @@ jobs:
           public-edge alerts-update
           # Which passages lack a cause. The alerts must not wait for this.
           node web/scripts/gaps.ts || echo "::warning::The list of unexplained passages was not updated"
+          other=$(git status --porcelain | cut -c4- | grep -vFxf .github/nightly-files.txt || true)
+          [ -z "$other" ] || echo "::warning::Written but not saved, add to nightly-files.txt: $other"

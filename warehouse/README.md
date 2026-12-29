@@ -15,7 +15,8 @@ The nightly job writes plain CSV files. This folder turns them into a small data
 - no trade is dated after its filing or in the future;
 - no purchase is without an amount, and at most one sale in a thousand has no price;
 - no month of the last twenty years is missing;
-- every trade with a price reaches the report.
+- every trade with a price reaches the report;
+- the gap in the 20-year test lies inside its own interval and agrees with the table beside it.
 
 ```
 pip install -r requirements.txt

@@ -4,10 +4,10 @@
   "position": {
     "x": 28,
     "y": 692,
-    "z": 1500,
+    "z": 1600,
     "width": 1224,
     "height": 20,
-    "tabOrder": 15
+    "tabOrder": 16
   },
   "visual": {
     "visualType": "textbox",
@@ -20,7 +20,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Limits: companies that no longer trade are missing, and trading costs are not counted. Sources: SEC EDGAR; prices from Stooq, shown only as totals. Research, not advice.",
+                    "value": "Similar means closest that day in money traded, price swings, price and 3-month move. Companies that no longer trade are missing, trading costs are not counted. SEC EDGAR, Stooq. Not advice.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": 9,
